@@ -1,0 +1,139 @@
+import { z } from 'zod';
+
+// Workspaces
+export const createWorkspaceSchema = z.object({
+  name: z.string().min(1).max(255),
+  slug: z
+    .string()
+    .min(1)
+    .max(100)
+    .regex(/^[a-z0-9-]+$/),
+});
+
+export const updateWorkspaceSchema = z.object({
+  name: z.string().min(1).max(255).optional(),
+});
+
+// Projects
+export const createProjectSchema = z.object({
+  name: z.string().min(1).max(255),
+  prefix: z.string().min(1).max(10).regex(/^[A-Z0-9][A-Z0-9\-]*$/).optional(),
+  description: z.string().optional(),
+});
+
+export const updateProjectSchema = z.object({
+  name: z.string().min(1).max(255).optional(),
+  description: z.string().optional(),
+});
+
+// Columns
+const columnTypeEnum = z.enum(['todo', 'in_progress', 'done']);
+
+export const createColumnSchema = z.object({
+  name: z.string().min(1).max(100),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
+  columnType: columnTypeEnum.optional().default('todo'),
+});
+
+export const updateColumnsSchema = z.array(
+  z.object({
+    id: z.string().uuid(),
+    name: z.string().min(1).max(100).optional(),
+    color: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/)
+      .optional()
+      .nullable(),
+    columnType: columnTypeEnum.optional(),
+    position: z.number().int().min(0),
+  }),
+);
+
+// Sprints
+export const createSprintSchema = z.object({
+  name: z.string().min(1).max(255),
+  goal: z.string().max(500).optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+});
+
+export const updateSprintSchema = z.object({
+  name: z.string().min(1).max(255).optional(),
+  goal: z.string().max(500).optional().nullable(),
+  status: z.enum(['planning', 'active', 'completed']).optional(),
+  startDate: z.string().optional().nullable(),
+  endDate: z.string().optional().nullable(),
+});
+
+// Tasks
+const estimateUnitEnum = z.enum(['hours', 'days', 'weeks', 'months', 'story_points']);
+
+export const createTaskSchema = z.object({
+  title: z.string().min(1).max(500),
+  description: z.string().optional(),
+  columnId: z.string().uuid(),
+  sprintId: z.string().uuid().optional().nullable(),
+  assigneeId: z.string().uuid().optional().nullable(),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
+  deadline: z.string().optional().nullable(),
+  estimateValue: z.union([z.number(), z.string()]).optional().nullable(),
+  estimateUnit: estimateUnitEnum.optional().nullable(),
+  tagIds: z.array(z.string().uuid()).optional(),
+});
+
+export const updateTaskSchema = z.object({
+  title: z.string().min(1).max(500).optional(),
+  description: z.string().optional().nullable(),
+  assigneeId: z.string().uuid().optional().nullable(),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
+  deadline: z.string().optional().nullable(),
+  sprintId: z.string().uuid().optional().nullable(),
+  estimateValue: z.union([z.number(), z.string()]).optional().nullable(),
+  estimateUnit: estimateUnitEnum.optional().nullable(),
+  tagIds: z.array(z.string().uuid()).optional(),
+});
+
+export const moveTaskSchema = z.object({
+  columnId: z.string().uuid(),
+  position: z.number().int().min(0),
+  sprintId: z.string().uuid().optional().nullable(),
+});
+
+// Tags
+export const createTagSchema = z.object({
+  name: z.string().min(1).max(50),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
+});
+
+export const updateTagSchema = z.object({
+  name: z.string().min(1).max(50).optional(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional()
+    .nullable(),
+});
+
+// Comments
+export const createCommentSchema = z.object({
+  content: z.string().min(1),
+});
+
+// Members
+export const addMemberSchema = z.object({
+  email: z.string().email(),
+  role: z.enum(['owner', 'member']).optional().default('member'),
+});
+
+// Registration
+export const registerSchema = z.object({
+  name: z.string().min(1).max(255),
+  email: z.string().email(),
+  password: z.string().min(6).max(100),
+});
