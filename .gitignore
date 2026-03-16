@@ -9,16 +9,19 @@
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
-
+.idea
+.idea/*
 # testing
+/.idea/*
 /coverage
-
+/hidden_docs
 # next.js
 /.next/
 /out/
-
+.idea/inspectionProfiles
 # production
 /build
+/dist
 
 # misc
 .DS_Store
@@ -30,8 +33,17 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# package managers
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# local sqlite database
+.data/
 
 # vercel
 .vercel

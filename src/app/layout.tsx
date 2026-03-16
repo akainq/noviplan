@@ -1,21 +1,24 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Providers } from '@/components/Providers';
+import { getServerT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = {
-  title: 'Lean PM',
-  description: 'Минималистичная система управления проектами',
+  title: 'Noviplan',
+  description: 'Noviplan'
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const { locale } = await getServerT();
+
   return (
-    <html lang="ru">
+    <html lang={locale}>
       <body>
-        <Providers>{children}</Providers>
+        <Providers initialLocale={locale}>{children}</Providers>
       </body>
     </html>
   );

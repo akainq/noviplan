@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { db } from '@/db';
 import { projects, columns } from '@/db/schema';
-import { eq, and, like, sql } from 'drizzle-orm';
+import { eq, and, like } from 'drizzle-orm';
 import { createProjectSchema } from '@/lib/validators';
 import { requireAuth, requireWorkspaceMember, jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
 
@@ -18,7 +18,8 @@ export async function POST(req: NextRequest) {
     const parsed = createProjectSchema.safeParse(body);
     if (!parsed.success) return jsonError('Некорректные данные', 400);
 
-    let { prefix, ...rest } = parsed.data;
+    let { prefix } = parsed.data;
+    const { ...rest } = parsed.data;
 
     if (!prefix) {
       // Auto-generate: PRJ, PRJ1, PRJ2, ...

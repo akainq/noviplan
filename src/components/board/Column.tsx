@@ -5,6 +5,7 @@ import { useDroppable } from '@dnd-kit/core';
 import { Plus } from 'lucide-react';
 import { TaskCard, type TaskData } from './TaskCard';
 import { cn } from '@/lib/utils';
+import { useLocale } from '@/components/i18n/LocaleProvider';
 
 export interface ColumnData {
   id: string;
@@ -29,6 +30,7 @@ export const Column = React.memo(function Column({
   onTaskClick,
   onTimerToggle,
 }: ColumnProps) {
+  const { t } = useLocale();
   const { setNodeRef, isOver } = useDroppable({
     id: column.id,
     data: { type: 'column', column },
@@ -37,14 +39,17 @@ export const Column = React.memo(function Column({
   const baseColor = column.color ?? '#91918e';
 
   return (
-    <div className="flex h-full w-72 flex-shrink-0 flex-col rounded-lg p-2" style={{ backgroundColor: `${baseColor}0D` }}>
+    <div
+      className="flex h-full w-72 flex-shrink-0 flex-col rounded-lg p-2"
+      style={{ backgroundColor: `${baseColor}0D` }}
+    >
       <div className="flex items-center gap-2 px-1 pb-2">
-        <div
-          className="h-2.5 w-2.5 rounded-full"
-          style={{ backgroundColor: baseColor }}
-        />
+        <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: baseColor }} />
         <h3 className="text-sm font-medium text-[var(--foreground)]">{column.name}</h3>
-        <span className="rounded-full px-1.5 text-xs font-medium" style={{ backgroundColor: `${baseColor}1A`, color: baseColor }}>
+        <span
+          className="rounded-full px-1.5 text-xs font-medium"
+          style={{ backgroundColor: `${baseColor}1A`, color: baseColor }}
+        >
           {tasks.length}
         </span>
         <div className="flex-1" />
@@ -59,25 +64,38 @@ export const Column = React.memo(function Column({
       <div
         ref={setNodeRef}
         className={cn(
-          'flex-1 space-y-1.5 overflow-y-auto rounded-md px-0.5 pb-2',
+          'flex-1 overflow-y-auto overflow-x-hidden rounded-md pb-4',
           isOver && 'ring-2 ring-inset',
         )}
         style={isOver ? { backgroundColor: `${baseColor}1A`, borderColor: baseColor } : undefined}
       >
-        {tasks.map((task) => (
-            <TaskCard
+        {/* inner wrapper with horizontal padding to absorb card rotation overflow */}
+        <div className="px-8 pt-3">
+          {tasks.map((task, index) => (
+            <div
               key={task.id}
-              task={task}
-              onClick={() => onTaskClick?.(task)}
-              onTimerToggle={onTimerToggle}
-            />
-        ))}
+              className="relative transition-transform duration-150 hover:-translate-y-2 hover:z-50"
+              style={{
+                // margin-top % is relative to containing block width = card width = card height (aspect-square)
+                // so -35% = 35% of card height overlap, leaving top 65% (content + description zone) always visible
+                marginTop: index === 0 ? 0 : '-35%',
+                zIndex: index + 1,
+              }}
+            >
+              <TaskCard
+                task={task}
+                onClick={() => onTaskClick?.(task)}
+                onTimerToggle={onTimerToggle}
+              />
+            </div>
+          ))}
 
-        {tasks.length === 0 && (
-          <div className="flex h-16 items-center justify-center rounded-md border border-dashed border-[var(--border)] text-xs text-[var(--muted)]">
-            Перетащите задачу сюда
-          </div>
-        )}
+          {tasks.length === 0 && (
+            <div className="flex h-16 items-center justify-center rounded-md border border-dashed border-[var(--border)] text-xs text-[var(--muted)]">
+              {t('column.dropTaskHere')}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

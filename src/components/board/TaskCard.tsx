@@ -1,7 +1,7 @@
 'use client';
 
 import { useDraggable } from '@dnd-kit/core';
-import { GripVertical, Calendar } from 'lucide-react';
+import { Calendar, Play, Pause, Timer } from 'lucide-react';
 import { PriorityBadge } from '@/components/common/PriorityBadge';
 import { Avatar } from '@/components/common/Avatar';
 import { TagBadge } from '@/components/common/TagBadge';
@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/utils';
 import { formatEstimate, type EstimateUnit } from '@/lib/estimate';
 import { computeTrackedSeconds, formatTrackedTime } from '@/lib/time-tracking';
-import { Play, Pause, Timer } from 'lucide-react';
+import { useLocale } from '@/components/i18n/LocaleProvider';
 
 export interface TaskData {
   id: string;
@@ -47,126 +47,167 @@ interface TaskCardProps {
   onTimerToggle?: (taskId: string, action: 'pause' | 'resume') => void;
 }
 
+const STICKY_COLORS = [
+  '#FAE76B', // yellow
+  '#98D98E', // green
+  '#F9C0CB', // pink
+  '#9ECFED', // blue
+  '#FFCB9A', // orange
+  '#C5B3F0', // lavender
+  '#A0E8D5', // teal
+];
+
+function hashId(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) {
+    h = (Math.imul(31, h) + id.charCodeAt(i)) | 0;
+  }
+  return Math.abs(h);
+}
+
+function hasDescriptionContent(html: string | null | undefined): boolean {
+  if (!html) return false;
+  const text = html.replace(/<[^>]*>/g, '').trim();
+  return text.length > 0 || /<img/i.test(html);
+}
+
+function getCardMeta(taskId: string): { bg: string; rotate: number } {
+  const h = hashId(taskId);
+  return {
+    bg: STICKY_COLORS[h % STICKY_COLORS.length],
+    rotate: (h % 9) - 4, // -4 to +4 degrees
+  };
+}
+
 export function TaskCard({ task, onClick, isDragOverlay, onTimerToggle }: TaskCardProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    isDragging,
-  } = useDraggable({
+  const { locale } = useLocale();
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: task.id,
     data: { type: 'task', task },
     disabled: isDragOverlay,
   });
 
+  const { bg, rotate } = getCardMeta(task.id);
+  const seconds = computeTrackedSeconds(
+    task.trackedSeconds ?? 0,
+    !!task.isTimerRunning,
+    task.timerStartedAt ?? null,
+  );
+  const hasTrackedTime = seconds > 0 || task.isTimerRunning;
+
   return (
     <div
       ref={!isDragOverlay ? setNodeRef : undefined}
+      {...(!isDragOverlay ? { ...attributes, ...listeners } : {})}
       className={cn(
-        'group cursor-pointer rounded-md border border-[var(--border)] bg-white px-3 py-2.5 shadow-sm transition-shadow hover:shadow-md',
-        isDragging && 'opacity-30',
-        isDragOverlay && 'shadow-lg rotate-1',
+        'group relative w-full cursor-grab select-none rounded-sm',
+        // square aspect ratio — bottom portion is intentionally empty "paper"
+        'aspect-square',
+        isDragging && 'opacity-20',
+        isDragOverlay && 'cursor-grabbing',
       )}
+      style={{
+        backgroundColor: bg,
+        transform: `rotate(${isDragOverlay ? rotate + 2 : rotate}deg)`,
+        boxShadow: isDragOverlay
+          ? '6px 10px 24px rgba(0,0,0,0.3)'
+          : '3px 4px 10px rgba(0,0,0,0.16)',
+        transition: 'box-shadow 0.15s ease, transform 0.15s ease',
+        padding: '12px',
+      }}
       onClick={!isDragging ? onClick : undefined}
     >
-      <div className="flex items-start gap-1.5">
-        <button
-          {...attributes}
-          {...listeners}
-          className="mt-0.5 cursor-grab text-[var(--muted)] opacity-0 transition-opacity group-hover:opacity-100 active:cursor-grabbing"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <GripVertical className="h-3.5 w-3.5" />
-        </button>
-
-        <div className="min-w-0 flex-1">
-          {task.slug && (
-            <span className="text-[11px] font-medium text-[var(--accent)]">{task.slug}</span>
-          )}
-          <p className="text-sm text-[var(--foreground)]">{task.title}</p>
-
-          {task.tags && task.tags.length > 0 && (
-            <div className="mt-1.5 flex flex-wrap gap-1">
-              {task.tags.map((tag) => (
-                <TagBadge key={tag.id} name={tag.name} color={tag.color} />
-              ))}
-            </div>
-          )}
-
-          <div className="mt-2 flex items-center gap-2">
-            {task.priority && <PriorityBadge priority={task.priority} />}
-
-            {task.estimateValue && task.estimateUnit && (
-              <span className="rounded bg-[#f1f1ef] px-1.5 py-0.5 text-[11px] font-medium text-[var(--muted)]">
-                {formatEstimate(task.estimateValue, task.estimateUnit)}
-              </span>
-            )}
-
-            {task.deadline && (
-              <span className="flex items-center gap-1 text-[11px] text-[var(--muted)]">
-                <Calendar className="h-3 w-3" />
-                {formatDate(task.deadline)}
-              </span>
-            )}
-
-            {/* Timer display + pause/resume */}
-            {(() => {
-              const seconds = computeTrackedSeconds(task.trackedSeconds ?? 0, !!task.isTimerRunning, task.timerStartedAt ?? null);
-              const hasTime = seconds > 0 || task.isTimerRunning;
-
-              return (
-                <>
-                  {hasTime && (
-                    <span className={cn(
-                      'flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium',
-                      task.isTimerRunning ? 'bg-[#D3E5EF] text-[#527CCA]' : 'bg-[#f1f1ef] text-[var(--muted)]',
-                    )}>
-                      <Timer className="h-3 w-3" />
-                      {formatTrackedTime(seconds)}
-                      {task.isTimerRunning && <span className="animate-pulse">●</span>}
-                    </span>
-                  )}
-
-                  {onTimerToggle && task.isTimerRunning && (
-                    <button
-                      onClick={(e) => { e.stopPropagation(); onTimerToggle(task.id, 'pause'); }}
-                      className="rounded p-0.5 text-[#527CCA] hover:bg-[#D3E5EF]"
-                      title="Пауза"
-                    >
-                      <Pause className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-
-                  {onTimerToggle && !task.isTimerRunning && (
-                    <button
-                      onClick={(e) => { e.stopPropagation(); onTimerToggle(task.id, 'resume'); }}
-                      className={cn(
-                        'rounded p-0.5 hover:bg-[#D3E5EF] hover:text-[#527CCA]',
-                        hasTime
-                          ? 'text-[var(--muted)] opacity-0 group-hover:opacity-100'
-                          : 'text-[var(--muted)] opacity-0 group-hover:opacity-100',
-                      )}
-                      title="Запустить таймер"
-                    >
-                      <Play className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </>
-              );
-            })()}
-
-            <div className="flex-1" />
-
-            {task.assignee && (
-              <Avatar
-                name={task.assignee.name}
-                avatarUrl={task.assignee.avatarUrl}
-                size="sm"
-              />
-            )}
-          </div>
+      {/* assignee pinned top-right */}
+      {task.assignee && (
+        <div className="absolute right-2.5 top-2.5">
+          <Avatar name={task.assignee.name} avatarUrl={task.assignee.avatarUrl} size="sm" />
         </div>
+      )}
+
+      {/* slug */}
+      {task.slug && (
+        <span className="mb-1 block text-[10px] font-bold tracking-wider opacity-40">
+          {task.slug}
+        </span>
+      )}
+
+      {/* title */}
+      <p className="pr-6 text-sm font-medium leading-snug text-gray-800">{task.title}</p>
+
+      {/* tags — directly below title */}
+      {task.tags && task.tags.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {task.tags.map((tag) => (
+            <TagBadge key={tag.id} name={tag.name} color={tag.color} />
+          ))}
+        </div>
+      )}
+
+      {/* priority / estimate / deadline / timer — all in top content zone */}
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        {task.priority && <PriorityBadge priority={task.priority} />}
+
+        {task.estimateValue && task.estimateUnit && (
+          <span className="rounded bg-black/10 px-1.5 py-0.5 text-[10px] font-medium text-gray-700">
+            {formatEstimate(task.estimateValue, task.estimateUnit, locale)}
+          </span>
+        )}
+
+        {task.deadline && (
+          <span className="flex items-center gap-0.5 text-[10px] text-gray-600">
+            <Calendar className="h-2.5 w-2.5" />
+            {formatDate(task.deadline, locale)}
+          </span>
+        )}
+
+        {hasTrackedTime && (
+          <span
+            className={cn(
+              'flex items-center gap-0.5 rounded px-1 py-0.5 text-[10px] font-medium',
+              task.isTimerRunning ? 'bg-black/15 text-gray-800' : 'bg-black/10 text-gray-600',
+            )}
+          >
+            <Timer className="h-2.5 w-2.5" />
+            {formatTrackedTime(seconds, locale)}
+            {task.isTimerRunning && <span className="animate-pulse">●</span>}
+          </span>
+        )}
+
+        {onTimerToggle && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onTimerToggle(task.id, task.isTimerRunning ? 'pause' : 'resume');
+            }}
+            className={cn(
+              'rounded p-0.5 transition-opacity hover:bg-black/10',
+              !hasTrackedTime && !task.isTimerRunning && 'opacity-0 group-hover:opacity-100',
+            )}
+          >
+            {task.isTimerRunning ? (
+              <Pause className="h-3 w-3 text-gray-700" />
+            ) : (
+              <Play className="h-3 w-3 text-gray-600" />
+            )}
+          </button>
+        )}
       </div>
+
+      {/* description preview — truncated with fade, images scaled */}
+      {hasDescriptionContent(task.description) && (
+        <div
+          className="task-card-desc mt-2"
+          dangerouslySetInnerHTML={{ __html: task.description! }}
+          style={{
+            maxHeight: '64px',
+            overflow: 'hidden',
+            maskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)',
+          }}
+        />
+      )}
+
+      {/* remaining area is intentionally empty sticky-note "paper" */}
     </div>
   );
 }

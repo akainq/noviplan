@@ -76,7 +76,7 @@ export function TiptapEditor({
     if (editor && content !== editor.getHTML()) {
       editor.commands.setContent(content, { emitUpdate: false });
     }
-  }, [content]);
+  }, [content, editor]);
 
   const insertImage = useCallback(async (file: File) => {
     if (!editor || !file.type.startsWith('image/')) return;

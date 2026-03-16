@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, timestamp, integer, index } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, timestamp, index } from 'drizzle-orm/pg-core';
 import { tasks } from './tasks';
 import { columns } from './columns';
 import { users } from './users';

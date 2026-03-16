@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { Search, Filter, Plus, SortAsc, SortDesc } from 'lucide-react';
+import { useParams } from 'next/navigation';
+import { Search, Filter, SortAsc, SortDesc } from 'lucide-react';
 import { useTasks } from '@/hooks/useTasks';
 import { useColumns } from '@/hooks/useColumns';
 import { useSprints } from '@/hooks/useSprints';
@@ -10,7 +10,6 @@ import { PriorityIcon } from '@/components/common/PriorityIcon';
 import { Avatar } from '@/components/common/Avatar';
 import { TaskPanel } from '@/components/board/TaskPanel';
 import { formatDate } from '@/lib/utils';
-import { formatEstimate } from '@/lib/estimate';
 import { cn } from '@/lib/utils';
 import type { TaskData } from '@/components/board/TaskCard';
 
@@ -21,9 +20,8 @@ const priorityOrder = { urgent: 0, high: 1, medium: 2, low: 3 };
 
 export default function TasksListPage() {
   const { workspaceSlug, projectId } = useParams<{ workspaceSlug: string; projectId: string }>();
-  const router = useRouter();
 
-  const { tasks, updateTask, fetchTasks } = useTasks({ projectId });
+  const { tasks, updateTask } = useTasks({ projectId });
   const { columns } = useColumns(projectId);
   const { sprints } = useSprints(projectId);
 

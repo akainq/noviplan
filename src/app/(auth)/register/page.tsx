@@ -4,9 +4,13 @@ import { useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useLocale } from '@/components/i18n/LocaleProvider';
+import { localizeApiError } from '@/lib/i18n/shared';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { t, locale } = useLocale();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,7 +31,7 @@ export default function RegisterPage() {
 
       if (!res.ok) {
         const data = await res.json();
-        setError(data.error || 'Ошибка регистрации');
+        setError(localizeApiError(data.error || 'Ошибка регистрации', locale));
         return;
       }
 
@@ -42,7 +46,7 @@ export default function RegisterPage() {
         router.refresh();
       }
     } catch {
-      setError('Произошла ошибка');
+      setError(localizeApiError('Произошла ошибка', locale));
     } finally {
       setLoading(false);
     }
@@ -50,10 +54,13 @@ export default function RegisterPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4">
+      <div className="absolute right-4 top-4">
+        <LanguageSwitcher />
+      </div>
       <div className="w-full max-w-sm">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-[var(--foreground)]">Lean PM</h1>
-          <p className="mt-2 text-sm text-[var(--muted)]">Создайте аккаунт</p>
+          <p className="mt-2 text-sm text-[var(--muted)]">{t('auth.register.subtitle')}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-4">
@@ -64,14 +71,14 @@ export default function RegisterPage() {
           )}
 
           <div>
-            <label className="mb-1 block text-sm text-[var(--muted)]">Имя</label>
+            <label className="mb-1 block text-sm text-[var(--muted)]">{t('auth.register.name')}</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
               className="w-full rounded-md border border-[var(--border)] px-3 py-2.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
-              placeholder="Иван Иванов"
+              placeholder={t('auth.register.namePlaceholder')}
             />
           </div>
 
@@ -88,7 +95,7 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-sm text-[var(--muted)]">Пароль</label>
+            <label className="mb-1 block text-sm text-[var(--muted)]">{t('auth.register.password')}</label>
             <input
               type="password"
               value={password}
@@ -96,7 +103,7 @@ export default function RegisterPage() {
               required
               minLength={6}
               className="w-full rounded-md border border-[var(--border)] px-3 py-2.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
-              placeholder="Минимум 6 символов"
+              placeholder={t('auth.register.passwordPlaceholder')}
             />
           </div>
 
@@ -105,14 +112,14 @@ export default function RegisterPage() {
             disabled={loading}
             className="w-full rounded-md bg-[var(--accent)] py-2.5 text-sm font-medium text-white transition-colors hover:opacity-90 disabled:opacity-50"
           >
-            {loading ? 'Регистрация...' : 'Зарегистрироваться'}
+            {loading ? t('auth.register.submitLoading') : t('auth.register.submit')}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-[var(--muted)]">
-          Уже есть аккаунт?{' '}
+          {t('auth.register.hasAccount')}{' '}
           <Link href="/login" className="text-[var(--accent)] hover:underline">
-            Войти
+            {t('auth.register.login')}
           </Link>
         </p>
       </div>

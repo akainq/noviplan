@@ -3,6 +3,7 @@ import { auth } from '@/lib/auth';
 import { db } from '@/db';
 import { workspaceMembers } from '@/db/schema';
 import { and, eq } from 'drizzle-orm';
+import { getRequestLocale } from '@/lib/i18n/server';
 
 export function jsonError(message: string, status: number = 400) {
   return NextResponse.json({ error: message }, { status });
@@ -58,13 +59,16 @@ export class ForbiddenError extends Error {
   }
 }
 
-export function handleApiError(error: unknown) {
+export async function handleApiError(error: unknown) {
+  const locale = await getRequestLocale();
+  const isEn = locale === 'en';
+
   if (error instanceof AuthError) {
-    return jsonError('Не авторизован', 401);
+    return jsonError(isEn ? 'Unauthorized' : 'Не авторизован', 401);
   }
   if (error instanceof ForbiddenError) {
-    return jsonError('Нет доступа', 403);
+    return jsonError(isEn ? 'Access denied' : 'Нет доступа', 403);
   }
   console.error('API Error:', error);
-  return jsonError('Внутренняя ошибка сервера', 500);
+  return jsonError(isEn ? 'Internal server error' : 'Внутренняя ошибка сервера', 500);
 }

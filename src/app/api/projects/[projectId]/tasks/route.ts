@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { db } from '@/db';
+import { serializeEstimateValue } from '@/db/config';
 import { tasks, projects, users, taskTags, tags, columns } from '@/db/schema';
 import { eq, and, isNull, asc, sql, inArray } from 'drizzle-orm';
 import { createTaskSchema } from '@/lib/validators';
@@ -71,7 +72,7 @@ export async function GET(req: NextRequest, { params }: Params) {
 
     // Load tags for all returned tasks
     const taskIds = result.map((t) => t.id);
-    let tagMap: Record<string, { id: string; name: string; color: string | null }[]> = {};
+    const tagMap: Record<string, { id: string; name: string; color: string | null }[]> = {};
 
     if (taskIds.length > 0) {
       const allTags = await db
@@ -137,7 +138,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       .insert(tasks)
       .values({
         ...taskData,
-        estimateValue: estimateValue != null ? String(estimateValue) : null,
+        estimateValue: serializeEstimateValue(estimateValue),
         projectId,
         number: taskNumber,
         slug: taskSlug,

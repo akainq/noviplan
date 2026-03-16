@@ -1,3 +1,4 @@
+import type { Locale } from '@/lib/i18n/messages';
 export type EstimateUnit = 'hours' | 'days' | 'weeks' | 'months' | 'story_points';
 
 export const ESTIMATE_UNITS: { value: EstimateUnit; label: string; short: string }[] = [
@@ -8,11 +9,26 @@ export const ESTIMATE_UNITS: { value: EstimateUnit; label: string; short: string
   { value: 'story_points', label: 'Story Points', short: 'SP' },
 ];
 
-export function formatEstimate(value: number | string | null | undefined, unit: EstimateUnit | null | undefined): string {
+const ESTIMATE_SHORT_EN: Record<EstimateUnit, string> = {
+  hours: 'h',
+  days: 'd',
+  weeks: 'w',
+  months: 'mo',
+  story_points: 'SP',
+};
+
+export function formatEstimate(
+  value: number | string | null | undefined,
+  unit: EstimateUnit | null | undefined,
+  locale: Locale = 'ru',
+): string {
   if (!value || !unit) return '';
   const num = typeof value === 'string' ? parseFloat(value) : value;
   if (isNaN(num)) return '';
   const u = ESTIMATE_UNITS.find((u) => u.value === unit);
+  if (locale === 'en') {
+    return `${num}${ESTIMATE_SHORT_EN[unit]}`;
+  }
   return `${num}${u?.short ?? ''}`;
 }
 

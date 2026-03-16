@@ -1,15 +1,15 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
-  ArrowLeft, MessageSquare, Clock, ArrowRight, Timer,
+  ArrowLeft, Clock, Timer,
   User, Flag, CalendarDays, Gauge, Tag, Hash, Trash2, Plus, Check,
 } from 'lucide-react';
 import { Avatar } from '@/components/common/Avatar';
 import { TagBadge } from '@/components/common/TagBadge';
 import { formatRelativeDate, formatDate } from '@/lib/utils';
-import { formatEstimate, ESTIMATE_UNITS } from '@/lib/estimate';
+import { ESTIMATE_UNITS } from '@/lib/estimate';
 import { computeTrackedSeconds, formatTrackedTime } from '@/lib/time-tracking';
 import { TiptapEditor } from '@/components/editor/TiptapEditor';
 import { cn } from '@/lib/utils';
@@ -49,35 +49,50 @@ export default function TaskFullPage() {
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
 
-  const fetchTask = useCallback(async () => {
-    const res = await fetch(`/api/projects/${projectId}/tasks/${taskId}`);
-    if (res.ok) {
-      const data = await res.json();
-      setTask(data);
-      setEditTitle(data.title);
-      setEditDescription(data.description ?? '');
-    }
-  }, [projectId, taskId]);
-
   useEffect(() => {
-    fetchTask();
+    let cancelled = false;
 
-    fetch(`/api/projects/${projectId}/columns`).then((r) => r.json()).then(setColumns).catch(() => {});
-    fetch(`/api/projects/${projectId}/sprints`).then((r) => r.json()).then(setSprints).catch(() => {});
-    fetch(`/api/projects/${projectId}/tags`).then((r) => r.json()).then(setProjectTags).catch(() => {});
-    fetch(`/api/projects/${projectId}/tasks/${taskId}/comments`).then((r) => r.json()).then(setComments).catch(() => {});
-    fetch(`/api/projects/${projectId}/tasks/${taskId}/status-log`).then((r) => r.json()).then(setStatusLogs).catch(() => {});
+    void (async () => {
+      try {
+        const taskRes = await fetch(`/api/projects/${projectId}/tasks/${taskId}`);
+        if (taskRes.ok && !cancelled) {
+          const data = await taskRes.json();
+          setTask(data);
+          setEditTitle(data.title);
+          setEditDescription(data.description ?? '');
+        }
 
-    fetch('/api/workspaces').then((r) => r.json()).then((wss: { id: string; slug: string }[]) => {
-      const ws = wss.find((w) => w.slug === workspaceSlug);
-      if (ws) {
-        fetch(`/api/workspaces/${ws.id}/members`)
-          .then((r) => r.json())
-          .then((m: { user: { id: string; name: string } }[]) => setMembers(m.map((x) => x.user)))
-          .catch(() => {});
-      }
-    }).catch(() => {});
-  }, [projectId, taskId, workspaceSlug, fetchTask]);
+        const [columnsRes, sprintsRes, tagsRes, commentsRes, statusLogRes] = await Promise.all([
+          fetch(`/api/projects/${projectId}/columns`),
+          fetch(`/api/projects/${projectId}/sprints`),
+          fetch(`/api/projects/${projectId}/tags`),
+          fetch(`/api/projects/${projectId}/tasks/${taskId}/comments`),
+          fetch(`/api/projects/${projectId}/tasks/${taskId}/status-log`),
+        ]);
+
+        if (!cancelled && columnsRes.ok) setColumns(await columnsRes.json());
+        if (!cancelled && sprintsRes.ok) setSprints(await sprintsRes.json());
+        if (!cancelled && tagsRes.ok) setProjectTags(await tagsRes.json());
+        if (!cancelled && commentsRes.ok) setComments(await commentsRes.json());
+        if (!cancelled && statusLogRes.ok) setStatusLogs(await statusLogRes.json());
+
+        const workspacesRes = await fetch('/api/workspaces');
+        if (!workspacesRes.ok || cancelled) return;
+        const workspaces: { id: string; slug: string }[] = await workspacesRes.json();
+        const workspace = workspaces.find((item) => item.slug === workspaceSlug);
+        if (!workspace) return;
+
+        const membersRes = await fetch(`/api/workspaces/${workspace.id}/members`);
+        if (!membersRes.ok || cancelled) return;
+        const membersData: { user: { id: string; name: string } }[] = await membersRes.json();
+        setMembers(membersData.map((item) => item.user));
+      } catch {}
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId, taskId, workspaceSlug]);
 
   async function save(data: Record<string, unknown>) {
     if (!task) return;

@@ -19,9 +19,12 @@ import {
   Check,
   X,
   List,
+  KeyRound,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState, useRef, useEffect } from 'react';
+import { useLocale } from '@/components/i18n/LocaleProvider';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 
 interface Project {
   id: string;
@@ -38,6 +41,15 @@ interface SidebarProps {
   role: string;
 }
 
+interface McpTokenState {
+  enabled: boolean;
+  token: {
+    tokenHint: string;
+    createdAt: string;
+    lastUsedAt: string | null;
+  } | null;
+}
+
 export function Sidebar({
   workspaceSlug,
   workspaceId,
@@ -47,6 +59,7 @@ export function Sidebar({
   userEmail,
   role,
 }: SidebarProps) {
+  const { t } = useLocale();
   const pathname = usePathname();
   const [expanded, setExpanded] = useState(true);
   const [userMenu, setUserMenu] = useState(false);
@@ -54,6 +67,13 @@ export function Sidebar({
   const [inviteLink, setInviteLink] = useState('');
   const [inviteLoading, setInviteLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [mcpOpen, setMcpOpen] = useState(false);
+  const [mcpLoading, setMcpLoading] = useState(false);
+  const [mcpError, setMcpError] = useState('');
+  const [mcpState, setMcpState] = useState<McpTokenState | null>(null);
+  const [mcpPlainToken, setMcpPlainToken] = useState('');
+  const [mcpCopiedToken, setMcpCopiedToken] = useState(false);
+  const [mcpCopiedConfig, setMcpCopiedConfig] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const isOwner = role === 'owner';
@@ -98,6 +118,94 @@ export function Sidebar({
     setCopied(false);
   }
 
+  async function loadMcpState() {
+    setMcpLoading(true);
+    setMcpError('');
+    try {
+      const res = await fetch('/api/mcp/token');
+      if (!res.ok) {
+        setMcpError(t('mcp.errorLoad'));
+        return;
+      }
+      const data = (await res.json()) as McpTokenState;
+      setMcpState(data);
+    } catch {
+      setMcpError(t('mcp.errorLoad'));
+    } finally {
+      setMcpLoading(false);
+    }
+  }
+
+  function openMcpDialog() {
+    setUserMenu(false);
+    setMcpOpen(true);
+    setMcpPlainToken('');
+    setMcpCopiedToken(false);
+    setMcpCopiedConfig(false);
+    void loadMcpState();
+  }
+
+  async function createMcpToken() {
+    setMcpLoading(true);
+    setMcpError('');
+    try {
+      const res = await fetch('/api/mcp/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rotate: true }),
+      });
+      if (!res.ok) {
+        setMcpError(t('mcp.errorGenerate'));
+        return;
+      }
+      const data = await res.json();
+      setMcpPlainToken(data.token ?? '');
+      await loadMcpState();
+    } catch {
+      setMcpError(t('mcp.errorGenerate'));
+    } finally {
+      setMcpLoading(false);
+    }
+  }
+
+  async function revokeMcpToken() {
+    setMcpLoading(true);
+    setMcpError('');
+    try {
+      const res = await fetch('/api/mcp/token', { method: 'DELETE' });
+      if (!res.ok) {
+        setMcpError(t('mcp.errorRevoke'));
+        return;
+      }
+      setMcpPlainToken('');
+      await loadMcpState();
+    } catch {
+      setMcpError(t('mcp.errorRevoke'));
+    } finally {
+      setMcpLoading(false);
+    }
+  }
+
+  function mcpConfigSnippet() {
+    const url = `${window.location.origin}/api/mcp`;
+    const token = mcpPlainToken || '<paste_token_here>';
+    return JSON.stringify(
+      {
+        mcpServers: {
+          neoplanner: {
+            transport: 'streamable-http',
+            url,
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          },
+        },
+      },
+      null,
+      2,
+    );
+  }
+
   return (
     <aside className="flex h-full w-60 flex-col bg-[var(--sidebar-bg)]">
       {/* Workspace + User header */}
@@ -128,22 +236,29 @@ export function Sidebar({
                 className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-[var(--foreground)] hover:bg-[var(--hover-bg)]"
               >
                 <UserPlus className="h-3.5 w-3.5 text-[var(--muted)]" />
-                Пригласить участника
+                {t('sidebar.inviteMember')}
               </button>
             )}
+            <button
+              onClick={openMcpDialog}
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-[var(--foreground)] hover:bg-[var(--hover-bg)]"
+            >
+              <KeyRound className="h-3.5 w-3.5 text-[var(--muted)]" />
+              {t('sidebar.enableMcp')}
+            </button>
             <Link
               href="/workspaces"
               className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-[var(--muted)] hover:bg-[var(--hover-bg)]"
               onClick={() => setUserMenu(false)}
             >
-              Сменить workspace
+              {t('sidebar.switchWorkspace')}
             </Link>
             <button
               onClick={() => signOut({ callbackUrl: '/login' })}
               className="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-[var(--muted)] hover:bg-[var(--hover-bg)]"
             >
               <LogOut className="h-3.5 w-3.5" />
-              Выйти
+              {t('common.logout')}
             </button>
           </div>
         )}
@@ -160,7 +275,7 @@ export function Sidebar({
           )}
         >
           <LayoutDashboard className="h-4 w-4 opacity-60" />
-          Обзор
+          {t('sidebar.overview')}
         </Link>
 
         <Link
@@ -173,7 +288,7 @@ export function Sidebar({
           )}
         >
           <List className="h-4 w-4 opacity-60" />
-          Задачи
+          {t('sidebar.tasks')}
         </Link>
 
         <div className="mt-4">
@@ -182,7 +297,7 @@ export function Sidebar({
             className="flex w-full items-center gap-1 px-2 py-1 text-xs font-medium text-[var(--muted)] hover:text-[var(--foreground)]"
           >
             {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-            Проекты
+            {t('sidebar.projects')}
           </button>
 
           {expanded && (
@@ -208,11 +323,11 @@ export function Sidebar({
 
                     {isActive && (
                       <div className="ml-4 mt-px space-y-px border-l border-[var(--border)] pl-2">
-                        <NavItem href={`${projectBase}/board`} icon={KanbanSquare} label="Доска" pathname={pathname} />
-                        <NavItem href={`${projectBase}/backlog`} icon={ListTodo} label="Бэклог" pathname={pathname} />
-                        <NavItem href={`${projectBase}/sprints`} icon={Gauge} label="Спринты" pathname={pathname} />
-                        <NavItem href={`${projectBase}/diagram`} icon={GanttChart} label="Диаграмма" pathname={pathname} />
-                        <NavItem href={`${projectBase}/settings`} icon={Settings} label="Настройки" pathname={pathname} />
+                        <NavItem href={`${projectBase}/board`} icon={KanbanSquare} label={t('sidebar.board')} pathname={pathname} />
+                        <NavItem href={`${projectBase}/backlog`} icon={ListTodo} label={t('sidebar.backlog')} pathname={pathname} />
+                        <NavItem href={`${projectBase}/sprints`} icon={Gauge} label={t('sidebar.sprints')} pathname={pathname} />
+                        <NavItem href={`${projectBase}/diagram`} icon={GanttChart} label={t('sidebar.diagram')} pathname={pathname} />
+                        <NavItem href={`${projectBase}/settings`} icon={Settings} label={t('sidebar.settings')} pathname={pathname} />
                       </div>
                     )}
                   </div>
@@ -223,19 +338,24 @@ export function Sidebar({
         </div>
       </nav>
 
+      {/* Language switcher — always visible at bottom of sidebar */}
+      <div className="border-t border-[var(--border)] px-3 py-2">
+        <LanguageSwitcher compact />
+      </div>
+
       {/* Invite dialog */}
       {inviteOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
           <div className="w-full max-w-md rounded-lg border border-[var(--border)] bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[var(--foreground)]">Пригласить в команду</h3>
+              <h3 className="text-sm font-semibold text-[var(--foreground)]">{t('sidebar.inviteTeam')}</h3>
               <button onClick={() => setInviteOpen(false)} className="rounded p-1 text-[var(--muted)] hover:bg-[var(--hover-bg)]">
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <p className="mt-2 text-xs text-[var(--muted)]">
-              Создайте ссылку-приглашение. Любой зарегистрированный пользователь сможет присоединиться к «{workspaceName}» по этой ссылке. Действует 7 дней.
+              {t('sidebar.inviteDescription', { workspaceName })}
             </p>
 
             {!inviteLink ? (
@@ -244,7 +364,7 @@ export function Sidebar({
                 disabled={inviteLoading}
                 className="mt-4 w-full rounded-md bg-[var(--accent)] py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
               >
-                {inviteLoading ? 'Создание...' : 'Создать ссылку'}
+                {inviteLoading ? t('sidebar.creating') : t('sidebar.createInviteLink')}
               </button>
             ) : (
               <div className="mt-4">
@@ -264,17 +384,153 @@ export function Sidebar({
                         : 'bg-[var(--accent)] text-white hover:opacity-90',
                     )}
                   >
-                    {copied ? <><Check className="h-3 w-3" /> Скопировано</> : <><Copy className="h-3 w-3" /> Копировать</>}
+                    {copied ? <><Check className="h-3 w-3" /> {t('sidebar.copied')}</> : <><Copy className="h-3 w-3" /> {t('sidebar.copy')}</>}
                   </button>
                 </div>
                 <button
                   onClick={generateInvite}
                   className="mt-2 text-xs text-[var(--accent)] hover:underline"
                 >
-                  Создать новую ссылку
+                  {t('sidebar.createNewLink')}
                 </button>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {mcpOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
+          <div className="w-full max-w-2xl rounded-lg border border-[var(--border)] bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-[var(--foreground)]">
+                {t('mcp.title')}
+              </h3>
+              <button
+                onClick={() => setMcpOpen(false)}
+                className="rounded p-1 text-[var(--muted)] hover:bg-[var(--hover-bg)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="mt-2 text-xs text-[var(--muted)]">{t('mcp.description')}</p>
+
+            <div className="mt-4 rounded-md border border-[var(--border)] bg-[var(--sidebar-bg)] p-3">
+              <div className="text-xs font-medium text-[var(--foreground)]">
+                {mcpState?.enabled ? t('mcp.statusEnabled') : t('mcp.statusDisabled')}
+              </div>
+              {mcpState?.token?.tokenHint && (
+                <div className="mt-1 text-xs text-[var(--muted)]">
+                  {t('mcp.tokenHint', { tokenHint: mcpState.token.tokenHint })}
+                </div>
+              )}
+            </div>
+
+            {mcpError && (
+              <div className="mt-3 rounded-md bg-[#FFE2DD] px-3 py-2 text-xs text-[#C4554D]">
+                {mcpError}
+              </div>
+            )}
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                onClick={createMcpToken}
+                disabled={mcpLoading}
+                className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {mcpState?.enabled ? t('mcp.rotateToken') : t('mcp.generateToken')}
+              </button>
+              {mcpState?.enabled && (
+                <button
+                  onClick={revokeMcpToken}
+                  disabled={mcpLoading}
+                  className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--foreground)] hover:bg-[var(--hover-bg)] disabled:opacity-50"
+                >
+                  {t('mcp.revokeToken')}
+                </button>
+              )}
+              <button
+                onClick={() => setMcpOpen(false)}
+                className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--foreground)] hover:bg-[var(--hover-bg)]"
+              >
+                {t('mcp.close')}
+              </button>
+            </div>
+
+            {mcpPlainToken && (
+              <div className="mt-4">
+                <div className="text-xs font-medium text-[var(--foreground)]">
+                  {t('mcp.generatedToken')}
+                </div>
+                <div className="mt-1 text-xs text-[var(--muted)]">
+                  {t('mcp.generatedTokenHint')}
+                </div>
+                <div className="mt-2 flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--sidebar-bg)] p-2">
+                  <input
+                    readOnly
+                    value={mcpPlainToken}
+                    className="min-w-0 flex-1 bg-transparent text-xs text-[var(--foreground)] focus:outline-none"
+                    onClick={(e) => (e.target as HTMLInputElement).select()}
+                  />
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(mcpPlainToken);
+                      setMcpCopiedToken(true);
+                      setTimeout(() => setMcpCopiedToken(false), 2000);
+                    }}
+                    className={cn(
+                      'flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium',
+                      mcpCopiedToken
+                        ? 'bg-[#DBEDDB] text-[#4D7C55]'
+                        : 'bg-[var(--accent)] text-white',
+                    )}
+                  >
+                    {mcpCopiedToken ? (
+                      <>
+                        <Check className="h-3 w-3" /> {t('sidebar.copied')}
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" /> {t('mcp.copyToken')}
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-4">
+              <div className="text-xs font-medium text-[var(--foreground)]">
+                {t('mcp.configTitle')}
+              </div>
+              <pre className="mt-2 max-h-56 overflow-auto rounded-md border border-[var(--border)] bg-[#0f1115] p-3 text-[11px] text-[#d7dce3]">
+                {mcpConfigSnippet()}
+              </pre>
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(mcpConfigSnippet());
+                  setMcpCopiedConfig(true);
+                  setTimeout(() => setMcpCopiedConfig(false), 2000);
+                }}
+                className={cn(
+                  'mt-2 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium',
+                  mcpCopiedConfig
+                    ? 'bg-[#DBEDDB] text-[#4D7C55]'
+                    : 'bg-[var(--accent)] text-white',
+                )}
+              >
+                {mcpCopiedConfig ? (
+                  <>
+                    <Check className="h-3 w-3" /> {t('sidebar.copied')}
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" /> {t('mcp.copyConfig')}
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}

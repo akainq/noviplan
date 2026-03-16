@@ -4,6 +4,7 @@ import { db } from '@/db';
 import { workspaces, workspaceMembers, projects } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { Sidebar } from '@/components/layout/Sidebar';
+import { getServerT } from '@/lib/i18n/server';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -11,6 +12,7 @@ interface LayoutProps {
 }
 
 export default async function DashboardLayout({ children, params }: LayoutProps) {
+  const { t } = await getServerT();
   const session = await auth();
   if (!session?.user?.id) redirect('/login');
 
@@ -49,7 +51,7 @@ export default async function DashboardLayout({ children, params }: LayoutProps)
         workspaceId={workspace.id}
         workspaceName={workspace.name}
         projects={projectList}
-        userName={session.user.name ?? 'Пользователь'}
+        userName={session.user.name ?? t('common.user')}
         userEmail={session.user.email ?? ''}
         role={member.role}
       />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { X, MessageSquare, Paperclip, Clock, ArrowRight, Timer } from 'lucide-react';
 import { PriorityBadge } from '@/components/common/PriorityBadge';
 import { Avatar } from '@/components/common/Avatar';
@@ -47,54 +47,72 @@ interface TaskModalProps {
 
 export function TaskModal({
   task,
+  open,
+  ...props
+}: TaskModalProps) {
+  if (!open || !task) return null;
+
+  return (
+    <TaskModalContent
+      key={`${task.id}:${open ? 'open' : 'closed'}`}
+      task={task}
+      open={open}
+      {...props}
+    />
+  );
+}
+
+type TaskModalContentProps = Omit<TaskModalProps, 'task'> & {
+  task: TaskData;
+};
+
+function TaskModalContent({
+  task,
   projectId,
   open,
   onClose,
   onUpdate,
-}: TaskModalProps) {
+}: TaskModalContentProps) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [statusLogs, setStatusLogs] = useState<StatusLogEntry[]>([]);
   const [newComment, setNewComment] = useState('');
-  const [editTitle, setEditTitle] = useState('');
-  const [editDescription, setEditDescription] = useState('');
+  const [editTitle, setEditTitle] = useState(task.title);
+  const [editDescription, setEditDescription] = useState(task.description ?? '');
 
-  useEffect(() => {
-    if (task && open) {
-      setEditTitle(task.title);
-      setEditDescription(task.description ?? '');
-      fetchComments();
-      fetchAttachments();
-      fetchStatusLog();
-    }
-  }, [task?.id, open]);
-
-  async function fetchComments() {
-    if (!task) return;
+  const fetchComments = useCallback(async () => {
     try {
       const res = await fetch(`/api/projects/${projectId}/tasks/${task.id}/comments`);
       if (res.ok) setComments(await res.json());
     } catch {}
-  }
+  }, [projectId, task.id]);
 
-  async function fetchAttachments() {
-    if (!task) return;
-    try {
-      const res = await fetch(`/api/projects/${projectId}/tasks/${task.id}/attachments`);
-      if (res.ok) setAttachments(await res.json());
-    } catch {}
-  }
+  useEffect(() => {
+    if (!open) return;
 
-  async function fetchStatusLog() {
-    if (!task) return;
-    try {
-      const res = await fetch(`/api/projects/${projectId}/tasks/${task.id}/status-log`);
-      if (res.ok) setStatusLogs(await res.json());
-    } catch {}
-  }
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const [commentsRes, attachmentsRes, statusLogRes] = await Promise.all([
+          fetch(`/api/projects/${projectId}/tasks/${task.id}/comments`),
+          fetch(`/api/projects/${projectId}/tasks/${task.id}/attachments`),
+          fetch(`/api/projects/${projectId}/tasks/${task.id}/status-log`),
+        ]);
+
+        if (!cancelled && commentsRes.ok) setComments(await commentsRes.json());
+        if (!cancelled && attachmentsRes.ok) setAttachments(await attachmentsRes.json());
+        if (!cancelled && statusLogRes.ok) setStatusLogs(await statusLogRes.json());
+      } catch {}
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, projectId, task.id]);
 
   async function handleAddComment() {
-    if (!task || !newComment.trim()) return;
+    if (!newComment.trim()) return;
     try {
       const res = await fetch(`/api/projects/${projectId}/tasks/${task.id}/comments`, {
         method: 'POST',
@@ -103,23 +121,21 @@ export function TaskModal({
       });
       if (res.ok) {
         setNewComment('');
-        fetchComments();
+        void fetchComments();
       }
     } catch {}
   }
 
   function handleSaveTitle() {
-    if (!task || editTitle === task.title) return;
+    if (editTitle === task.title) return;
     onUpdate(task.id, { title: editTitle });
   }
 
   function handleSaveDescription(html: string) {
-    if (!task || html === task.description) return;
+    if (html === task.description) return;
     setEditDescription(html);
     onUpdate(task.id, { description: html });
   }
-
-  if (!open || !task) return null;
 
   const tracked = computeTrackedSeconds(
     task.trackedSeconds ?? 0,

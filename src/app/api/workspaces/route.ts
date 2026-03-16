@@ -4,6 +4,7 @@ import { workspaces, workspaceMembers } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { createWorkspaceSchema } from '@/lib/validators';
 import { requireAuth, jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
+import { getRequestLocale } from '@/lib/i18n/server';
 
 export async function GET() {
   try {
@@ -23,17 +24,19 @@ export async function GET() {
 
     return jsonOk(result);
   } catch (error) {
-    return handleApiError(error);
+    return await handleApiError(error);
   }
 }
 
 export async function POST(req: NextRequest) {
   try {
+    const locale = await getRequestLocale();
+    const isEn = locale === 'en';
     const session = await requireAuth();
     const body = await req.json();
     const parsed = createWorkspaceSchema.safeParse(body);
     if (!parsed.success) {
-      return jsonError('Некорректные данные', 400);
+      return jsonError(isEn ? 'Invalid data' : 'Некорректные данные', 400);
     }
 
     const { name, slug } = parsed.data;
@@ -45,7 +48,10 @@ export async function POST(req: NextRequest) {
       .limit(1);
 
     if (existing) {
-      return jsonError('Workspace с таким slug уже существует', 409);
+      return jsonError(
+        isEn ? 'Workspace with this slug already exists' : 'Workspace с таким slug уже существует',
+        409,
+      );
     }
 
     const [workspace] = await db.insert(workspaces).values({ name, slug }).returning();
@@ -58,6 +64,6 @@ export async function POST(req: NextRequest) {
 
     return jsonOk(workspace, 201);
   } catch (error) {
-    return handleApiError(error);
+    return await handleApiError(error);
   }
 }

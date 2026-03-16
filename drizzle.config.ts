@@ -1,12 +1,26 @@
 import { config } from 'dotenv';
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { defineConfig } from 'drizzle-kit';
+import {
+  getDrizzleCredentials,
+  getDrizzleDialect,
+  getDrizzleMigrationsDir,
+  getDrizzleSchemaPath,
+} from './src/db/config';
 
-config({ path: '.env.local' });
+config({ path: '.env.local', override: true });
 
-export default {
-  schema: './src/db/schema/index.ts',
-  out: './src/db/migrations',
-  dialect: 'postgresql',
-  dbCredentials: {
-    url: process.env.DATABASE_URL!,
-  },
-};
+const drizzleCredentials = getDrizzleCredentials();
+if (getDrizzleDialect() === 'sqlite') {
+  mkdirSync(path.dirname(drizzleCredentials.url), { recursive: true });
+}
+
+const drizzleConfig = defineConfig({
+  schema: getDrizzleSchemaPath(),
+  out: getDrizzleMigrationsDir(),
+  dialect: getDrizzleDialect(),
+  dbCredentials: drizzleCredentials,
+});
+
+export default drizzleConfig;

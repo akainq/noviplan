@@ -5,13 +5,16 @@ import { eq } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import { registerSchema } from '@/lib/validators';
 import { jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
+import { getRequestLocale } from '@/lib/i18n/server';
 
 export async function POST(req: NextRequest) {
   try {
+    const locale = await getRequestLocale();
+    const isEn = locale === 'en';
     const body = await req.json();
     const parsed = registerSchema.safeParse(body);
     if (!parsed.success) {
-      return jsonError('Некорректные данные', 400);
+      return jsonError(isEn ? 'Invalid data' : 'Некорректные данные', 400);
     }
 
     const { name, email, password } = parsed.data;
@@ -23,7 +26,10 @@ export async function POST(req: NextRequest) {
       .limit(1);
 
     if (existing) {
-      return jsonError('Пользователь с таким email уже существует', 409);
+      return jsonError(
+        isEn ? 'A user with this email already exists' : 'Пользователь с таким email уже существует',
+        409,
+      );
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
@@ -38,6 +44,6 @@ export async function POST(req: NextRequest) {
     return jsonOk(user, 201);
   } catch (error) {
     console.error('[register] Error:', error);
-    return handleApiError(error);
+    return await handleApiError(error);
   }
 }

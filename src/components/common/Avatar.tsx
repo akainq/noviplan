@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { cn } from '@/lib/utils';
 
 interface AvatarProps {
@@ -11,6 +12,12 @@ const sizeMap = {
   sm: 'h-5 w-5 text-[9px]',
   md: 'h-6 w-6 text-[10px]',
   lg: 'h-8 w-8 text-xs',
+};
+
+const sizePixels = {
+  sm: 20,
+  md: 24,
+  lg: 32,
 };
 
 const colors = [
@@ -35,9 +42,12 @@ function getColor(name: string) {
 export function Avatar({ name, avatarUrl, size = 'md', className }: AvatarProps) {
   if (avatarUrl) {
     return (
-      <img
+      <Image
         src={avatarUrl}
         alt={name}
+        width={sizePixels[size]}
+        height={sizePixels[size]}
+        unoptimized
         className={cn('rounded-full object-cover', sizeMap[size], className)}
       />
     );

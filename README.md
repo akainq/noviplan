@@ -2,35 +2,85 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+Install dependencies and run the development server with Bun:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+bun install
+bun run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Localization
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The UI supports Russian (`ru`) and English (`en`).
 
-## Learn More
+- Change language using the language selector on auth pages and in the workspace sidebar menu.
+- The selected locale is stored in a cookie (`neoplanner-locale`) and is used by both UI and API error responses.
 
-To learn more about Next.js, take a look at the following resources:
+## Database Provider
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The app supports both `postgres` and local `sqlite` in development. Choose the provider in `.env.local`:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+DATABASE_PROVIDER=postgres
+DATABASE_URL=postgres://leanpm:password@localhost:19666/leanpm
+SQLITE_DB_FILE=.data/neoplanner.dev.sqlite
+```
 
-## Deploy on Vercel
+For local SQLite development:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+bun run db:push
+bun run dev
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Example `.env.local` values:
+- `DATABASE_PROVIDER=sqlite`
+- `SQLITE_DB_FILE=.data/neoplanner.dev.sqlite`
+
+For PostgreSQL, keep `DATABASE_PROVIDER=postgres` and set `DATABASE_URL`.
+
+## Local Standalone Build
+
+Build a portable self-contained folder that users can run locally with just Node.js installed (no Bun/npm required):
+
+```bash
+bun run build:local
+```
+
+This produces `dist/neoplanner-local/` containing the Next.js standalone server, static assets, a pre-initialized SQLite database, launcher scripts, and a generated `.env`.
+
+### Running the standalone build
+
+**Windows:**
+```cmd
+cd dist\neoplanner-local
+run.bat
+```
+
+**macOS / Linux:**
+```bash
+cd dist/neoplanner-local
+chmod +x run.sh
+./run.sh
+```
+
+Then open http://localhost:3000 in your browser.
+
+### What's inside
+
+| Path | Description |
+|------|-------------|
+| `server.js` | Next.js standalone server |
+| `.next/` | Compiled server chunks and static assets |
+| `public/` | Public files |
+| `data/neoplanner.sqlite` | Pre-initialized SQLite database |
+| `.env` | Auto-generated config with SQLite defaults |
+| `run.sh` / `run.bat` / `run.ps1` | Platform launcher scripts |
+
+### Configuration
+
+Edit `.env` inside the dist folder to change port, auth secret, or switch to PostgreSQL.
+
+S3-compatible storage is optional for the local version. File attachments will not work without it.

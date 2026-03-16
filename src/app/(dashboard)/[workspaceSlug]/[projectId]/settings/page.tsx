@@ -2,12 +2,10 @@
 
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { Plus, Trash2, GripVertical, Clock, Play, CheckCircle2, Tag, Pencil } from 'lucide-react';
+import { Plus, Trash2, GripVertical, Clock, Play, CheckCircle2, Pencil } from 'lucide-react';
 import { useColumns } from '@/hooks/useColumns';
 import { TagBadge } from '@/components/common/TagBadge';
 import { cn } from '@/lib/utils';
-import type { ColumnData } from '@/components/board/Column';
-
 type ColumnType = 'todo' | 'in_progress' | 'done';
 
 interface TagData {
@@ -50,16 +48,27 @@ export default function ProjectSettingsPage() {
   const [editTagName, setEditTagName] = useState('');
   const [editTagColor, setEditTagColor] = useState('');
 
-  useEffect(() => {
-    fetchTags();
-  }, [projectId]);
-
-  async function fetchTags() {
+  const fetchTags = useCallback(async () => {
     try {
       const res = await fetch(`/api/projects/${projectId}/tags`);
       if (res.ok) setProjectTags(await res.json());
     } catch {}
-  }
+  }, [projectId]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const res = await fetch(`/api/projects/${projectId}/tags`);
+        if (!cancelled && res.ok) setProjectTags(await res.json());
+      } catch {}
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId]);
 
   async function handleCreateTag(e: React.FormEvent) {
     e.preventDefault();

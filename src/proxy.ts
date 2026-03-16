@@ -6,7 +6,9 @@ export async function proxy(req: NextRequest) {
 
   const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/register');
   const isPublicApi =
-    pathname.startsWith('/api/auth') || pathname.startsWith('/api/register');
+    pathname.startsWith('/api/auth') ||
+    pathname.startsWith('/api/register') ||
+    pathname.startsWith('/api/mcp');
   const isPublic = pathname === '/';
 
   if (isPublicApi) {

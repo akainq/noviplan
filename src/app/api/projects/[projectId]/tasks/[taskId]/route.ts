@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { db } from '@/db';
+import { serializeEstimateValue } from '@/db/config';
 import { tasks, projects, taskTags, users, tags } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { updateTaskSchema } from '@/lib/validators';
@@ -65,7 +66,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       .update(tasks)
       .set({
         ...taskData,
-        ...(estimateValue !== undefined ? { estimateValue: estimateValue != null ? String(estimateValue) : null } : {}),
+        ...(estimateValue !== undefined ? { estimateValue: serializeEstimateValue(estimateValue) } : {}),
         updatedAt: new Date(),
       })
       .where(and(eq(tasks.id, taskId), eq(tasks.projectId, projectId)))

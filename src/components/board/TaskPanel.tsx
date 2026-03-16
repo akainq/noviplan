@@ -1,16 +1,15 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import {
-  X, Maximize2, MessageSquare, Paperclip, Clock, ArrowRight, Timer,
+  X, Maximize2, MessageSquare, Clock, Timer,
   User, Flag, CalendarDays, Gauge, Tag, Hash, Plus, Check,
 } from 'lucide-react';
-import { PriorityBadge } from '@/components/common/PriorityBadge';
 import { Avatar } from '@/components/common/Avatar';
 import { TagBadge } from '@/components/common/TagBadge';
 import { formatRelativeDate, formatDate } from '@/lib/utils';
-import { formatEstimate, ESTIMATE_UNITS, type EstimateUnit } from '@/lib/estimate';
+import { ESTIMATE_UNITS } from '@/lib/estimate';
 import { computeTrackedSeconds, formatTrackedTime } from '@/lib/time-tracking';
 import { TiptapEditor } from '@/components/editor/TiptapEditor';
 import { cn } from '@/lib/utils';
@@ -45,6 +44,27 @@ interface TaskPanelProps {
 
 export function TaskPanel({
   task,
+  open,
+  ...props
+}: TaskPanelProps) {
+  if (!task) return null;
+
+  return (
+    <TaskPanelContent
+      key={`${task.id}:${open ? 'open' : 'closed'}`}
+      task={task}
+      open={open}
+      {...props}
+    />
+  );
+}
+
+type TaskPanelContentProps = Omit<TaskPanelProps, 'task'> & {
+  task: TaskData;
+};
+
+function TaskPanelContent({
+  task,
   projectId,
   open,
   onClose,
@@ -53,75 +73,72 @@ export function TaskPanel({
   sprints = [],
   columns = [],
   tags = [],
-}: TaskPanelProps) {
+}: TaskPanelContentProps) {
   const router = useRouter();
   const params = useParams<{ workspaceSlug: string; projectId: string }>();
 
   const [comments, setComments] = useState<Comment[]>([]);
   const [statusLogs, setStatusLogs] = useState<StatusLogEntry[]>([]);
   const [newComment, setNewComment] = useState('');
-  const [editTitle, setEditTitle] = useState('');
-  const [editDescription, setEditDescription] = useState('');
-  const [localTags, setLocalTags] = useState<{ id: string; name: string; color?: string | null }[]>([]);
+  const [editTitle, setEditTitle] = useState(task.title);
+  const [editDescription, setEditDescription] = useState(task.description ?? '');
+  const [localTags, setLocalTags] = useState<{ id: string; name: string; color?: string | null }[]>(task.tags ?? []);
 
-  useEffect(() => {
-    if (task && open) {
-      setEditTitle(task.title);
-      setEditDescription(task.description ?? '');
-      setLocalTags(task.tags ?? []);
-      fetchComments();
-      fetchStatusLog();
-    }
-  }, [task?.id, open]);
-
-  async function fetchComments() {
-    if (!task) return;
+  const fetchComments = useCallback(async () => {
     try {
       const res = await fetch(`/api/projects/${projectId}/tasks/${task.id}/comments`);
       if (res.ok) setComments(await res.json());
     } catch {}
-  }
+  }, [projectId, task.id]);
 
-  async function fetchStatusLog() {
-    if (!task) return;
-    try {
-      const res = await fetch(`/api/projects/${projectId}/tasks/${task.id}/status-log`);
-      if (res.ok) setStatusLogs(await res.json());
-    } catch {}
-  }
+  useEffect(() => {
+    if (!open) return;
+
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const [commentsRes, statusLogRes] = await Promise.all([
+          fetch(`/api/projects/${projectId}/tasks/${task.id}/comments`),
+          fetch(`/api/projects/${projectId}/tasks/${task.id}/status-log`),
+        ]);
+
+        if (!cancelled && commentsRes.ok) setComments(await commentsRes.json());
+        if (!cancelled && statusLogRes.ok) setStatusLogs(await statusLogRes.json());
+      } catch {}
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, projectId, task.id]);
 
   async function handleAddComment() {
-    if (!task || !newComment.trim()) return;
+    if (!newComment.trim()) return;
     try {
       const res = await fetch(`/api/projects/${projectId}/tasks/${task.id}/comments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content: newComment }),
       });
-      if (res.ok) { setNewComment(''); fetchComments(); }
+      if (res.ok) { setNewComment(''); void fetchComments(); }
     } catch {}
   }
 
   function save(data: Record<string, unknown>) {
-    if (!task) return;
     onUpdate(task.id, data);
   }
 
   function openFullPage() {
-    if (!task) return;
     router.push(`/${params.workspaceSlug}/${params.projectId}/tasks/${task.id}`);
     onClose();
   }
-
-  if (!task) return null;
 
   const tracked = computeTrackedSeconds(
     task.trackedSeconds ?? 0,
     !!task.isTimerRunning,
     task.timerStartedAt ?? null,
   );
-
-  const currentCol = columns.find((c) => c.id === task.columnId);
 
   return (
     <>

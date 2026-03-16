@@ -1,8 +1,8 @@
 import { NextRequest } from 'next/server';
 import { db } from '@/db';
 import { tasks, projects, users, columns, taskTags, tags } from '@/db/schema';
-import { eq, and, asc, isNull, inArray } from 'drizzle-orm';
-import { requireAuth, requireWorkspaceMember, jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
+import { eq, and, asc, inArray } from 'drizzle-orm';
+import { requireAuth, requireWorkspaceMember, jsonOk, handleApiError } from '@/lib/api-utils';
 
 type Params = { params: Promise<{ workspaceId: string }> };
 
@@ -59,7 +59,7 @@ export async function GET(req: NextRequest, { params }: Params) {
 
     // Load tags for all returned tasks
     const taskIds = result.map((t) => t.id);
-    let tagMap: Record<string, { id: string; name: string; color: string | null }[]> = {};
+    const tagMap: Record<string, { id: string; name: string; color: string | null }[]> = {};
 
     if (taskIds.length > 0) {
       const allTags = await db

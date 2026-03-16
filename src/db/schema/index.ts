@@ -1,11 +1,43 @@
-export * from './users';
-export * from './workspaces';
-export * from './projects';
-export * from './columns';
-export * from './sprints';
-export * from './tasks';
-export * from './tags';
-export * from './comments';
-export * from './attachments';
-export * from './status-log';
-export * from './invites';
+import { getIsSqlite } from '@/db/config';
+import * as pgSchema from './pg';
+import * as sqliteSchema from './sqlite';
+
+const activeSchema = getIsSqlite() ? sqliteSchema : pgSchema;
+
+export const users = activeSchema.users as typeof pgSchema.users;
+
+export const workspaces = activeSchema.workspaces as typeof pgSchema.workspaces;
+export const workspaceMembers = activeSchema.workspaceMembers as typeof pgSchema.workspaceMembers;
+export const workspacesRelations = activeSchema.workspacesRelations as typeof pgSchema.workspacesRelations;
+export const workspaceMembersRelations = activeSchema.workspaceMembersRelations as typeof pgSchema.workspaceMembersRelations;
+
+export const projects = activeSchema.projects as typeof pgSchema.projects;
+export const projectsRelations = activeSchema.projectsRelations as typeof pgSchema.projectsRelations;
+
+export const columns = activeSchema.columns as typeof pgSchema.columns;
+export const columnsRelations = activeSchema.columnsRelations as typeof pgSchema.columnsRelations;
+
+export const sprints = activeSchema.sprints as typeof pgSchema.sprints;
+export const sprintsRelations = activeSchema.sprintsRelations as typeof pgSchema.sprintsRelations;
+
+export const tasks = activeSchema.tasks as typeof pgSchema.tasks;
+export const tasksRelations = activeSchema.tasksRelations as typeof pgSchema.tasksRelations;
+
+export const tags = activeSchema.tags as typeof pgSchema.tags;
+export const taskTags = activeSchema.taskTags as typeof pgSchema.taskTags;
+export const tagsRelations = activeSchema.tagsRelations as typeof pgSchema.tagsRelations;
+export const taskTagsRelations = activeSchema.taskTagsRelations as typeof pgSchema.taskTagsRelations;
+
+export const comments = activeSchema.comments as typeof pgSchema.comments;
+export const commentsRelations = activeSchema.commentsRelations as typeof pgSchema.commentsRelations;
+
+export const attachments = activeSchema.attachments as typeof pgSchema.attachments;
+export const attachmentsRelations = activeSchema.attachmentsRelations as typeof pgSchema.attachmentsRelations;
+
+export const statusLog = activeSchema.statusLog as typeof pgSchema.statusLog;
+export const statusLogRelations = activeSchema.statusLogRelations as typeof pgSchema.statusLogRelations;
+
+export const workspaceInvites = activeSchema.workspaceInvites as typeof pgSchema.workspaceInvites;
+export const workspaceInvitesRelations = activeSchema.workspaceInvitesRelations as typeof pgSchema.workspaceInvitesRelations;
+export const mcpTokens = activeSchema.mcpTokens as typeof pgSchema.mcpTokens;
+export const mcpTokensRelations = activeSchema.mcpTokensRelations as typeof pgSchema.mcpTokensRelations;

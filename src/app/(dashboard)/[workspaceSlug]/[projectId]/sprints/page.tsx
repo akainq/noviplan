@@ -4,15 +4,9 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Plus, Play, CheckCircle2, Clock, ChevronRight } from 'lucide-react';
 import { useSprints } from '@/hooks/useSprints';
-import { Avatar } from '@/components/common/Avatar';
 import { formatDate } from '@/lib/utils';
-import { sumEstimates, formatSums, type EstimateUnit } from '@/lib/estimate';
+import { sumEstimates, formatSums } from '@/lib/estimate';
 import type { TaskData } from '@/components/board/TaskCard';
-import type { SprintData } from '@/components/sprint/SprintCard';
-
-interface SprintWithTasks extends SprintData {
-  tasks: TaskData[];
-}
 
 const statusConfig = {
   planning: { label: 'Планирование', icon: Clock, className: 'bg-[#f1f1ef] text-[#91918e]' },
@@ -23,7 +17,7 @@ const statusConfig = {
 export default function SprintsPage() {
   const { workspaceSlug, projectId } = useParams<{ workspaceSlug: string; projectId: string }>();
   const router = useRouter();
-  const { sprints, createSprint, deleteSprint, updateSprint } = useSprints(projectId);
+  const { sprints, createSprint } = useSprints(projectId);
 
   const [sprintTasks, setSprintTasks] = useState<Record<string, TaskData[]>>({});
   const [creating, setCreating] = useState(false);
@@ -49,24 +43,6 @@ export default function SprintsPage() {
     if (!name.trim()) return;
     createSprint({ name: name.trim(), goal: goal.trim() || undefined, startDate: startDate || undefined, endDate: endDate || undefined });
     setName(''); setGoal(''); setStartDate(''); setEndDate(''); setCreating(false);
-  }
-
-  function getWorkload(tasks: TaskData[]) {
-    const byAssignee: Record<string, { name: string; avatarUrl?: string | null; tasks: TaskData[] }> = {};
-    let unassigned: TaskData[] = [];
-
-    for (const t of tasks) {
-      if (t.assignee) {
-        if (!byAssignee[t.assignee.id]) {
-          byAssignee[t.assignee.id] = { name: t.assignee.name, avatarUrl: t.assignee.avatarUrl, tasks: [] };
-        }
-        byAssignee[t.assignee.id].tasks.push(t);
-      } else {
-        unassigned.push(t);
-      }
-    }
-
-    return { byAssignee, unassigned };
   }
 
   function getDaysRemaining(endDate: string | null | undefined): string {
@@ -133,10 +109,6 @@ export default function SprintsPage() {
               const sums = sumEstimates(tasks);
               const status = statusConfig[sprint.status];
               const StatusIcon = status.icon;
-              const doneCount = tasks.filter((t) => {
-                // Approximate: tasks in last column position
-                return false; // Will be shown from column info
-              }).length;
 
               return (
                 <tr

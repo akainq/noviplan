@@ -42,7 +42,7 @@ export function TiptapViewer({ content }: TiptapViewerProps) {
     if (editor && content !== editor.getHTML()) {
       editor.commands.setContent(content, { emitUpdate: false });
     }
-  }, [content]);
+  }, [content, editor]);
 
   if (!editor) return null;
 

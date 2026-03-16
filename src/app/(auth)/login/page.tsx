@@ -4,9 +4,13 @@ import { useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useLocale } from '@/components/i18n/LocaleProvider';
+import { localizeApiError } from '@/lib/i18n/shared';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
 
 export default function LoginPage() {
   const router = useRouter();
+  const { t, locale } = useLocale();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -25,13 +29,13 @@ export default function LoginPage() {
       });
 
       if (result?.error) {
-        setError('Неверный email или пароль');
+        setError(t('auth.login.invalidCredentials'));
       } else {
         router.push('/workspaces');
         router.refresh();
       }
     } catch {
-      setError('Произошла ошибка');
+      setError(localizeApiError('Произошла ошибка', locale));
     } finally {
       setLoading(false);
     }
@@ -39,10 +43,13 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4">
+      <div className="absolute right-4 top-4">
+        <LanguageSwitcher />
+      </div>
       <div className="w-full max-w-sm">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-[var(--foreground)]">Lean PM</h1>
-          <p className="mt-2 text-sm text-[var(--muted)]">Войдите в аккаунт</p>
+          <h1 className="text-2xl font-bold text-[var(--foreground)]">NoviPlan</h1>
+          <p className="mt-2 text-sm text-[var(--muted)]">{t('auth.login.subtitle')}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-4">
@@ -65,7 +72,7 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-sm text-[var(--muted)]">Пароль</label>
+            <label className="mb-1 block text-sm text-[var(--muted)]">{t('auth.login.password')}</label>
             <input
               type="password"
               value={password}
@@ -81,14 +88,14 @@ export default function LoginPage() {
             disabled={loading}
             className="w-full rounded-md bg-[var(--accent)] py-2.5 text-sm font-medium text-white transition-colors hover:opacity-90 disabled:opacity-50"
           >
-            {loading ? 'Вход...' : 'Войти'}
+            {loading ? t('auth.login.submitLoading') : t('auth.login.submit')}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-[var(--muted)]">
-          Нет аккаунта?{' '}
+          {t('auth.login.noAccount')}{' '}
           <Link href="/register" className="text-[var(--accent)] hover:underline">
-            Зарегистрироваться
+            {t('auth.login.register')}
           </Link>
         </p>
       </div>

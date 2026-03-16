@@ -5,8 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, Plus, X, Play, Pause, CheckCircle2, Trash2, ArrowRight } from 'lucide-react';
 import { PriorityBadge } from '@/components/common/PriorityBadge';
 import { Avatar } from '@/components/common/Avatar';
-import { formatDate } from '@/lib/utils';
-import { sumEstimates, formatSums, formatEstimate, ESTIMATE_UNITS, type EstimateUnit } from '@/lib/estimate';
+import { sumEstimates, formatSums, formatEstimate } from '@/lib/estimate';
 import type { TaskData } from '@/components/board/TaskCard';
 
 interface SprintDetail {
@@ -38,13 +37,6 @@ export default function SprintDetailPage() {
   const [editStart, setEditStart] = useState('');
   const [editEnd, setEditEnd] = useState('');
 
-  const fetchSprint = useCallback(async () => {
-    const res = await fetch(`/api/sprints/${sprintId}`);
-    if (res.ok) {
-      // Sprint detail isn't a separate endpoint; get from project sprints
-    }
-  }, [sprintId]);
-
   const fetchTasks = useCallback(async () => {
     const res = await fetch(`/api/projects/${projectId}/tasks?sprintId=${sprintId}`);
     if (res.ok) setTasks(await res.json());
@@ -55,30 +47,41 @@ export default function SprintDetailPage() {
     if (res.ok) setBacklogTasks(await res.json());
   }, [projectId]);
 
-  const fetchColumns = useCallback(async () => {
-    const res = await fetch(`/api/projects/${projectId}/columns`);
-    if (res.ok) setColumns(await res.json());
-  }, [projectId]);
-
   useEffect(() => {
-    // Fetch sprint info from the sprints list
-    fetch(`/api/projects/${projectId}/sprints`)
-      .then((r) => r.json())
-      .then((sprints: SprintDetail[]) => {
-        const s = sprints.find((s) => s.id === sprintId);
-        if (s) {
-          setSprint(s);
-          setEditName(s.name);
-          setEditGoal(s.goal ?? '');
-          setEditStart(s.startDate ?? '');
-          setEditEnd(s.endDate ?? '');
-        }
-      })
-      .catch(() => {});
+    const loadSprint = async () => {
+      try {
+        const res = await fetch(`/api/projects/${projectId}/sprints`);
+        if (!res.ok) return;
+        const sprints: SprintDetail[] = await res.json();
+        const currentSprint = sprints.find((item) => item.id === sprintId);
+        if (!currentSprint) return;
+        setSprint(currentSprint);
+        setEditName(currentSprint.name);
+        setEditGoal(currentSprint.goal ?? '');
+        setEditStart(currentSprint.startDate ?? '');
+        setEditEnd(currentSprint.endDate ?? '');
+      } catch {}
+    };
 
-    fetchTasks();
-    fetchColumns();
-  }, [projectId, sprintId, fetchTasks, fetchColumns]);
+    const loadTasks = async () => {
+      try {
+        const res = await fetch(`/api/projects/${projectId}/tasks?sprintId=${sprintId}`);
+        if (res.ok) setTasks(await res.json());
+      } catch {}
+    };
+
+    const loadColumns = async () => {
+      try {
+        const res = await fetch(`/api/projects/${projectId}/columns`);
+        if (res.ok) setColumns(await res.json());
+      } catch {}
+    };
+
+    // Fetch sprint info from the sprints list
+    void loadSprint();
+    void loadTasks();
+    void loadColumns();
+  }, [projectId, sprintId]);
 
   async function handleSave() {
     if (!editName.trim()) return;
