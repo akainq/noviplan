@@ -192,7 +192,7 @@ export function Sidebar({
     return JSON.stringify(
       {
         mcpServers: {
-          neoplanner: {
+          noviplan: {
             transport: 'streamable-http',
             url,
             headers: {

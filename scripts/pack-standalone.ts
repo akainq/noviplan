@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const STANDALONE = path.join(ROOT, '.next', 'standalone');
 const STATIC = path.join(ROOT, '.next', 'static');
 const PUBLIC = path.join(ROOT, 'public');
-const DIST_BASE = path.join(ROOT, 'dist', 'neoplanner-local');
+const DIST_BASE = path.join(ROOT, 'dist', 'noviplan-local');
 
 function die(msg: string): never {
   console.error(`[pack] ERROR: ${msg}`);
@@ -41,7 +41,7 @@ console.log('[pack] Creating data directory...');
 mkdirSync(path.join(DIST_BASE, 'data'), { recursive: true });
 
 console.log('[pack] Applying SQLite schema...');
-const sqliteFile = path.join(DIST_BASE, 'data', 'neoplanner.sqlite');
+const sqliteFile = path.join(DIST_BASE, 'data', 'noviplan.sqlite');
 try {
   execSync(
     `npx drizzle-kit push --dialect=sqlite --schema=./src/db/schema/sqlite/index.ts --url="${sqliteFile}"`,
@@ -54,7 +54,7 @@ try {
 console.log('[pack] Writing .env...');
 const envContent = `\
 DATABASE_PROVIDER=sqlite
-SQLITE_DB_FILE=./data/neoplanner.sqlite
+SQLITE_DB_FILE=./data/noviplan.sqlite
 AUTH_SECRET=${randomSecret()}
 AUTH_URL=http://localhost:3000
 PORT=3000
@@ -65,8 +65,8 @@ writeFileSync(path.join(DIST_BASE, '.env'), envContent);
 console.log('[pack] Writing launcher scripts...');
 writeLaunchers(DIST_BASE);
 
-console.log(`[pack] Done! Output: dist/neoplanner-local/`);
-console.log('[pack] To run: cd dist/neoplanner-local && ./run.sh  (or run.bat on Windows)');
+console.log(`[pack] Done! Output: dist/noviplan-local/`);
+console.log('[pack] To run: cd dist/noviplan-local && ./run.sh  (or run.bat on Windows)');
 
 function randomSecret(): string {
   const bytes = new Uint8Array(32);
@@ -87,7 +87,7 @@ fi
 
 export $(grep -v '^#' .env | xargs)
 
-echo "Starting NeoPlanner on http://\${HOSTNAME:-0.0.0.0}:\${PORT:-3000} ..."
+echo "Starting Noviplan on http://\${HOSTNAME:-0.0.0.0}:\${PORT:-3000} ..."
 exec node server.js
 `;
 
@@ -102,7 +102,7 @@ if not exist ".env" (
 
 for /f "usebackq tokens=* eol=#" %%a in (".env") do set "%%a"
 
-echo Starting NeoPlanner on http://%HOSTNAME%:%PORT% ...
+echo Starting Noviplan on http://%HOSTNAME%:%PORT% ...
 node server.js
 `;
 
@@ -124,7 +124,7 @@ Get-Content ".env" | ForEach-Object {
   }
 }
 
-Write-Host "Starting NeoPlanner on http://\${env:HOSTNAME}:\${env:PORT} ..."
+Write-Host "Starting Noviplan on http://\${env:HOSTNAME}:\${env:PORT} ..."
 node server.js
 `;
 

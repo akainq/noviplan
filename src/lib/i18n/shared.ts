@@ -1,6 +1,6 @@
 import { messages, type Locale, type MessageKey } from './messages';
 
-export const LOCALE_COOKIE_NAME = 'neoplanner-locale';
+export const LOCALE_COOKIE_NAME = 'noviplan-locale';
 
 export function normalizeLocale(input: string | null | undefined): Locale {
   return input === 'en' ? 'en' : 'ru';

@@ -134,7 +134,7 @@ export async function POST(req: NextRequest) {
       protocolVersion: '2024-11-05',
       capabilities: { tools: {} },
       serverInfo: {
-        name: 'neoplanner-mcp',
+        name: 'noviplan-mcp',
         version: '0.1.0',
       },
     });

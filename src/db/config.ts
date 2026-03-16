@@ -2,7 +2,7 @@ import path from 'node:path';
 
 export type DatabaseProvider = 'postgres' | 'sqlite';
 
-const DEFAULT_SQLITE_DB_FILE = '.data/neoplanner.dev.sqlite';
+const DEFAULT_SQLITE_DB_FILE = '.data/noviplan.dev.sqlite';
 
 function normalizeProvider(value: string | undefined): DatabaseProvider {
   return value === 'sqlite' ? 'sqlite' : 'postgres';
