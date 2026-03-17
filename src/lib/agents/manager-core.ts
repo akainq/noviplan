@@ -10,6 +10,19 @@ function buildUserPromptSection(taskDescription: string | null): string[] {
   ];
 }
 
+async function tryAddIdeaComment(ctx: AgentSkillContext, content: string): Promise<void> {
+  try {
+    await ctx.tools.addIdeaComment(content);
+  } catch (error) {
+    // Comment write is non-critical. Agent result/artifact should still be produced.
+    console.warn('[agents] failed to save idea comment', {
+      ideaId: ctx.ideaId,
+      taskId: ctx.taskId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
+
 async function brainstormExecute(ctx: AgentSkillContext): Promise<string> {
   const { idea, taskDescription, tools } = ctx;
 
@@ -90,7 +103,7 @@ async function brainstormExecute(ctx: AgentSkillContext): Promise<string> {
   if (taskDescription?.trim()) {
     commentParts.push(`User instruction: "${taskDescription.trim()}"`);
   }
-  await tools.addIdeaComment(commentParts.join(' '));
+  await tryAddIdeaComment(ctx, commentParts.join(' '));
 
   return content;
 }
@@ -186,7 +199,7 @@ async function planExecute(ctx: AgentSkillContext): Promise<string> {
   if (taskDescription?.trim()) {
     commentParts.push(`User instruction: "${taskDescription.trim()}"`);
   }
-  await tools.addIdeaComment(commentParts.join(' '));
+  await tryAddIdeaComment(ctx, commentParts.join(' '));
 
   return content;
 }
@@ -281,7 +294,7 @@ async function executeExecute(ctx: AgentSkillContext): Promise<string> {
   if (taskDescription?.trim()) {
     commentParts.push(`User instruction: "${taskDescription.trim()}"`);
   }
-  await tools.addIdeaComment(commentParts.join(' '));
+  await tryAddIdeaComment(ctx, commentParts.join(' '));
 
   return content;
 }
