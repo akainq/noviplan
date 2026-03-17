@@ -39,6 +39,7 @@ const SKILL_LABELS: Record<string, MessageKey> = {
   'manager.core.plan': 'ideas.agentSkillPlan',
   'manager.core.execute': 'ideas.agentSkillExecute',
 };
+const SKILL_OPTIONS = ['manager.core.brainstorm', 'manager.core.plan', 'manager.core.execute'] as const;
 
 const STATUS_OPTIONS: Array<{ value: NonNullable<IdeaTaskData['status']>; labelKey: 'ideas.taskStatusTodo' | 'ideas.taskStatusInProgress' | 'ideas.taskStatusReview' | 'ideas.taskStatusDone' }> = [
   { value: 'todo', labelKey: 'ideas.taskStatusTodo' },
@@ -82,7 +83,7 @@ export function IdeaTaskModal({ ideaId, task, open, onClose, onUpdate, onRefresh
     await onUpdate(taskId, update);
   }
 
-  async function handleRerun() {
+  async function handleRunAgent() {
     setRerunning(true);
     try {
       const res = await fetch(`/api/ideas/${ideaId}/tasks/${taskId}/run`, { method: 'POST' });
@@ -168,7 +169,14 @@ export function IdeaTaskModal({ ideaId, task, open, onClose, onUpdate, onRefresh
               <div className="mb-1 text-xs text-[var(--muted)]">{t('ideas.executorHuman')}/{t('ideas.executorAgent')}</div>
               <select
                 value={task.executorType ?? 'human'}
-                onChange={(e) => void save({ executorType: e.target.value })}
+                onChange={(e) => {
+                  const executorType = e.target.value;
+                  if (executorType === 'agent') {
+                    void save({ executorType, agentSkillId: task.agentSkillId ?? SKILL_OPTIONS[0] });
+                    return;
+                  }
+                  void save({ executorType });
+                }}
                 className="w-full rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus:outline-none"
               >
                 <option value="human">{t('ideas.executorHuman')}</option>
@@ -207,6 +215,21 @@ export function IdeaTaskModal({ ideaId, task, open, onClose, onUpdate, onRefresh
 
           {task.executorType === 'agent' && (
             <div className="mt-5 rounded-lg border border-purple-200 overflow-hidden">
+              <div className="border-b border-purple-100 bg-white px-4 py-3">
+                <div className="mb-1 text-xs text-[var(--muted)]">{t('ideas.executorAgent')}</div>
+                <select
+                  value={task.agentSkillId ?? SKILL_OPTIONS[0]}
+                  onChange={(e) => void save({ agentSkillId: e.target.value })}
+                  className="w-full rounded-md border border-purple-200 bg-purple-50/30 px-3 py-2 text-sm text-[var(--foreground)] focus:border-purple-400 focus:outline-none"
+                >
+                  {SKILL_OPTIONS.map((skillId) => (
+                    <option key={skillId} value={skillId}>
+                      {t(SKILL_LABELS[skillId])}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div className="flex items-center justify-between bg-purple-50 px-4 py-3">
                 <div className="flex items-center gap-2">
                   <Bot className="h-4 w-4 text-purple-600" />
@@ -233,14 +256,14 @@ export function IdeaTaskModal({ ideaId, task, open, onClose, onUpdate, onRefresh
                       {t(AGENT_STATUS_LABELS[task.agentStatus])}
                     </span>
                   )}
-                  {(task.agentStatus === 'done' || task.agentStatus === 'failed') && (
+                  {(task.agentStatus === 'idle' || task.agentStatus === 'done' || task.agentStatus === 'failed') && (
                     <button
-                      onClick={handleRerun}
+                      onClick={handleRunAgent}
                       disabled={rerunning}
                       className="flex items-center gap-1 rounded-md bg-purple-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-purple-700 disabled:opacity-50"
                     >
                       {rerunning ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
-                      {t('ideas.agentRerun')}
+                      {task.agentStatus === 'idle' ? t('ideas.agentLaunch') : t('ideas.agentRerun')}
                     </button>
                   )}
                 </div>

@@ -57,7 +57,14 @@ export function useIdeaTasks({ ideaId }: UseIdeaTasksOptions) {
   }, [tasks, fetchTasks]);
 
   const createTask = useCallback(
-    async (data: { title: string; description?: string; executorType?: string; assigneeId?: string; priority?: string }) => {
+    async (data: {
+      title: string;
+      description?: string;
+      executorType?: string;
+      assigneeId?: string;
+      agentSkillId?: string;
+      priority?: string;
+    }) => {
       const res = await fetch(`/api/ideas/${ideaId}/tasks`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

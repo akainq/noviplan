@@ -17,6 +17,7 @@ import { useIdeaTasks } from '@/hooks/useIdeaTasks';
 import { useIdeaArtifacts } from '@/hooks/useIdeaArtifacts';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import type { IdeaData } from '@/hooks/useIdeas';
+import { IdeaArtifactModal } from '@/components/idea/IdeaArtifactModal';
 
 export default function IdeaDetailPage() {
   const { t } = useLocale();
@@ -28,14 +29,16 @@ export default function IdeaDetailPage() {
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [createArtifactOpen, setCreateArtifactOpen] = useState(false);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
+  const [activeArtifactId, setActiveArtifactId] = useState<string | null>(null);
   const [decideModal, setDecideModal] = useState<{ open: boolean; decision: 'promote' | 'reject' | 'pause' }>({
     open: false,
     decision: 'promote',
   });
 
   const { tasks, fetchTasks, createTask, updateTask, moveTask } = useIdeaTasks({ ideaId });
-  const { artifacts, fetchArtifacts, createArtifact } = useIdeaArtifacts({ ideaId });
+  const { artifacts, fetchArtifacts, createArtifact, updateArtifact } = useIdeaArtifacts({ ideaId });
   const activeTask = tasks.find((task) => task.id === activeTaskId) ?? null;
+  const activeArtifact = artifacts.find((artifact) => artifact.id === activeArtifactId) ?? null;
 
   const prevHadRunning = useRef(false);
   useEffect(() => {
@@ -180,6 +183,7 @@ export default function IdeaDetailPage() {
         <IdeaArtifactList
           artifacts={artifacts}
           onAddArtifact={() => setCreateArtifactOpen(true)}
+          onArtifactClick={(artifact) => setActiveArtifactId(artifact.id)}
         />
 
         <IdeaComments ideaId={ideaId} />
@@ -212,6 +216,14 @@ export default function IdeaDetailPage() {
         onClose={() => setActiveTaskId(null)}
         onUpdate={updateTask}
         onRefreshTask={() => { fetchTasks(); fetchArtifacts(); }}
+      />
+
+      <IdeaArtifactModal
+        ideaId={ideaId}
+        artifact={activeArtifact}
+        open={!!activeArtifact}
+        onClose={() => setActiveArtifactId(null)}
+        onUpdate={updateArtifact}
       />
     </div>
   );

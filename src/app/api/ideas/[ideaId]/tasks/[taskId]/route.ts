@@ -4,6 +4,7 @@ import { ideas, ideaTasks } from '@/db/schema';
 import { eq, and, asc } from 'drizzle-orm';
 import { updateIdeaTaskSchema } from '@/lib/validators';
 import { requireAuth, requireWorkspaceMember, jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
+import { isValidSkillId } from '@/lib/agents/registry';
 
 type Params = { params: Promise<{ ideaId: string; taskId: string }> };
 
@@ -29,14 +30,33 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     if (!task) return jsonError('Задача не найдена', 404);
 
     const { status, position, ...rest } = parsed.data;
+    const updatePayload: Record<string, unknown> = { ...rest };
     const hasStatusOrPosition = status !== undefined || position !== undefined;
+    const nextExecutorType = (updatePayload.executorType as string | null | undefined) ?? task.executorType ?? 'human';
+    const hasExplicitSkill = Object.prototype.hasOwnProperty.call(updatePayload, 'agentSkillId');
+    const nextAgentSkillId = hasExplicitSkill
+      ? ((updatePayload.agentSkillId as string | null | undefined) ?? null)
+      : (task.agentSkillId ?? null);
+
+    if (nextExecutorType === 'agent' && (!nextAgentSkillId || !isValidSkillId(nextAgentSkillId))) {
+      return jsonError('Invalid or missing agentSkillId for agent task', 400);
+    }
+
+    if (nextExecutorType === 'human') {
+      updatePayload.agentSkillId = null;
+      updatePayload.agentStatus = 'idle';
+      updatePayload.agentResult = null;
+    } else if (task.executorType !== 'agent' && nextExecutorType === 'agent') {
+      updatePayload.agentStatus = 'idle';
+      updatePayload.agentResult = null;
+    }
 
     let updated = null;
 
     if (!hasStatusOrPosition) {
       const [simpleUpdate] = await db
         .update(ideaTasks)
-        .set({ ...rest, updatedAt: new Date() })
+        .set({ ...updatePayload, updatedAt: new Date() })
         .where(and(eq(ideaTasks.id, taskId), eq(ideaTasks.ideaId, ideaId)))
         .returning();
       updated = simpleUpdate ?? null;
@@ -112,7 +132,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
             };
 
             if (item.id === taskId) {
-              Object.assign(updateData, rest);
+              Object.assign(updateData, updatePayload);
             }
 
             const [row] = await tx

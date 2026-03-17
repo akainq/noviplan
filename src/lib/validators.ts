@@ -190,6 +190,7 @@ export const updateIdeaTaskSchema = z.object({
   status: ideaTaskStatusEnum.optional(),
   executorType: z.enum(['human', 'agent']).optional(),
   assigneeId: z.string().uuid().optional().nullable(),
+  agentSkillId: z.string().max(100).optional().nullable(),
   priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
   position: z.number().int().min(0).optional(),
 });

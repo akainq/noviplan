@@ -18,9 +18,10 @@ const TYPE_LABELS: Record<string, MessageKey> = {
 interface IdeaArtifactListProps {
   artifacts: IdeaArtifactData[];
   onAddArtifact: () => void;
+  onArtifactClick: (artifact: IdeaArtifactData) => void;
 }
 
-export function IdeaArtifactList({ artifacts, onAddArtifact }: IdeaArtifactListProps) {
+export function IdeaArtifactList({ artifacts, onAddArtifact, onArtifactClick }: IdeaArtifactListProps) {
   const { t } = useLocale();
 
   return (
@@ -43,10 +44,12 @@ export function IdeaArtifactList({ artifacts, onAddArtifact }: IdeaArtifactListP
         {artifacts.map((artifact) => {
           const isAgentArtifact = artifact.authorType === 'agent';
           return (
-            <div
+            <button
               key={artifact.id}
+              type="button"
+              onClick={() => onArtifactClick(artifact)}
               className={cn(
-                'rounded-md border p-3',
+                'w-full rounded-md border p-3 text-left transition-colors hover:bg-[var(--hover-bg)]',
                 isAgentArtifact ? 'border-purple-200 bg-purple-50/30' : 'border-[var(--border)]',
               )}
             >
@@ -77,7 +80,7 @@ export function IdeaArtifactList({ artifacts, onAddArtifact }: IdeaArtifactListP
                 )}
                 {artifact.createdAt && <span>{formatDate(artifact.createdAt)}</span>}
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
