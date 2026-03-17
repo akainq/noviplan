@@ -71,7 +71,54 @@ export type MessageKey =
   | 'priority.low'
   | 'priority.medium'
   | 'priority.high'
-  | 'priority.urgent';
+  | 'priority.urgent'
+  | 'sidebar.ideas'
+  | 'ideas.title'
+  | 'ideas.newIdea'
+  | 'ideas.statusDraft'
+  | 'ideas.statusEvaluating'
+  | 'ideas.statusResearching'
+  | 'ideas.statusDecided'
+  | 'ideas.statusPromoted'
+  | 'ideas.statusRejected'
+  | 'ideas.statusPaused'
+  | 'ideas.goal'
+  | 'ideas.goalPlaceholder'
+  | 'ideas.promote'
+  | 'ideas.reject'
+  | 'ideas.pause'
+  | 'ideas.decisionNote'
+  | 'ideas.decisionNotePlaceholder'
+  | 'ideas.promoteConfirm'
+  | 'ideas.tasks'
+  | 'ideas.artifacts'
+  | 'ideas.comments'
+  | 'ideas.newTask'
+  | 'ideas.newArtifact'
+  | 'ideas.executorHuman'
+  | 'ideas.executorAgent'
+  | 'ideas.artifactResearch'
+  | 'ideas.artifactDocument'
+  | 'ideas.artifactAnalysis'
+  | 'ideas.artifactBrief'
+  | 'ideas.artifactOther'
+  | 'ideas.promotedToProject'
+  | 'ideas.noIdeas'
+  | 'ideas.passport'
+  | 'ideas.description'
+  | 'ideas.priority'
+  | 'ideas.status'
+  | 'ideas.author'
+  | 'ideas.projectName'
+  | 'ideas.projectPrefix'
+  | 'ideas.delete'
+  | 'ideas.deleteConfirm'
+  | 'ideas.save'
+  | 'ideas.send'
+  | 'ideas.taskStatusTodo'
+  | 'ideas.taskStatusInProgress'
+  | 'ideas.taskStatusReview'
+  | 'ideas.taskStatusDone';
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   ru: {
@@ -149,6 +196,53 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'priority.medium': 'Средний',
     'priority.high': 'Высокий',
     'priority.urgent': 'Срочный',
+    'sidebar.ideas': 'Идеи',
+    'ideas.title': 'Идеи',
+    'ideas.newIdea': 'Новая идея',
+    'ideas.statusDraft': 'Черновик',
+    'ideas.statusEvaluating': 'Оценка',
+    'ideas.statusResearching': 'Исследование',
+    'ideas.statusDecided': 'Решено',
+    'ideas.statusPromoted': 'В проекте',
+    'ideas.statusRejected': 'Отклонено',
+    'ideas.statusPaused': 'На паузе',
+    'ideas.goal': 'Цель',
+    'ideas.goalPlaceholder': 'Опишите цель идеи...',
+    'ideas.promote': 'Превратить в проект',
+    'ideas.reject': 'Отклонить',
+    'ideas.pause': 'На паузу',
+    'ideas.decisionNote': 'Обоснование',
+    'ideas.decisionNotePlaceholder': 'Опишите обоснование решения...',
+    'ideas.promoteConfirm': 'Подтвердить создание проекта',
+    'ideas.tasks': 'Задачи',
+    'ideas.artifacts': 'Артефакты',
+    'ideas.comments': 'Комментарии',
+    'ideas.newTask': 'Новая задача',
+    'ideas.newArtifact': 'Новый артефакт',
+    'ideas.executorHuman': 'Человек',
+    'ideas.executorAgent': 'Агент',
+    'ideas.artifactResearch': 'Исследование',
+    'ideas.artifactDocument': 'Документ',
+    'ideas.artifactAnalysis': 'Анализ',
+    'ideas.artifactBrief': 'Бриф',
+    'ideas.artifactOther': 'Другое',
+    'ideas.promotedToProject': 'Перешла в проект',
+    'ideas.noIdeas': 'Идей пока нет',
+    'ideas.passport': 'Паспорт идеи',
+    'ideas.description': 'Описание',
+    'ideas.priority': 'Приоритет',
+    'ideas.status': 'Статус',
+    'ideas.author': 'Автор',
+    'ideas.projectName': 'Название проекта',
+    'ideas.projectPrefix': 'Префикс проекта',
+    'ideas.delete': 'Удалить',
+    'ideas.deleteConfirm': 'Вы уверены, что хотите удалить эту идею?',
+    'ideas.save': 'Сохранить',
+    'ideas.send': 'Отправить',
+    'ideas.taskStatusTodo': 'К выполнению',
+    'ideas.taskStatusInProgress': 'В работе',
+    'ideas.taskStatusReview': 'На проверке',
+    'ideas.taskStatusDone': 'Готово',
   },
   en: {
     'meta.description': 'Minimalist project management system',
@@ -225,5 +319,52 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'priority.medium': 'Medium',
     'priority.high': 'High',
     'priority.urgent': 'Urgent',
+    'sidebar.ideas': 'Ideas',
+    'ideas.title': 'Ideas',
+    'ideas.newIdea': 'New idea',
+    'ideas.statusDraft': 'Draft',
+    'ideas.statusEvaluating': 'Evaluation',
+    'ideas.statusResearching': 'Research',
+    'ideas.statusDecided': 'Decided',
+    'ideas.statusPromoted': 'Promoted',
+    'ideas.statusRejected': 'Rejected',
+    'ideas.statusPaused': 'Paused',
+    'ideas.goal': 'Goal',
+    'ideas.goalPlaceholder': 'Describe the goal of the idea...',
+    'ideas.promote': 'Promote to project',
+    'ideas.reject': 'Reject',
+    'ideas.pause': 'Pause',
+    'ideas.decisionNote': 'Decision note',
+    'ideas.decisionNotePlaceholder': 'Describe the reasoning behind the decision...',
+    'ideas.promoteConfirm': 'Confirm project creation',
+    'ideas.tasks': 'Tasks',
+    'ideas.artifacts': 'Artifacts',
+    'ideas.comments': 'Comments',
+    'ideas.newTask': 'New task',
+    'ideas.newArtifact': 'New artifact',
+    'ideas.executorHuman': 'Human',
+    'ideas.executorAgent': 'Agent',
+    'ideas.artifactResearch': 'Research',
+    'ideas.artifactDocument': 'Document',
+    'ideas.artifactAnalysis': 'Analysis',
+    'ideas.artifactBrief': 'Brief',
+    'ideas.artifactOther': 'Other',
+    'ideas.promotedToProject': 'Promoted to project',
+    'ideas.noIdeas': 'No ideas yet',
+    'ideas.passport': 'Idea passport',
+    'ideas.description': 'Description',
+    'ideas.priority': 'Priority',
+    'ideas.status': 'Status',
+    'ideas.author': 'Author',
+    'ideas.projectName': 'Project name',
+    'ideas.projectPrefix': 'Project prefix',
+    'ideas.delete': 'Delete',
+    'ideas.deleteConfirm': 'Are you sure you want to delete this idea?',
+    'ideas.save': 'Save',
+    'ideas.send': 'Send',
+    'ideas.taskStatusTodo': 'To do',
+    'ideas.taskStatusInProgress': 'In progress',
+    'ideas.taskStatusReview': 'In review',
+    'ideas.taskStatusDone': 'Done',
   },
 };

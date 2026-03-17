@@ -41,3 +41,12 @@ export const workspaceInvites = activeSchema.workspaceInvites as typeof pgSchema
 export const workspaceInvitesRelations = activeSchema.workspaceInvitesRelations as typeof pgSchema.workspaceInvitesRelations;
 export const mcpTokens = activeSchema.mcpTokens as typeof pgSchema.mcpTokens;
 export const mcpTokensRelations = activeSchema.mcpTokensRelations as typeof pgSchema.mcpTokensRelations;
+
+export const ideas = activeSchema.ideas as typeof pgSchema.ideas;
+export const ideasRelations = activeSchema.ideasRelations as typeof pgSchema.ideasRelations;
+export const ideaTasks = activeSchema.ideaTasks as typeof pgSchema.ideaTasks;
+export const ideaTasksRelations = activeSchema.ideaTasksRelations as typeof pgSchema.ideaTasksRelations;
+export const ideaArtifacts = activeSchema.ideaArtifacts as typeof pgSchema.ideaArtifacts;
+export const ideaArtifactsRelations = activeSchema.ideaArtifactsRelations as typeof pgSchema.ideaArtifactsRelations;
+export const ideaComments = activeSchema.ideaComments as typeof pgSchema.ideaComments;
+export const ideaCommentsRelations = activeSchema.ideaCommentsRelations as typeof pgSchema.ideaCommentsRelations;

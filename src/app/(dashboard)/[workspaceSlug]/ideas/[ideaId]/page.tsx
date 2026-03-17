@@ -1,0 +1,187 @@
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { ArrowLeft, Rocket, Ban, PauseCircle, ExternalLink } from 'lucide-react';
+import Link from 'next/link';
+import { IdeaPassport } from '@/components/idea/IdeaPassport';
+import { IdeaTaskList } from '@/components/idea/IdeaTaskList';
+import { IdeaArtifactList } from '@/components/idea/IdeaArtifactList';
+import { IdeaComments } from '@/components/idea/IdeaComments';
+import { CreateIdeaTaskModal } from '@/components/idea/CreateIdeaTaskModal';
+import { CreateArtifactModal } from '@/components/idea/CreateArtifactModal';
+import { DecideModal } from '@/components/idea/DecideModal';
+import { useIdeaTasks } from '@/hooks/useIdeaTasks';
+import { useIdeaArtifacts } from '@/hooks/useIdeaArtifacts';
+import { useLocale } from '@/components/i18n/LocaleProvider';
+import type { IdeaData } from '@/hooks/useIdeas';
+
+export default function IdeaDetailPage() {
+  const { t } = useLocale();
+  const { workspaceSlug, ideaId } = useParams<{ workspaceSlug: string; ideaId: string }>();
+  const router = useRouter();
+
+  const [idea, setIdea] = useState<IdeaData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [createTaskOpen, setCreateTaskOpen] = useState(false);
+  const [createArtifactOpen, setCreateArtifactOpen] = useState(false);
+  const [decideModal, setDecideModal] = useState<{ open: boolean; decision: 'promote' | 'reject' | 'pause' }>({
+    open: false,
+    decision: 'promote',
+  });
+
+  const { tasks, createTask, updateTask } = useIdeaTasks({ ideaId });
+  const { artifacts, createArtifact } = useIdeaArtifacts({ ideaId });
+
+  const fetchIdea = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/ideas/${ideaId}`);
+      if (res.ok) {
+        setIdea(await res.json());
+      }
+    } catch {}
+    setLoading(false);
+  }, [ideaId]);
+
+  useEffect(() => {
+    fetchIdea();
+  }, [fetchIdea]);
+
+  async function handleUpdate(data: Record<string, unknown>) {
+    const res = await fetch(`/api/ideas/${ideaId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (res.ok) {
+      const updated = await res.json();
+      setIdea((prev) => (prev ? { ...prev, ...updated } : prev));
+    }
+  }
+
+  async function handleDecide(data: { decision: string; decisionNote?: string; projectName?: string; projectPrefix?: string }) {
+    const res = await fetch(`/api/ideas/${ideaId}/decide`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (res.ok) {
+      const result = await res.json();
+      setIdea((prev) => (prev ? { ...prev, ...result.idea } : prev));
+    }
+  }
+
+  if (loading) {
+    return <div className="py-12 text-center text-[var(--muted)]">{t('common.loading')}</div>;
+  }
+
+  if (!idea) {
+    return <div className="py-12 text-center text-[var(--muted)]">Not found</div>;
+  }
+
+  const canDecide = idea.status !== 'promoted' && idea.status !== 'rejected' && idea.status !== 'paused';
+  const canPromote = idea.status === 'decided';
+  const isPromoted = idea.status === 'promoted';
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <div className="mb-4 flex items-center justify-between">
+        <button
+          onClick={() => router.push(`/${workspaceSlug}/ideas`)}
+          className="flex items-center gap-1 text-sm text-[var(--muted)] hover:text-[var(--foreground)]"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {t('ideas.title')}
+        </button>
+
+        <div className="flex items-center gap-2">
+          {canPromote && (
+            <button
+              onClick={() => setDecideModal({ open: true, decision: 'promote' })}
+              className="flex items-center gap-1.5 rounded-md bg-[#10B981] px-3 py-1.5 text-sm font-medium text-white hover:opacity-90"
+            >
+              <Rocket className="h-3.5 w-3.5" />
+              {t('ideas.promote')}
+            </button>
+          )}
+          {canDecide && (
+            <>
+              <button
+                onClick={() => setDecideModal({ open: true, decision: 'reject' })}
+                className="flex items-center gap-1.5 rounded-md border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--foreground)] hover:bg-[var(--hover-bg)]"
+              >
+                <Ban className="h-3.5 w-3.5" />
+                {t('ideas.reject')}
+              </button>
+              <button
+                onClick={() => setDecideModal({ open: true, decision: 'pause' })}
+                className="flex items-center gap-1.5 rounded-md border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--foreground)] hover:bg-[var(--hover-bg)]"
+              >
+                <PauseCircle className="h-3.5 w-3.5" />
+                {t('ideas.pause')}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {isPromoted && idea.promotedProjectId && (
+        <div className="mb-4 flex items-center gap-2 rounded-md bg-[#10B981]/10 px-3 py-2 text-sm text-[#10B981]">
+          <Rocket className="h-4 w-4" />
+          {t('ideas.promotedToProject')}
+          <Link
+            href={`/${workspaceSlug}/${idea.promotedProjectId}/board`}
+            className="ml-1 flex items-center gap-1 font-medium underline"
+          >
+            {t('sidebar.board')} <ExternalLink className="h-3 w-3" />
+          </Link>
+        </div>
+      )}
+
+      {idea.decisionNote && (idea.status === 'rejected' || idea.status === 'paused' || idea.status === 'promoted') && (
+        <div className="mb-4 rounded-md border border-[var(--border)] bg-[var(--sidebar-bg)] px-3 py-2">
+          <span className="text-xs font-medium text-[var(--muted)]">{t('ideas.decisionNote')}:</span>
+          <p className="mt-1 text-sm text-[var(--foreground)]">{idea.decisionNote}</p>
+        </div>
+      )}
+
+      <div className="space-y-6">
+        <IdeaPassport idea={idea} onUpdate={handleUpdate} />
+
+        <IdeaTaskList
+          tasks={tasks}
+          onStatusToggle={(taskId, newStatus) => updateTask(taskId, { status: newStatus })}
+          onTaskClick={() => {}}
+          onAddTask={() => setCreateTaskOpen(true)}
+        />
+
+        <IdeaArtifactList
+          artifacts={artifacts}
+          onAddArtifact={() => setCreateArtifactOpen(true)}
+        />
+
+        <IdeaComments ideaId={ideaId} />
+      </div>
+
+      <CreateIdeaTaskModal
+        open={createTaskOpen}
+        onClose={() => setCreateTaskOpen(false)}
+        onSubmit={createTask}
+      />
+
+      <CreateArtifactModal
+        open={createArtifactOpen}
+        onClose={() => setCreateArtifactOpen(false)}
+        onSubmit={createArtifact}
+      />
+
+      <DecideModal
+        open={decideModal.open}
+        decision={decideModal.decision}
+        ideaTitle={idea.title}
+        onClose={() => setDecideModal({ ...decideModal, open: false })}
+        onSubmit={handleDecide}
+      />
+    </div>
+  );
+}

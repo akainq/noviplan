@@ -31,6 +31,8 @@ cd noviplan
 
 ## Building and running
 
+**Быстрый просмотр без отдельной БД:** оставьте в `.env.local` значение `DATABASE_PROVIDER=sqlite` — тогда **не нужно устанавливать или запускать PostgreSQL**. Используется файл SQLite (по умолчанию `.data/noviplan.dev.sqlite`). Один раз выполните `bun run db:push` (или `npx drizzle-kit push`), затем `bun run dev` — и можно заходить в проект.
+
 Install dependencies:
 
 ```bash

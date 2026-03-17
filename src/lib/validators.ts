@@ -137,3 +137,78 @@ export const registerSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6).max(100),
 });
+
+// Ideas
+const ideaStatusEnum = z.enum([
+  'draft',
+  'evaluating',
+  'researching',
+  'decided',
+  'promoted',
+  'rejected',
+  'paused',
+]);
+
+export const createIdeaSchema = z.object({
+  title: z.string().min(1).max(500),
+  description: z.string().optional(),
+  goalText: z.string().optional(),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
+});
+
+export const updateIdeaSchema = z.object({
+  title: z.string().min(1).max(500).optional(),
+  description: z.string().optional().nullable(),
+  status: ideaStatusEnum.optional(),
+  goalText: z.string().optional().nullable(),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
+  position: z.number().int().min(0).optional(),
+});
+
+export const decideIdeaSchema = z.object({
+  decision: z.enum(['promote', 'reject', 'pause']),
+  decisionNote: z.string().optional(),
+  projectName: z.string().min(1).max(255).optional(),
+  projectPrefix: z.string().min(1).max(10).regex(/^[A-Z0-9][A-Z0-9\-]*$/).optional(),
+});
+
+// Idea Tasks
+const ideaTaskStatusEnum = z.enum(['todo', 'in_progress', 'review', 'done']);
+
+export const createIdeaTaskSchema = z.object({
+  title: z.string().min(1).max(500),
+  description: z.string().optional(),
+  executorType: z.enum(['human', 'agent']).optional(),
+  assigneeId: z.string().uuid().optional().nullable(),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
+});
+
+export const updateIdeaTaskSchema = z.object({
+  title: z.string().min(1).max(500).optional(),
+  description: z.string().optional().nullable(),
+  status: ideaTaskStatusEnum.optional(),
+  executorType: z.enum(['human', 'agent']).optional(),
+  assigneeId: z.string().uuid().optional().nullable(),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
+  position: z.number().int().min(0).optional(),
+});
+
+// Idea Artifacts
+export const createIdeaArtifactSchema = z.object({
+  title: z.string().min(1).max(500),
+  content: z.string().min(1),
+  artifactType: z.enum(['research', 'document', 'analysis', 'brief', 'other']).optional(),
+  ideaTaskId: z.string().uuid().optional().nullable(),
+});
+
+export const updateIdeaArtifactSchema = z.object({
+  title: z.string().min(1).max(500).optional(),
+  content: z.string().min(1).optional(),
+  artifactType: z.enum(['research', 'document', 'analysis', 'brief', 'other']).optional(),
+});
+
+// Idea Comments
+export const createIdeaCommentSchema = z.object({
+  content: z.string().min(1),
+  ideaTaskId: z.string().uuid().optional().nullable(),
+});
