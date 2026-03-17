@@ -1,7 +1,17 @@
 import { registerSkill, type AgentSkillContext } from './registry';
 
+function buildUserPromptSection(taskDescription: string | null): string[] {
+  if (!taskDescription?.trim()) return [];
+  return [
+    '## User Instructions',
+    '',
+    taskDescription.trim(),
+    '',
+  ];
+}
+
 async function brainstormExecute(ctx: AgentSkillContext): Promise<string> {
-  const { idea, tools } = ctx;
+  const { idea, taskDescription, tools } = ctx;
 
   const [existingTasks, existingArtifacts, existingProjects] = await Promise.all([
     tools.listIdeaTasks(),
@@ -13,6 +23,11 @@ async function brainstormExecute(ctx: AgentSkillContext): Promise<string> {
 
   sections.push(`# Brainstorm: ${idea.title}`);
   sections.push('');
+
+  const userPrompt = buildUserPromptSection(taskDescription);
+  if (userPrompt.length > 0) {
+    sections.push(...userPrompt);
+  }
 
   if (idea.goalText) {
     sections.push(`## Goal`);
@@ -35,7 +50,19 @@ async function brainstormExecute(ctx: AgentSkillContext): Promise<string> {
   sections.push(`- Artifacts on this idea: ${existingArtifacts.length}`);
   sections.push('');
 
+  if (existingArtifacts.length > 0) {
+    sections.push('## Existing Artifacts');
+    for (const artifact of existingArtifacts) {
+      sections.push(`- **${artifact.title}** (${artifact.artifactType ?? 'other'})`);
+    }
+    sections.push('');
+  }
+
   sections.push('## Key Questions to Explore');
+  if (taskDescription?.trim()) {
+    sections.push(`Based on user instructions: "${taskDescription.trim()}"`);
+    sections.push('');
+  }
   sections.push('1. What problem does this idea solve and for whom?');
   sections.push('2. What are the main risks and unknowns?');
   sections.push('3. What resources (people, tools, budget) are needed?');
@@ -59,15 +86,17 @@ async function brainstormExecute(ctx: AgentSkillContext): Promise<string> {
     artifactType: 'analysis',
   });
 
-  await tools.addIdeaComment(
-    `Agent completed brainstorm analysis. Created artifact "Brainstorm: ${idea.title}" with context snapshot and suggested next steps.`,
-  );
+  const commentParts = [`Agent completed brainstorm analysis for "${idea.title}".`];
+  if (taskDescription?.trim()) {
+    commentParts.push(`User instruction: "${taskDescription.trim()}"`);
+  }
+  await tools.addIdeaComment(commentParts.join(' '));
 
   return content;
 }
 
 async function planExecute(ctx: AgentSkillContext): Promise<string> {
-  const { idea, tools } = ctx;
+  const { idea, taskDescription, tools } = ctx;
 
   const [existingTasks, existingArtifacts] = await Promise.all([
     tools.listIdeaTasks(),
@@ -83,6 +112,11 @@ async function planExecute(ctx: AgentSkillContext): Promise<string> {
   sections.push(`# Execution Plan: ${idea.title}`);
   sections.push('');
 
+  const userPrompt = buildUserPromptSection(taskDescription);
+  if (userPrompt.length > 0) {
+    sections.push(...userPrompt);
+  }
+
   if (idea.goalText) {
     sections.push(`## Objective`);
     sections.push(idea.goalText);
@@ -92,6 +126,11 @@ async function planExecute(ctx: AgentSkillContext): Promise<string> {
   if (brainstormArtifact) {
     sections.push(`## Based on Brainstorm`);
     sections.push(`Referenced artifact: "${brainstormArtifact.title}"`);
+    const preview = brainstormArtifact.content.slice(0, 500);
+    if (preview) {
+      sections.push('');
+      sections.push('> ' + preview.split('\n').filter(Boolean).slice(0, 5).join('\n> '));
+    }
     sections.push('');
   }
 
@@ -143,15 +182,17 @@ async function planExecute(ctx: AgentSkillContext): Promise<string> {
     artifactType: 'document',
   });
 
-  await tools.addIdeaComment(
-    `Agent created execution plan. Artifact "Plan: ${idea.title}" contains phased breakdown, progress snapshot, and risk matrix.`,
-  );
+  const commentParts = [`Agent created execution plan for "${idea.title}".`];
+  if (taskDescription?.trim()) {
+    commentParts.push(`User instruction: "${taskDescription.trim()}"`);
+  }
+  await tools.addIdeaComment(commentParts.join(' '));
 
   return content;
 }
 
 async function executeExecute(ctx: AgentSkillContext): Promise<string> {
-  const { idea, tools } = ctx;
+  const { idea, taskDescription, tools } = ctx;
 
   const [existingTasks, existingArtifacts] = await Promise.all([
     tools.listIdeaTasks(),
@@ -166,6 +207,11 @@ async function executeExecute(ctx: AgentSkillContext): Promise<string> {
 
   sections.push(`# Execution Report: ${idea.title}`);
   sections.push('');
+
+  const userPrompt = buildUserPromptSection(taskDescription);
+  if (userPrompt.length > 0) {
+    sections.push(...userPrompt);
+  }
 
   if (planArtifact) {
     sections.push(`## Based on Plan`);
@@ -231,9 +277,11 @@ async function executeExecute(ctx: AgentSkillContext): Promise<string> {
     artifactType: 'brief',
   });
 
-  await tools.addIdeaComment(
-    `Agent completed execution analysis. Report includes task overview, artifact summary, and recommended actions.`,
-  );
+  const commentParts = [`Agent completed execution analysis for "${idea.title}".`];
+  if (taskDescription?.trim()) {
+    commentParts.push(`User instruction: "${taskDescription.trim()}"`);
+  }
+  await tools.addIdeaComment(commentParts.join(' '));
 
   return content;
 }

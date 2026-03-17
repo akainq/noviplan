@@ -143,7 +143,12 @@ export type MessageKey =
   | 'ideas.artifactEditing'
   | 'ideas.artifactDeleteConfirm'
   | 'ideas.artifactContent'
-  | 'ideas.artifactType';
+  | 'ideas.artifactType'
+  | 'ideas.agentPrompt'
+  | 'ideas.agentPromptPlaceholder'
+  | 'ideas.agentPromptHint'
+  | 'ideas.agentLaunch'
+  | 'ideas.agentUserInstruction';
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   ru: {
@@ -293,6 +298,11 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.artifactDeleteConfirm': 'Удалить этот артефакт?',
     'ideas.artifactContent': 'Содержание',
     'ideas.artifactType': 'Тип',
+    'ideas.agentPrompt': 'Инструкция агенту',
+    'ideas.agentPromptPlaceholder': 'Опишите, на что агент должен обратить внимание, какие аспекты проработать...',
+    'ideas.agentPromptHint': 'Агент использует описание идеи, цель и существующие артефакты как контекст. Здесь укажите дополнительные указания.',
+    'ideas.agentLaunch': 'Запустить',
+    'ideas.agentUserInstruction': 'Инструкция пользователя',
   },
   en: {
     'meta.description': 'Minimalist project management system',
@@ -441,5 +451,10 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.artifactDeleteConfirm': 'Delete this artifact?',
     'ideas.artifactContent': 'Content',
     'ideas.artifactType': 'Type',
+    'ideas.agentPrompt': 'Agent instructions',
+    'ideas.agentPromptPlaceholder': 'Describe what the agent should focus on, which aspects to explore...',
+    'ideas.agentPromptHint': 'The agent uses the idea description, goal and existing artifacts as context. Add specific instructions here.',
+    'ideas.agentLaunch': 'Launch',
+    'ideas.agentUserInstruction': 'User instruction',
   },
 };

@@ -178,7 +178,9 @@ export function IdeaTaskModal({ ideaId, task, open, onClose, onUpdate, onRefresh
           </div>
 
           <div className="mt-5">
-            <div className="mb-2 text-sm font-medium text-[var(--foreground)]">{t('ideas.description')}</div>
+            <div className="mb-2 text-sm font-medium text-[var(--foreground)]">
+              {task.executorType === 'agent' ? t('ideas.agentPrompt') : t('ideas.description')}
+            </div>
             <textarea
               value={editDescription}
               onChange={(e) => setEditDescription(e.target.value)}
@@ -189,10 +191,18 @@ export function IdeaTaskModal({ ideaId, task, open, onClose, onUpdate, onRefresh
                   void save({ description: description || null });
                 }
               }}
-              rows={5}
-              className="w-full rounded-md border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
-              placeholder={t('ideas.description')}
+              rows={task.executorType === 'agent' ? 3 : 5}
+              className={cn(
+                'w-full rounded-md border px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none',
+                task.executorType === 'agent'
+                  ? 'border-purple-200 bg-purple-50/30 focus:border-purple-400'
+                  : 'border-[var(--border)] focus:border-[var(--accent)]',
+              )}
+              placeholder={task.executorType === 'agent' ? t('ideas.agentPromptPlaceholder') : t('ideas.description')}
             />
+            {task.executorType === 'agent' && (
+              <p className="mt-1 text-[10px] text-[var(--muted)]">{t('ideas.agentPromptHint')}</p>
+            )}
           </div>
 
           {task.executorType === 'agent' && (

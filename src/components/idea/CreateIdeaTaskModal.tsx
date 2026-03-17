@@ -185,6 +185,25 @@ export function CreateIdeaTaskModal({ open, onClose, onSubmit }: CreateIdeaTaskM
               className="w-full rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
             />
 
+            {isAgent && (
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <span className="text-xs font-medium text-[var(--foreground)]">{t('ideas.agentPrompt')}</span>
+                  <span className="text-[10px] text-[var(--muted)]">({t('priority.low')})</span>
+                </div>
+                <textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder={t('ideas.agentPromptPlaceholder')}
+                  rows={3}
+                  className="w-full rounded-md border border-purple-200 bg-purple-50/30 px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-purple-400 focus:outline-none"
+                />
+                <p className="mt-1 text-[10px] leading-relaxed text-[var(--muted)]">
+                  {t('ideas.agentPromptHint')}
+                </p>
+              </div>
+            )}
+
             {!isAgent && (
               <textarea
                 value={description}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Bot, Lightbulb, ListChecks, BarChart3, Loader2, CheckCircle2, XCircle } from 'lucide-react';
+import { Bot, Lightbulb, ListChecks, BarChart3, Loader2, CheckCircle2, XCircle, ChevronDown, Send } from 'lucide-react';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { cn } from '@/lib/utils';
 import type { IdeaTaskData } from '@/hooks/useIdeaTasks';
@@ -12,6 +12,7 @@ interface AgentActionsPanelProps {
   tasks: IdeaTaskData[];
   onCreateAgentTask: (data: {
     title: string;
+    description?: string;
     executorType: string;
     agentSkillId: string;
     priority: string;
@@ -27,6 +28,7 @@ interface SkillDef {
   color: string;
   bgColor: string;
   borderColor: string;
+  btnClass: string;
 }
 
 const SKILLS: SkillDef[] = [
@@ -38,6 +40,7 @@ const SKILLS: SkillDef[] = [
     color: 'text-amber-700',
     bgColor: 'bg-amber-50',
     borderColor: 'border-amber-200',
+    btnClass: 'bg-amber-600 hover:bg-amber-700',
   },
   {
     id: 'manager.core.plan',
@@ -47,6 +50,7 @@ const SKILLS: SkillDef[] = [
     color: 'text-blue-700',
     bgColor: 'bg-blue-50',
     borderColor: 'border-blue-200',
+    btnClass: 'bg-blue-600 hover:bg-blue-700',
   },
   {
     id: 'manager.core.execute',
@@ -56,6 +60,7 @@ const SKILLS: SkillDef[] = [
     color: 'text-emerald-700',
     bgColor: 'bg-emerald-50',
     borderColor: 'border-emerald-200',
+    btnClass: 'bg-emerald-600 hover:bg-emerald-700',
   },
 ];
 
@@ -73,17 +78,31 @@ function getSkillStatus(tasks: IdeaTaskData[], skillId: string): { status: Agent
 
 export function AgentActionsPanel({ ideaId, tasks, onCreateAgentTask, onTaskClick }: AgentActionsPanelProps) {
   const { t } = useLocale();
+  const [expandedSkill, setExpandedSkill] = useState<string | null>(null);
+  const [prompts, setPrompts] = useState<Record<string, string>>({});
   const [runningSkill, setRunningSkill] = useState<string | null>(null);
+
+  function toggleExpand(skillId: string) {
+    setExpandedSkill((prev) => (prev === skillId ? null : skillId));
+  }
+
+  function setPrompt(skillId: string, value: string) {
+    setPrompts((prev) => ({ ...prev, [skillId]: value }));
+  }
 
   async function handleRun(skillId: string, titleKey: MessageKey) {
     setRunningSkill(skillId);
     try {
+      const prompt = prompts[skillId]?.trim();
       await onCreateAgentTask({
         title: t(titleKey),
+        ...(prompt ? { description: prompt } : {}),
         executorType: 'agent',
         agentSkillId: skillId,
         priority: 'medium',
       });
+      setPrompts((prev) => ({ ...prev, [skillId]: '' }));
+      setExpandedSkill(null);
     } finally {
       setRunningSkill(null);
     }
@@ -98,27 +117,29 @@ export function AgentActionsPanel({ ideaId, tasks, onCreateAgentTask, onTaskClic
         </h3>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className="space-y-2">
         {SKILLS.map((skill) => {
           const { status, task: latestTask } = getSkillStatus(tasks, skill.id);
           const isActive = status === 'queued' || status === 'running';
           const isDone = status === 'done';
           const isFailed = status === 'failed';
           const isLaunching = runningSkill === skill.id;
+          const isExpanded = expandedSkill === skill.id;
           const Icon = skill.icon;
+          const prompt = prompts[skill.id] ?? '';
 
           return (
             <div
               key={skill.id}
               className={cn(
-                'group relative rounded-lg border p-3 transition-all',
+                'rounded-lg border transition-all overflow-hidden',
                 skill.borderColor,
                 skill.bgColor,
                 isActive && 'animate-pulse',
               )}
             >
-              <div className="flex items-start gap-2">
-                <div className={cn('mt-0.5 rounded-md p-1', skill.bgColor)}>
+              <div className="flex items-center gap-2 px-3 py-2.5">
+                <div className={cn('rounded-md p-1', skill.bgColor)}>
                   <Icon className={cn('h-4 w-4', skill.color)} />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -130,49 +151,75 @@ export function AgentActionsPanel({ ideaId, tasks, onCreateAgentTask, onTaskClic
                     {isFailed && <XCircle className="h-3.5 w-3.5 text-red-500" />}
                     {isActive && <Loader2 className="h-3.5 w-3.5 animate-spin text-purple-500" />}
                   </div>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--muted)]">
+                  <p className="text-[11px] leading-relaxed text-[var(--muted)]">
                     {t(skill.descKey)}
                   </p>
                 </div>
-              </div>
 
-              <div className="mt-2.5 flex items-center gap-1.5">
-                {isActive ? (
-                  <span className="flex items-center gap-1 text-[11px] font-medium text-purple-600">
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                    {t('ideas.agentRunning')}
-                  </span>
-                ) : (
-                  <button
-                    onClick={() => handleRun(skill.id, skill.titleKey)}
-                    disabled={isLaunching}
-                    className={cn(
-                      'rounded-md px-2.5 py-1 text-[11px] font-medium text-white transition-colors',
-                      skill.id === 'manager.core.brainstorm' && 'bg-amber-600 hover:bg-amber-700',
-                      skill.id === 'manager.core.plan' && 'bg-blue-600 hover:bg-blue-700',
-                      skill.id === 'manager.core.execute' && 'bg-emerald-600 hover:bg-emerald-700',
-                      'disabled:opacity-50',
-                    )}
-                  >
-                    {isLaunching ? (
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  {latestTask && (isDone || isFailed) && (
+                    <button
+                      onClick={() => onTaskClick(latestTask)}
+                      className="text-[11px] font-medium text-[var(--accent)] hover:underline"
+                    >
+                      {t('ideas.agentResult')}
+                    </button>
+                  )}
+
+                  {isActive ? (
+                    <span className="flex items-center gap-1 rounded-md bg-white/60 px-2 py-1 text-[11px] font-medium text-purple-600">
                       <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : isDone || isFailed ? (
-                      t('ideas.agentRerun')
-                    ) : (
-                      t('common.create')
-                    )}
-                  </button>
-                )}
-
-                {latestTask && (isDone || isFailed) && (
-                  <button
-                    onClick={() => onTaskClick(latestTask)}
-                    className="text-[11px] font-medium text-[var(--accent)] hover:underline"
-                  >
-                    {t('ideas.agentResult')}
-                  </button>
-                )}
+                      {t('ideas.agentRunning')}
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => toggleExpand(skill.id)}
+                      disabled={isLaunching}
+                      className={cn(
+                        'flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium text-white transition-colors disabled:opacity-50',
+                        skill.btnClass,
+                      )}
+                    >
+                      {isDone || isFailed ? t('ideas.agentRerun') : t('ideas.agentLaunch')}
+                      <ChevronDown className={cn('h-3 w-3 transition-transform', isExpanded && 'rotate-180')} />
+                    </button>
+                  )}
+                </div>
               </div>
+
+              {isExpanded && !isActive && (
+                <div className="border-t border-white/50 px-3 pb-3 pt-2">
+                  <label className="mb-1 block text-[10px] font-medium text-[var(--foreground)]">
+                    {t('ideas.agentPrompt')}
+                  </label>
+                  <div className="flex gap-2">
+                    <textarea
+                      value={prompt}
+                      onChange={(e) => setPrompt(skill.id, e.target.value)}
+                      placeholder={t('ideas.agentPromptPlaceholder')}
+                      rows={2}
+                      className="flex-1 rounded-md border border-white/80 bg-white/70 px-2.5 py-1.5 text-xs text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-purple-300 focus:outline-none"
+                    />
+                    <button
+                      onClick={() => handleRun(skill.id, skill.titleKey)}
+                      disabled={isLaunching}
+                      className={cn(
+                        'flex items-center gap-1 self-end rounded-md px-3 py-1.5 text-xs font-medium text-white transition-colors disabled:opacity-50',
+                        skill.btnClass,
+                      )}
+                    >
+                      {isLaunching ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Send className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
+                  <p className="mt-1 text-[10px] text-[var(--muted)]">
+                    {t('ideas.agentPromptHint')}
+                  </p>
+                </div>
+              )}
             </div>
           );
         })}
