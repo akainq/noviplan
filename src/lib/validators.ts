@@ -180,6 +180,7 @@ export const createIdeaTaskSchema = z.object({
   description: z.string().optional(),
   executorType: z.enum(['human', 'agent']).optional(),
   assigneeId: z.string().uuid().optional().nullable(),
+  agentSkillId: z.string().max(100).optional().nullable(),
   priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
 });
 

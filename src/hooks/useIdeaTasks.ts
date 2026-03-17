@@ -46,6 +46,16 @@ export function useIdeaTasks({ ideaId }: UseIdeaTasksOptions) {
     fetchTasks();
   }, [fetchTasks]);
 
+  useEffect(() => {
+    const hasRunning = tasks.some(
+      (t) => t.executorType === 'agent' && (t.agentStatus === 'queued' || t.agentStatus === 'running'),
+    );
+    if (!hasRunning) return;
+
+    const interval = setInterval(fetchTasks, 3000);
+    return () => clearInterval(interval);
+  }, [tasks, fetchTasks]);
+
   const createTask = useCallback(
     async (data: { title: string; description?: string; executorType?: string; assigneeId?: string; priority?: string }) => {
       const res = await fetch(`/api/ideas/${ideaId}/tasks`, {

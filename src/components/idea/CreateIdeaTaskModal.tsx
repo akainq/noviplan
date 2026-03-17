@@ -7,7 +7,7 @@ import { useLocale } from '@/components/i18n/LocaleProvider';
 interface CreateIdeaTaskModalProps {
   open: boolean;
   onClose: () => void;
-  onSubmit: (data: { title: string; description?: string; executorType?: string; priority?: string }) => void;
+  onSubmit: (data: { title: string; description?: string; executorType?: string; agentSkillId?: string; priority?: string }) => void;
 }
 
 export function CreateIdeaTaskModal({ open, onClose, onSubmit }: CreateIdeaTaskModalProps) {
@@ -15,6 +15,7 @@ export function CreateIdeaTaskModal({ open, onClose, onSubmit }: CreateIdeaTaskM
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [executorType, setExecutorType] = useState('human');
+  const [agentSkillId, setAgentSkillId] = useState('manager.core.brainstorm');
   const [priority, setPriority] = useState('medium');
   const [loading, setLoading] = useState(false);
 
@@ -29,11 +30,13 @@ export function CreateIdeaTaskModal({ open, onClose, onSubmit }: CreateIdeaTaskM
         title: title.trim(),
         description: description.trim() || undefined,
         executorType,
+        ...(executorType === 'agent' ? { agentSkillId } : {}),
         priority,
       });
       setTitle('');
       setDescription('');
       setExecutorType('human');
+      setAgentSkillId('manager.core.brainstorm');
       setPriority('medium');
       onClose();
     } finally {
@@ -86,6 +89,21 @@ export function CreateIdeaTaskModal({ open, onClose, onSubmit }: CreateIdeaTaskM
               <option value="urgent">{t('priority.urgent')}</option>
             </select>
           </div>
+
+          {executorType === 'agent' && (
+            <div>
+              <div className="mb-1 text-xs text-[var(--muted)]">{t('ideas.agentSkill')}</div>
+              <select
+                value={agentSkillId}
+                onChange={(e) => setAgentSkillId(e.target.value)}
+                className="w-full rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus:outline-none"
+              >
+                <option value="manager.core.brainstorm">{t('ideas.agentSkillBrainstorm')}</option>
+                <option value="manager.core.plan">{t('ideas.agentSkillPlan')}</option>
+                <option value="manager.core.execute">{t('ideas.agentSkillExecute')}</option>
+              </select>
+            </div>
+          )}
 
           <div className="flex justify-end gap-2 pt-2">
             <button

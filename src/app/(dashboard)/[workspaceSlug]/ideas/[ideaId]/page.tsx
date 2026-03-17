@@ -32,7 +32,7 @@ export default function IdeaDetailPage() {
     decision: 'promote',
   });
 
-  const { tasks, createTask, updateTask, moveTask } = useIdeaTasks({ ideaId });
+  const { tasks, fetchTasks, createTask, updateTask, moveTask } = useIdeaTasks({ ideaId });
   const { artifacts, createArtifact } = useIdeaArtifacts({ ideaId });
   const activeTask = tasks.find((task) => task.id === activeTaskId) ?? null;
 
@@ -192,6 +192,7 @@ export default function IdeaDetailPage() {
         open={!!activeTask}
         onClose={() => setActiveTaskId(null)}
         onUpdate={updateTask}
+        onRefreshTask={fetchTasks}
       />
     </div>
   );

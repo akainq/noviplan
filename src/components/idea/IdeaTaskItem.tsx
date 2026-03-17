@@ -1,11 +1,12 @@
 'use client';
 
-import { Check, Circle, Clock, Eye } from 'lucide-react';
+import { Check, Circle, Clock, Eye, Loader2 } from 'lucide-react';
 import { PriorityBadge } from '@/components/common/PriorityBadge';
 import { Avatar } from '@/components/common/Avatar';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { cn } from '@/lib/utils';
 import type { IdeaTaskData } from '@/hooks/useIdeaTasks';
+import type { MessageKey } from '@/lib/i18n/messages';
 
 interface IdeaTaskItemProps {
   task: IdeaTaskData;
@@ -18,6 +19,14 @@ const STATUS_ICONS = {
   in_progress: Clock,
   review: Eye,
   done: Check,
+};
+
+type AgentStatusKey = 'queued' | 'running' | 'done' | 'failed';
+const AGENT_STATUS_KEYS: Record<AgentStatusKey, MessageKey> = {
+  queued: 'ideas.agentStatusQueued',
+  running: 'ideas.agentStatusRunning',
+  done: 'ideas.agentStatusDone',
+  failed: 'ideas.agentStatusFailed',
 };
 
 export function IdeaTaskItem({ task, onStatusToggle, onClick }: IdeaTaskItemProps) {
@@ -48,8 +57,13 @@ export function IdeaTaskItem({ task, onStatusToggle, onClick }: IdeaTaskItemProp
       </span>
 
       {task.executorType === 'agent' && (
-        <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-medium text-purple-700">
-          {t('ideas.executorAgent')}
+        <span className="flex items-center gap-1 rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-medium text-purple-700">
+          {(task.agentStatus === 'queued' || task.agentStatus === 'running') && (
+            <Loader2 className="h-3 w-3 animate-spin" />
+          )}
+          {task.agentStatus && task.agentStatus !== 'idle'
+            ? t(AGENT_STATUS_KEYS[task.agentStatus as AgentStatusKey] ?? 'ideas.executorAgent')
+            : t('ideas.executorAgent')}
         </span>
       )}
 

@@ -1,12 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { X, MessageSquare } from 'lucide-react';
+import { X, MessageSquare, Play, Loader2 } from 'lucide-react';
 import { Avatar } from '@/components/common/Avatar';
 import { PriorityBadge } from '@/components/common/PriorityBadge';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { formatRelativeDate } from '@/lib/utils';
 import type { IdeaTaskData } from '@/hooks/useIdeaTasks';
+import type { MessageKey } from '@/lib/i18n/messages';
 
 interface Comment {
   id: string;
@@ -21,7 +22,22 @@ interface IdeaTaskModalProps {
   open: boolean;
   onClose: () => void;
   onUpdate: (taskId: string, data: Record<string, unknown>) => Promise<unknown>;
+  onRefreshTask?: () => void;
 }
+
+const AGENT_STATUS_LABELS: Record<string, MessageKey> = {
+  idle: 'ideas.agentStatusIdle',
+  queued: 'ideas.agentStatusQueued',
+  running: 'ideas.agentStatusRunning',
+  done: 'ideas.agentStatusDone',
+  failed: 'ideas.agentStatusFailed',
+};
+
+const SKILL_LABELS: Record<string, MessageKey> = {
+  'manager.core.brainstorm': 'ideas.agentSkillBrainstorm',
+  'manager.core.plan': 'ideas.agentSkillPlan',
+  'manager.core.execute': 'ideas.agentSkillExecute',
+};
 
 const STATUS_OPTIONS: Array<{ value: NonNullable<IdeaTaskData['status']>; labelKey: 'ideas.taskStatusTodo' | 'ideas.taskStatusInProgress' | 'ideas.taskStatusReview' | 'ideas.taskStatusDone' }> = [
   { value: 'todo', labelKey: 'ideas.taskStatusTodo' },
@@ -30,7 +46,7 @@ const STATUS_OPTIONS: Array<{ value: NonNullable<IdeaTaskData['status']>; labelK
   { value: 'done', labelKey: 'ideas.taskStatusDone' },
 ];
 
-export function IdeaTaskModal({ ideaId, task, open, onClose, onUpdate }: IdeaTaskModalProps) {
+export function IdeaTaskModal({ ideaId, task, open, onClose, onUpdate, onRefreshTask }: IdeaTaskModalProps) {
   const { t } = useLocale();
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState('');
@@ -56,11 +72,25 @@ export function IdeaTaskModal({ ideaId, task, open, onClose, onUpdate }: IdeaTas
     void fetchComments();
   }, [open, task, fetchComments]);
 
+  const [rerunning, setRerunning] = useState(false);
+
   if (!open || !task) return null;
   const taskId = task.id;
 
   async function save(update: Record<string, unknown>) {
     await onUpdate(taskId, update);
+  }
+
+  async function handleRerun() {
+    setRerunning(true);
+    try {
+      const res = await fetch(`/api/ideas/${ideaId}/tasks/${taskId}/run`, { method: 'POST' });
+      if (res.ok) {
+        onRefreshTask?.();
+      }
+    } catch {} finally {
+      setRerunning(false);
+    }
   }
 
   async function handleAddComment() {
@@ -163,6 +193,49 @@ export function IdeaTaskModal({ ideaId, task, open, onClose, onUpdate }: IdeaTas
               placeholder={t('ideas.description')}
             />
           </div>
+
+          {task.executorType === 'agent' && (
+            <div className="mt-5 rounded-md border border-purple-200 bg-purple-50 p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium text-purple-900">{t('ideas.executorAgent')}</span>
+                  {task.agentSkillId && SKILL_LABELS[task.agentSkillId] && (
+                    <span className="rounded bg-purple-200 px-1.5 py-0.5 text-[10px] font-medium text-purple-800">
+                      {t(SKILL_LABELS[task.agentSkillId])}
+                    </span>
+                  )}
+                  {task.agentStatus && AGENT_STATUS_LABELS[task.agentStatus] && (
+                    <span className="flex items-center gap-1 rounded bg-white px-1.5 py-0.5 text-[10px] font-medium text-purple-700">
+                      {(task.agentStatus === 'queued' || task.agentStatus === 'running') && (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      )}
+                      {t(AGENT_STATUS_LABELS[task.agentStatus])}
+                    </span>
+                  )}
+                </div>
+                {(task.agentStatus === 'done' || task.agentStatus === 'failed') && (
+                  <button
+                    onClick={handleRerun}
+                    disabled={rerunning}
+                    className="flex items-center gap-1 rounded-md bg-purple-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-purple-700 disabled:opacity-50"
+                  >
+                    {rerunning ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
+                    {t('ideas.agentRerun')}
+                  </button>
+                )}
+              </div>
+              {task.agentResult && (
+                <details className="mt-3">
+                  <summary className="cursor-pointer text-xs font-medium text-purple-800">
+                    {t('ideas.agentResult')}
+                  </summary>
+                  <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-white p-3 text-xs text-[var(--foreground)]">
+                    {task.agentResult}
+                  </pre>
+                </details>
+              )}
+            </div>
+          )}
 
           {task.priority ? (
             <div className="mt-3">

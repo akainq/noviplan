@@ -4,6 +4,8 @@ import { ideas, ideaTasks, users } from '@/db/schema';
 import { eq, asc, sql } from 'drizzle-orm';
 import { createIdeaTaskSchema } from '@/lib/validators';
 import { requireAuth, requireWorkspaceMember, jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
+import { isValidSkillId } from '@/lib/agents/registry';
+import { runAgentTask } from '@/lib/agents/gateway';
 
 type Params = { params: Promise<{ ideaId: string }> };
 
@@ -67,14 +69,33 @@ export async function POST(req: NextRequest, { params }: Params) {
       .from(ideaTasks)
       .where(eq(ideaTasks.ideaId, ideaId));
 
+    const isAgent = parsed.data.executorType === 'agent';
+    const skillId = parsed.data.agentSkillId ?? null;
+
+    if (isAgent && (!skillId || !isValidSkillId(skillId))) {
+      return jsonError('Invalid or missing agentSkillId for agent task', 400);
+    }
+
     const [task] = await db
       .insert(ideaTasks)
       .values({
         ...parsed.data,
         ideaId,
         position: (maxPos[0]?.max ?? -1) + 1,
+        agentStatus: isAgent ? 'queued' : 'idle',
       })
       .returning();
+
+    if (isAgent && skillId) {
+      runAgentTask({
+        taskId: task.id,
+        ideaId,
+        userId: session.user.id,
+        skillId,
+        taskTitle: task.title,
+        taskDescription: task.description ?? null,
+      }).catch(() => {});
+    }
 
     return jsonOk(task, 201);
   } catch (error) {

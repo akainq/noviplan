@@ -1,0 +1,105 @@
+import { db } from '@/db';
+import { eq, asc } from 'drizzle-orm';
+import {
+  ideas,
+  ideaTasks,
+  ideaArtifacts,
+  ideaComments,
+  projects,
+} from '@/db/schema';
+import type { ToolAdapter } from './registry';
+
+export function createToolAdapter(opts: {
+  ideaId: string;
+  taskId: string;
+  userId: string;
+  workspaceId: string;
+}): ToolAdapter {
+  const { ideaId, taskId, userId, workspaceId } = opts;
+
+  return {
+    async listProjects() {
+      return db
+        .select({
+          id: projects.id,
+          name: projects.name,
+          prefix: projects.prefix,
+        })
+        .from(projects)
+        .where(eq(projects.workspaceId, workspaceId))
+        .orderBy(asc(projects.name));
+    },
+
+    async listIdeaTasks() {
+      return db
+        .select({
+          id: ideaTasks.id,
+          title: ideaTasks.title,
+          status: ideaTasks.status,
+          executorType: ideaTasks.executorType,
+        })
+        .from(ideaTasks)
+        .where(eq(ideaTasks.ideaId, ideaId))
+        .orderBy(asc(ideaTasks.position));
+    },
+
+    async listIdeaArtifacts() {
+      return db
+        .select({
+          id: ideaArtifacts.id,
+          title: ideaArtifacts.title,
+          content: ideaArtifacts.content,
+          artifactType: ideaArtifacts.artifactType,
+        })
+        .from(ideaArtifacts)
+        .where(eq(ideaArtifacts.ideaId, ideaId))
+        .orderBy(asc(ideaArtifacts.createdAt));
+    },
+
+    async createIdeaArtifact(data) {
+      const [artifact] = await db
+        .insert(ideaArtifacts)
+        .values({
+          ideaId,
+          ideaTaskId: taskId,
+          title: data.title,
+          content: data.content,
+          artifactType: data.artifactType,
+          authorType: 'agent',
+          authorId: userId,
+        })
+        .returning({ id: ideaArtifacts.id });
+      return artifact;
+    },
+
+    async addIdeaComment(content: string) {
+      const [comment] = await db
+        .insert(ideaComments)
+        .values({
+          ideaId,
+          ideaTaskId: taskId,
+          authorId: userId,
+          authorType: 'agent',
+          content,
+        })
+        .returning({ id: ideaComments.id });
+      return comment;
+    },
+  };
+}
+
+export async function loadIdeaForAgent(ideaId: string) {
+  const [idea] = await db
+    .select({
+      id: ideas.id,
+      workspaceId: ideas.workspaceId,
+      title: ideas.title,
+      description: ideas.description,
+      goalText: ideas.goalText,
+      status: ideas.status,
+    })
+    .from(ideas)
+    .where(eq(ideas.id, ideaId))
+    .limit(1);
+  return idea ?? null;
+}

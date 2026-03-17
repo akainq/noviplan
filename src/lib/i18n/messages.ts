@@ -118,7 +118,18 @@ export type MessageKey =
   | 'ideas.taskStatusTodo'
   | 'ideas.taskStatusInProgress'
   | 'ideas.taskStatusReview'
-  | 'ideas.taskStatusDone';
+  | 'ideas.taskStatusDone'
+  | 'ideas.agentSkill'
+  | 'ideas.agentSkillBrainstorm'
+  | 'ideas.agentSkillPlan'
+  | 'ideas.agentSkillExecute'
+  | 'ideas.agentStatusIdle'
+  | 'ideas.agentStatusQueued'
+  | 'ideas.agentStatusRunning'
+  | 'ideas.agentStatusDone'
+  | 'ideas.agentStatusFailed'
+  | 'ideas.agentRerun'
+  | 'ideas.agentResult';
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   ru: {
@@ -243,6 +254,17 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.taskStatusInProgress': 'В работе',
     'ideas.taskStatusReview': 'На проверке',
     'ideas.taskStatusDone': 'Готово',
+    'ideas.agentSkill': 'Навык агента',
+    'ideas.agentSkillBrainstorm': 'Мозговой штурм',
+    'ideas.agentSkillPlan': 'Планирование',
+    'ideas.agentSkillExecute': 'Исполнение',
+    'ideas.agentStatusIdle': 'Ожидание',
+    'ideas.agentStatusQueued': 'В очереди',
+    'ideas.agentStatusRunning': 'Выполняется',
+    'ideas.agentStatusDone': 'Завершено',
+    'ideas.agentStatusFailed': 'Ошибка',
+    'ideas.agentRerun': 'Перезапустить',
+    'ideas.agentResult': 'Результат агента',
   },
   en: {
     'meta.description': 'Minimalist project management system',
@@ -366,5 +388,16 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.taskStatusInProgress': 'In progress',
     'ideas.taskStatusReview': 'In review',
     'ideas.taskStatusDone': 'Done',
+    'ideas.agentSkill': 'Agent skill',
+    'ideas.agentSkillBrainstorm': 'Brainstorm',
+    'ideas.agentSkillPlan': 'Plan',
+    'ideas.agentSkillExecute': 'Execute',
+    'ideas.agentStatusIdle': 'Idle',
+    'ideas.agentStatusQueued': 'Queued',
+    'ideas.agentStatusRunning': 'Running',
+    'ideas.agentStatusDone': 'Done',
+    'ideas.agentStatusFailed': 'Failed',
+    'ideas.agentRerun': 'Re-run',
+    'ideas.agentResult': 'Agent result',
   },
 };
