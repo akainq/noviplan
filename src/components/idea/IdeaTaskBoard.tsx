@@ -12,7 +12,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { Plus } from 'lucide-react';
+import { Plus, Bot, Loader2, CheckCircle2, XCircle } from 'lucide-react';
 import { PriorityBadge } from '@/components/common/PriorityBadge';
 import { Avatar } from '@/components/common/Avatar';
 import { useLocale } from '@/components/i18n/LocaleProvider';
@@ -183,6 +183,25 @@ function IdeaTaskColumn({
   );
 }
 
+const SKILL_SHORT: Record<string, MessageKey> = {
+  'manager.core.brainstorm': 'ideas.agentSkillBrainstorm',
+  'manager.core.plan': 'ideas.agentSkillPlan',
+  'manager.core.execute': 'ideas.agentSkillExecute',
+};
+
+function AgentStatusIcon({ status }: { status: string | null | undefined }) {
+  if (status === 'queued' || status === 'running') {
+    return <Loader2 className="h-3 w-3 animate-spin text-purple-500" />;
+  }
+  if (status === 'done') {
+    return <CheckCircle2 className="h-3 w-3 text-emerald-500" />;
+  }
+  if (status === 'failed') {
+    return <XCircle className="h-3 w-3 text-red-500" />;
+  }
+  return null;
+}
+
 function IdeaTaskCard({
   task,
   onClick,
@@ -192,16 +211,32 @@ function IdeaTaskCard({
   onClick?: () => void;
   isDragOverlay?: boolean;
 }) {
+  const { t } = useLocale();
+  const isAgent = task.executorType === 'agent';
+
   return (
     <button
       onClick={onClick}
       className={cn(
-        'w-full rounded-md border border-[var(--border)] bg-white px-2.5 py-2 text-left transition-colors hover:bg-[var(--hover-bg)]',
+        'w-full rounded-md border bg-white px-2.5 py-2 text-left transition-colors hover:bg-[var(--hover-bg)]',
+        isAgent ? 'border-purple-200' : 'border-[var(--border)]',
         isDragOverlay && 'shadow-lg',
       )}
     >
-      <div className="text-sm font-medium text-[var(--foreground)]">{task.title}</div>
-      <div className="mt-2 flex items-center gap-2">
+      <div className="flex items-start gap-1.5">
+        {isAgent && <Bot className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-purple-500" />}
+        <span className="text-sm font-medium text-[var(--foreground)]">{task.title}</span>
+      </div>
+
+      <div className="mt-2 flex items-center gap-1.5">
+        {isAgent && (
+          <span className="flex items-center gap-1 rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-medium text-purple-700">
+            <AgentStatusIcon status={task.agentStatus} />
+            {task.agentSkillId && SKILL_SHORT[task.agentSkillId]
+              ? t(SKILL_SHORT[task.agentSkillId])
+              : t('ideas.executorAgent')}
+          </span>
+        )}
         {task.priority ? <PriorityBadge priority={task.priority} /> : null}
         <div className="flex-1" />
         {task.assignee ? <Avatar name={task.assignee.name} avatarUrl={task.assignee.avatarUrl} size="sm" /> : null}

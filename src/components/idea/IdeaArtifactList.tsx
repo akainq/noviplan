@@ -1,9 +1,9 @@
 'use client';
 
-import { FileText, Plus } from 'lucide-react';
+import { FileText, Plus, Bot } from 'lucide-react';
 import { Avatar } from '@/components/common/Avatar';
 import { useLocale } from '@/components/i18n/LocaleProvider';
-import { formatDate } from '@/lib/utils';
+import { formatDate, cn } from '@/lib/utils';
 import type { IdeaArtifactData } from '@/hooks/useIdeaArtifacts';
 import type { MessageKey } from '@/lib/i18n/messages';
 
@@ -40,31 +40,46 @@ export function IdeaArtifactList({ artifacts, onAddArtifact }: IdeaArtifactListP
       </div>
 
       <div className="space-y-2">
-        {artifacts.map((artifact) => (
-          <div
-            key={artifact.id}
-            className="rounded-md border border-[var(--border)] p-3"
-          >
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-[var(--foreground)]">{artifact.title}</span>
-              <span className="rounded bg-[var(--hover-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--muted)]">
-                {t(TYPE_LABELS[artifact.artifactType ?? 'other'])}
-              </span>
-            </div>
-            <p className="mt-1 line-clamp-3 text-xs text-[var(--muted)] whitespace-pre-wrap">
-              {artifact.content}
-            </p>
-            <div className="mt-2 flex items-center gap-2 text-[10px] text-[var(--muted)]">
-              {artifact.author && (
-                <div className="flex items-center gap-1">
-                  <Avatar name={artifact.author.name} avatarUrl={artifact.author.avatarUrl} size="sm" />
-                  <span>{artifact.author.name}</span>
-                </div>
+        {artifacts.map((artifact) => {
+          const isAgentArtifact = artifact.authorType === 'agent';
+          return (
+            <div
+              key={artifact.id}
+              className={cn(
+                'rounded-md border p-3',
+                isAgentArtifact ? 'border-purple-200 bg-purple-50/30' : 'border-[var(--border)]',
               )}
-              {artifact.createdAt && <span>{formatDate(artifact.createdAt)}</span>}
+            >
+              <div className="flex items-center gap-2">
+                {isAgentArtifact && <Bot className="h-3.5 w-3.5 text-purple-500" />}
+                <span className="text-sm font-medium text-[var(--foreground)]">{artifact.title}</span>
+                <span className={cn(
+                  'rounded px-1.5 py-0.5 text-[10px] font-medium',
+                  isAgentArtifact ? 'bg-purple-100 text-purple-700' : 'bg-[var(--hover-bg)] text-[var(--muted)]',
+                )}>
+                  {t(TYPE_LABELS[artifact.artifactType ?? 'other'])}
+                </span>
+                {isAgentArtifact && (
+                  <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-medium text-purple-600">
+                    {t('ideas.agentProducedBy')}
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 line-clamp-3 text-xs text-[var(--muted)] whitespace-pre-wrap">
+                {artifact.content}
+              </p>
+              <div className="mt-2 flex items-center gap-2 text-[10px] text-[var(--muted)]">
+                {artifact.author && (
+                  <div className="flex items-center gap-1">
+                    <Avatar name={artifact.author.name} avatarUrl={artifact.author.avatarUrl} size="sm" />
+                    <span>{artifact.author.name}</span>
+                  </div>
+                )}
+                {artifact.createdAt && <span>{formatDate(artifact.createdAt)}</span>}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {artifacts.length === 0 && (

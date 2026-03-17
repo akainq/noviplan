@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, Rocket, Ban, PauseCircle, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { IdeaPassport } from '@/components/idea/IdeaPassport';
+import { AgentActionsPanel } from '@/components/idea/AgentActionsPanel';
 import { IdeaTaskBoard } from '@/components/idea/IdeaTaskBoard';
 import { IdeaArtifactList } from '@/components/idea/IdeaArtifactList';
 import { IdeaComments } from '@/components/idea/IdeaComments';
@@ -33,8 +34,19 @@ export default function IdeaDetailPage() {
   });
 
   const { tasks, fetchTasks, createTask, updateTask, moveTask } = useIdeaTasks({ ideaId });
-  const { artifacts, createArtifact } = useIdeaArtifacts({ ideaId });
+  const { artifacts, fetchArtifacts, createArtifact } = useIdeaArtifacts({ ideaId });
   const activeTask = tasks.find((task) => task.id === activeTaskId) ?? null;
+
+  const prevHadRunning = useRef(false);
+  useEffect(() => {
+    const hasRunning = tasks.some(
+      (t) => t.executorType === 'agent' && (t.agentStatus === 'queued' || t.agentStatus === 'running'),
+    );
+    if (prevHadRunning.current && !hasRunning) {
+      fetchArtifacts();
+    }
+    prevHadRunning.current = hasRunning;
+  }, [tasks, fetchArtifacts]);
 
   const fetchIdea = useCallback(async () => {
     try {
@@ -151,6 +163,13 @@ export default function IdeaDetailPage() {
       <div className="space-y-6">
         <IdeaPassport idea={idea} onUpdate={handleUpdate} />
 
+        <AgentActionsPanel
+          ideaId={ideaId}
+          tasks={tasks}
+          onCreateAgentTask={createTask}
+          onTaskClick={(task) => setActiveTaskId(task.id)}
+        />
+
         <IdeaTaskBoard
           tasks={tasks}
           onTaskMove={moveTask}
@@ -192,7 +211,7 @@ export default function IdeaDetailPage() {
         open={!!activeTask}
         onClose={() => setActiveTaskId(null)}
         onUpdate={updateTask}
-        onRefreshTask={fetchTasks}
+        onRefreshTask={() => { fetchTasks(); fetchArtifacts(); }}
       />
     </div>
   );

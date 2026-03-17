@@ -1,11 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { X, MessageSquare, Play, Loader2 } from 'lucide-react';
+import { X, MessageSquare, Play, Loader2, Bot, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
 import { Avatar } from '@/components/common/Avatar';
 import { PriorityBadge } from '@/components/common/PriorityBadge';
+import { SimpleMarkdown } from '@/components/common/SimpleMarkdown';
 import { useLocale } from '@/components/i18n/LocaleProvider';
-import { formatRelativeDate } from '@/lib/utils';
+import { formatRelativeDate, cn } from '@/lib/utils';
 import type { IdeaTaskData } from '@/hooks/useIdeaTasks';
 import type { MessageKey } from '@/lib/i18n/messages';
 
@@ -195,44 +196,75 @@ export function IdeaTaskModal({ ideaId, task, open, onClose, onUpdate, onRefresh
           </div>
 
           {task.executorType === 'agent' && (
-            <div className="mt-5 rounded-md border border-purple-200 bg-purple-50 p-4">
-              <div className="flex items-center justify-between">
+            <div className="mt-5 rounded-lg border border-purple-200 overflow-hidden">
+              <div className="flex items-center justify-between bg-purple-50 px-4 py-3">
                 <div className="flex items-center gap-2">
+                  <Bot className="h-4 w-4 text-purple-600" />
                   <span className="text-sm font-medium text-purple-900">{t('ideas.executorAgent')}</span>
                   {task.agentSkillId && SKILL_LABELS[task.agentSkillId] && (
-                    <span className="rounded bg-purple-200 px-1.5 py-0.5 text-[10px] font-medium text-purple-800">
+                    <span className="rounded-full bg-purple-200 px-2 py-0.5 text-[10px] font-medium text-purple-800">
                       {t(SKILL_LABELS[task.agentSkillId])}
                     </span>
                   )}
+                </div>
+
+                <div className="flex items-center gap-2">
                   {task.agentStatus && AGENT_STATUS_LABELS[task.agentStatus] && (
-                    <span className="flex items-center gap-1 rounded bg-white px-1.5 py-0.5 text-[10px] font-medium text-purple-700">
-                      {(task.agentStatus === 'queued' || task.agentStatus === 'running') && (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      )}
+                    <span className={cn(
+                      'flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium',
+                      task.agentStatus === 'done' && 'bg-emerald-100 text-emerald-700',
+                      task.agentStatus === 'failed' && 'bg-red-100 text-red-700',
+                      (task.agentStatus === 'queued' || task.agentStatus === 'running') && 'bg-purple-100 text-purple-700',
+                      task.agentStatus === 'idle' && 'bg-gray-100 text-gray-600',
+                    )}>
+                      {task.agentStatus === 'done' && <CheckCircle2 className="h-3 w-3" />}
+                      {task.agentStatus === 'failed' && <XCircle className="h-3 w-3" />}
+                      {(task.agentStatus === 'queued' || task.agentStatus === 'running') && <Loader2 className="h-3 w-3 animate-spin" />}
                       {t(AGENT_STATUS_LABELS[task.agentStatus])}
                     </span>
                   )}
+                  {(task.agentStatus === 'done' || task.agentStatus === 'failed') && (
+                    <button
+                      onClick={handleRerun}
+                      disabled={rerunning}
+                      className="flex items-center gap-1 rounded-md bg-purple-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-purple-700 disabled:opacity-50"
+                    >
+                      {rerunning ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
+                      {t('ideas.agentRerun')}
+                    </button>
+                  )}
                 </div>
-                {(task.agentStatus === 'done' || task.agentStatus === 'failed') && (
-                  <button
-                    onClick={handleRerun}
-                    disabled={rerunning}
-                    className="flex items-center gap-1 rounded-md bg-purple-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-purple-700 disabled:opacity-50"
-                  >
-                    {rerunning ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
-                    {t('ideas.agentRerun')}
-                  </button>
-                )}
               </div>
-              {task.agentResult && (
-                <details className="mt-3">
-                  <summary className="cursor-pointer text-xs font-medium text-purple-800">
+
+              {(task.agentStatus === 'queued' || task.agentStatus === 'running') && (
+                <div className="flex items-center gap-2 bg-purple-50/50 px-4 py-3">
+                  <Loader2 className="h-4 w-4 animate-spin text-purple-500" />
+                  <span className="text-xs text-purple-700">{t('ideas.agentRunning')}</span>
+                </div>
+              )}
+
+              {task.agentStatus === 'failed' && task.agentResult && (
+                <div className="flex items-start gap-2 border-t border-red-100 bg-red-50 px-4 py-3">
+                  <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-red-500" />
+                  <p className="text-xs text-red-700">{task.agentResult}</p>
+                </div>
+              )}
+
+              {task.agentStatus === 'done' && task.agentResult && (
+                <div className="border-t border-purple-100 bg-white px-4 py-4">
+                  <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
                     {t('ideas.agentResult')}
-                  </summary>
-                  <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-white p-3 text-xs text-[var(--foreground)]">
-                    {task.agentResult}
-                  </pre>
-                </details>
+                  </div>
+                  <div className="max-h-96 overflow-y-auto">
+                    <SimpleMarkdown content={task.agentResult} />
+                  </div>
+                </div>
+              )}
+
+              {task.agentStatus === 'done' && !task.agentResult && (
+                <div className="border-t border-purple-100 bg-white px-4 py-3">
+                  <p className="text-xs text-[var(--muted)]">{t('ideas.agentNoResult')}</p>
+                </div>
               )}
             </div>
           )}

@@ -129,7 +129,17 @@ export type MessageKey =
   | 'ideas.agentStatusDone'
   | 'ideas.agentStatusFailed'
   | 'ideas.agentRerun'
-  | 'ideas.agentResult';
+  | 'ideas.agentResult'
+  | 'ideas.agentActions'
+  | 'ideas.agentRunBrainstorm'
+  | 'ideas.agentRunPlan'
+  | 'ideas.agentRunExecute'
+  | 'ideas.agentBrainstormDesc'
+  | 'ideas.agentPlanDesc'
+  | 'ideas.agentExecuteDesc'
+  | 'ideas.agentRunning'
+  | 'ideas.agentProducedBy'
+  | 'ideas.agentNoResult';
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   ru: {
@@ -265,6 +275,16 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.agentStatusFailed': 'Ошибка',
     'ideas.agentRerun': 'Перезапустить',
     'ideas.agentResult': 'Результат агента',
+    'ideas.agentActions': 'Агенты',
+    'ideas.agentRunBrainstorm': 'Мозговой штурм',
+    'ideas.agentRunPlan': 'Составить план',
+    'ideas.agentRunExecute': 'Анализ исполнения',
+    'ideas.agentBrainstormDesc': 'Собрать контекст, ключевые вопросы и следующие шаги',
+    'ideas.agentPlanDesc': 'Создать поэтапный план с оценкой рисков',
+    'ideas.agentExecuteDesc': 'Обзор задач, артефактов и рекомендации',
+    'ideas.agentRunning': 'Агент работает...',
+    'ideas.agentProducedBy': 'Агент',
+    'ideas.agentNoResult': 'Агент ещё не завершил работу',
   },
   en: {
     'meta.description': 'Minimalist project management system',
@@ -399,5 +419,15 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.agentStatusFailed': 'Failed',
     'ideas.agentRerun': 'Re-run',
     'ideas.agentResult': 'Agent result',
+    'ideas.agentActions': 'Agents',
+    'ideas.agentRunBrainstorm': 'Brainstorm',
+    'ideas.agentRunPlan': 'Create plan',
+    'ideas.agentRunExecute': 'Execution analysis',
+    'ideas.agentBrainstormDesc': 'Gather context, key questions and next steps',
+    'ideas.agentPlanDesc': 'Create a phased plan with risk assessment',
+    'ideas.agentExecuteDesc': 'Review tasks, artifacts and recommendations',
+    'ideas.agentRunning': 'Agent is working...',
+    'ideas.agentProducedBy': 'Agent',
+    'ideas.agentNoResult': 'Agent has not finished yet',
   },
 };
