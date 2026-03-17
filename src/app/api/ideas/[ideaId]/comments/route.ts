@@ -18,10 +18,14 @@ export async function GET(req: NextRequest, { params }: Params) {
 
     const { searchParams } = new URL(req.url);
     const ideaTaskId = searchParams.get('ideaTaskId');
+    const ideaArtifactId = searchParams.get('ideaArtifactId');
 
     const conditions = [eq(ideaComments.ideaId, ideaId)];
     if (ideaTaskId) {
       conditions.push(eq(ideaComments.ideaTaskId, ideaTaskId));
+    }
+    if (ideaArtifactId) {
+      conditions.push(eq(ideaComments.ideaArtifactId, ideaArtifactId));
     }
 
     const result = await db
@@ -70,6 +74,7 @@ export async function POST(req: NextRequest, { params }: Params) {
         authorId: session.user.id,
         content: parsed.data.content,
         ideaTaskId: parsed.data.ideaTaskId ?? null,
+        ideaArtifactId: parsed.data.ideaArtifactId ?? null,
       })
       .returning();
 

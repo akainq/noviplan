@@ -139,7 +139,11 @@ export type MessageKey =
   | 'ideas.agentExecuteDesc'
   | 'ideas.agentRunning'
   | 'ideas.agentProducedBy'
-  | 'ideas.agentNoResult';
+  | 'ideas.agentNoResult'
+  | 'ideas.artifactEditing'
+  | 'ideas.artifactDeleteConfirm'
+  | 'ideas.artifactContent'
+  | 'ideas.artifactType';
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   ru: {
@@ -285,6 +289,10 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.agentRunning': 'Агент работает...',
     'ideas.agentProducedBy': 'Агент',
     'ideas.agentNoResult': 'Агент ещё не завершил работу',
+    'ideas.artifactEditing': 'Редактирование',
+    'ideas.artifactDeleteConfirm': 'Удалить этот артефакт?',
+    'ideas.artifactContent': 'Содержание',
+    'ideas.artifactType': 'Тип',
   },
   en: {
     'meta.description': 'Minimalist project management system',
@@ -429,5 +437,9 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.agentRunning': 'Agent is working...',
     'ideas.agentProducedBy': 'Agent',
     'ideas.agentNoResult': 'Agent has not finished yet',
+    'ideas.artifactEditing': 'Editing',
+    'ideas.artifactDeleteConfirm': 'Delete this artifact?',
+    'ideas.artifactContent': 'Content',
+    'ideas.artifactType': 'Type',
   },
 };

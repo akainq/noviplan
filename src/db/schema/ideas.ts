@@ -195,6 +195,9 @@ export const ideaComments = pgTable(
     ideaTaskId: uuid('idea_task_id').references(() => ideaTasks.id, {
       onDelete: 'set null',
     }),
+    ideaArtifactId: uuid('idea_artifact_id').references(() => ideaArtifacts.id, {
+      onDelete: 'set null',
+    }),
     authorId: uuid('author_id')
       .notNull()
       .references(() => users.id),
@@ -214,6 +217,10 @@ export const ideaCommentsRelations = relations(ideaComments, ({ one }) => ({
   ideaTask: one(ideaTasks, {
     fields: [ideaComments.ideaTaskId],
     references: [ideaTasks.id],
+  }),
+  ideaArtifact: one(ideaArtifacts, {
+    fields: [ideaComments.ideaArtifactId],
+    references: [ideaArtifacts.id],
   }),
   author: one(users, {
     fields: [ideaComments.authorId],

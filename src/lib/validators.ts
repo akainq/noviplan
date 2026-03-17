@@ -217,4 +217,5 @@ export const updateIdeaArtifactSchema = z.object({
 export const createIdeaCommentSchema = z.object({
   content: z.string().min(1),
   ideaTaskId: z.string().uuid().optional().nullable(),
+  ideaArtifactId: z.string().uuid().optional().nullable(),
 });
