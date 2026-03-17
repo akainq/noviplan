@@ -5,12 +5,13 @@ import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, Rocket, Ban, PauseCircle, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { IdeaPassport } from '@/components/idea/IdeaPassport';
-import { IdeaTaskList } from '@/components/idea/IdeaTaskList';
+import { IdeaTaskBoard } from '@/components/idea/IdeaTaskBoard';
 import { IdeaArtifactList } from '@/components/idea/IdeaArtifactList';
 import { IdeaComments } from '@/components/idea/IdeaComments';
 import { CreateIdeaTaskModal } from '@/components/idea/CreateIdeaTaskModal';
 import { CreateArtifactModal } from '@/components/idea/CreateArtifactModal';
 import { DecideModal } from '@/components/idea/DecideModal';
+import { IdeaTaskModal } from '@/components/idea/IdeaTaskModal';
 import { useIdeaTasks } from '@/hooks/useIdeaTasks';
 import { useIdeaArtifacts } from '@/hooks/useIdeaArtifacts';
 import { useLocale } from '@/components/i18n/LocaleProvider';
@@ -25,13 +26,15 @@ export default function IdeaDetailPage() {
   const [loading, setLoading] = useState(true);
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [createArtifactOpen, setCreateArtifactOpen] = useState(false);
+  const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const [decideModal, setDecideModal] = useState<{ open: boolean; decision: 'promote' | 'reject' | 'pause' }>({
     open: false,
     decision: 'promote',
   });
 
-  const { tasks, createTask, updateTask } = useIdeaTasks({ ideaId });
+  const { tasks, createTask, updateTask, moveTask } = useIdeaTasks({ ideaId });
   const { artifacts, createArtifact } = useIdeaArtifacts({ ideaId });
+  const activeTask = tasks.find((task) => task.id === activeTaskId) ?? null;
 
   const fetchIdea = useCallback(async () => {
     try {
@@ -148,10 +151,10 @@ export default function IdeaDetailPage() {
       <div className="space-y-6">
         <IdeaPassport idea={idea} onUpdate={handleUpdate} />
 
-        <IdeaTaskList
+        <IdeaTaskBoard
           tasks={tasks}
-          onStatusToggle={(taskId, newStatus) => updateTask(taskId, { status: newStatus })}
-          onTaskClick={() => {}}
+          onTaskMove={moveTask}
+          onTaskClick={(task) => setActiveTaskId(task.id)}
           onAddTask={() => setCreateTaskOpen(true)}
         />
 
@@ -181,6 +184,14 @@ export default function IdeaDetailPage() {
         ideaTitle={idea.title}
         onClose={() => setDecideModal({ ...decideModal, open: false })}
         onSubmit={handleDecide}
+      />
+
+      <IdeaTaskModal
+        ideaId={ideaId}
+        task={activeTask}
+        open={!!activeTask}
+        onClose={() => setActiveTaskId(null)}
+        onUpdate={updateTask}
       />
     </div>
   );

@@ -193,6 +193,11 @@ export const updateIdeaTaskSchema = z.object({
   position: z.number().int().min(0).optional(),
 });
 
+export const moveIdeaTaskSchema = z.object({
+  status: ideaTaskStatusEnum,
+  position: z.number().int().min(0),
+});
+
 // Idea Artifacts
 export const createIdeaArtifactSchema = z.object({
   title: z.string().min(1).max(500),

@@ -80,6 +80,58 @@ export function useIdeaTasks({ ideaId }: UseIdeaTasksOptions) {
     [ideaId],
   );
 
+  const moveTask = useCallback(
+    async (taskId: string, status: IdeaTaskData['status'], position: number) => {
+      setTasks((prev) => {
+        const taskToMove = prev.find((task) => task.id === taskId);
+        if (!taskToMove) return prev;
+
+        const statuses: Array<NonNullable<IdeaTaskData['status']>> = ['todo', 'in_progress', 'review', 'done'];
+        const nextStatus = status ?? 'todo';
+        const withoutMoved = prev.filter((task) => task.id !== taskId);
+
+        const grouped: Record<string, IdeaTaskData[]> = {};
+        for (const currentStatus of statuses) {
+          grouped[currentStatus] = withoutMoved
+            .filter((task) => (task.status ?? 'todo') === currentStatus)
+            .sort((a, b) => a.position - b.position);
+        }
+
+        const target = grouped[nextStatus] ?? [];
+        const safePosition = Math.max(0, Math.min(position, target.length));
+        target.splice(safePosition, 0, { ...taskToMove, status: nextStatus });
+        grouped[nextStatus] = target;
+
+        const reordered: IdeaTaskData[] = [];
+        for (const currentStatus of statuses) {
+          const column = grouped[currentStatus] ?? [];
+          column.forEach((task, index) => {
+            reordered.push({ ...task, status: currentStatus, position: index });
+          });
+        }
+        return reordered;
+      });
+
+      try {
+        const res = await fetch(`/api/ideas/${ideaId}/tasks/${taskId}/move`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            status: status ?? 'todo',
+            position,
+          }),
+        });
+
+        if (!res.ok) {
+          await fetchTasks();
+        }
+      } catch {
+        await fetchTasks();
+      }
+    },
+    [ideaId, fetchTasks],
+  );
+
   const deleteTask = useCallback(
     async (taskId: string) => {
       setTasks((prev) => prev.filter((t) => t.id !== taskId));
@@ -92,5 +144,5 @@ export function useIdeaTasks({ ideaId }: UseIdeaTasksOptions) {
     [ideaId, fetchTasks],
   );
 
-  return { tasks, loading, fetchTasks, createTask, updateTask, deleteTask };
+  return { tasks, loading, fetchTasks, createTask, updateTask, moveTask, deleteTask };
 }

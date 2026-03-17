@@ -1,0 +1,117 @@
+import { NextRequest } from 'next/server';
+import { db } from '@/db';
+import { ideas, ideaTasks } from '@/db/schema';
+import { eq, and, asc } from 'drizzle-orm';
+import { moveIdeaTaskSchema } from '@/lib/validators';
+import { requireAuth, requireWorkspaceMember, jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
+
+type Params = { params: Promise<{ ideaId: string; taskId: string }> };
+
+export async function PATCH(req: NextRequest, { params }: Params) {
+  try {
+    const session = await requireAuth();
+    const { ideaId, taskId } = await params;
+
+    const [idea] = await db.select().from(ideas).where(eq(ideas.id, ideaId)).limit(1);
+    if (!idea) return jsonError('Идея не найдена', 404);
+    await requireWorkspaceMember(idea.workspaceId, session.user.id);
+
+    const body = await req.json();
+    const parsed = moveIdeaTaskSchema.safeParse(body);
+    if (!parsed.success) return jsonError('Некорректные данные', 400);
+
+    const [task] = await db
+      .select()
+      .from(ideaTasks)
+      .where(and(eq(ideaTasks.id, taskId), eq(ideaTasks.ideaId, ideaId)))
+      .limit(1);
+
+    if (!task) return jsonError('Задача не найдена', 404);
+
+    const statuses: Array<'todo' | 'in_progress' | 'review' | 'done'> = ['todo', 'in_progress', 'review', 'done'];
+    const currentStatus = (task.status ?? 'todo') as (typeof statuses)[number];
+    const targetStatus = parsed.data.status as (typeof statuses)[number];
+
+    let updated = null;
+
+    await db.transaction(async (tx) => {
+      const allTasks = await tx
+        .select({
+          id: ideaTasks.id,
+          status: ideaTasks.status,
+          position: ideaTasks.position,
+        })
+        .from(ideaTasks)
+        .where(eq(ideaTasks.ideaId, ideaId))
+        .orderBy(asc(ideaTasks.position), asc(ideaTasks.createdAt));
+
+      const grouped: Record<(typeof statuses)[number], Array<{ id: string; status: (typeof statuses)[number]; position: number }>> = {
+        todo: [],
+        in_progress: [],
+        review: [],
+        done: [],
+      };
+
+      for (const item of allTasks) {
+        const itemStatus = (item.status ?? 'todo') as (typeof statuses)[number];
+        grouped[itemStatus].push({
+          id: item.id,
+          status: itemStatus,
+          position: item.position,
+        });
+      }
+
+      grouped[currentStatus] = grouped[currentStatus].filter((item) => item.id !== taskId);
+
+      const targetList = grouped[targetStatus];
+      const safeTargetPosition = Math.max(0, Math.min(parsed.data.position, targetList.length));
+      targetList.splice(safeTargetPosition, 0, {
+        id: taskId,
+        status: targetStatus,
+        position: safeTargetPosition,
+      });
+
+      const originalById = new Map(
+        allTasks.map((item) => [
+          item.id,
+          {
+            status: (item.status ?? 'todo') as (typeof statuses)[number],
+            position: item.position,
+          },
+        ]),
+      );
+
+      const now = new Date();
+      for (const current of statuses) {
+        const column = grouped[current];
+        for (let idx = 0; idx < column.length; idx += 1) {
+          const item = column[idx];
+          const original = originalById.get(item.id);
+          if (!original) continue;
+
+          const changed = original.status !== current || original.position !== idx;
+          if (!changed && item.id !== taskId) continue;
+
+          const [row] = await tx
+            .update(ideaTasks)
+            .set({
+              status: current,
+              position: idx,
+              updatedAt: now,
+            })
+            .where(and(eq(ideaTasks.id, item.id), eq(ideaTasks.ideaId, ideaId)))
+            .returning();
+
+          if (item.id === taskId) {
+            updated = row ?? null;
+          }
+        }
+      }
+    });
+
+    if (!updated) return jsonError('Задача не найдена', 404);
+    return jsonOk(updated);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
