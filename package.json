@@ -2,7 +2,7 @@
   "name": "noviplan",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "bun@1.2.24",
+  "packageManager": "bun@1.2.22",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
