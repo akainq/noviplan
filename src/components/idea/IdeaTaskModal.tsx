@@ -57,9 +57,10 @@ export function IdeaTaskModal({ ideaId, task, open, onClose, onUpdate }: IdeaTas
   }, [open, task, fetchComments]);
 
   if (!open || !task) return null;
+  const taskId = task.id;
 
   async function save(update: Record<string, unknown>) {
-    await onUpdate(task.id, update);
+    await onUpdate(taskId, update);
   }
 
   async function handleAddComment() {
@@ -70,7 +71,7 @@ export function IdeaTaskModal({ ideaId, task, open, onClose, onUpdate }: IdeaTas
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           content: newComment.trim(),
-          ideaTaskId: task.id,
+          ideaTaskId: taskId,
         }),
       });
       if (res.ok) {
