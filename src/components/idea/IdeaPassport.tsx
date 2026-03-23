@@ -41,9 +41,16 @@ export function IdeaPassport({ idea, onUpdate }: IdeaPassportProps) {
 
       <div className="mt-5 space-y-0">
         <PropertyRow icon={Hash} label={t('ideas.status')}>
-          <span className="text-sm text-[var(--foreground)]">
-            {t(STATUS_LABELS[idea.status ?? 'draft'])}
-          </span>
+          <select
+            value={idea.status ?? 'draft'}
+            onChange={(e) => onUpdate({ status: e.target.value })}
+            className="w-full rounded-md border-none bg-transparent py-1 text-sm text-[var(--foreground)] focus:outline-none"
+          >
+            <option value="draft">{t('ideas.statusDraft')}</option>
+            <option value="evaluating">{t('ideas.statusEvaluating')}</option>
+            <option value="researching">{t('ideas.statusResearching')}</option>
+            <option value="decided">{t('ideas.statusDecided')}</option>
+          </select>
         </PropertyRow>
 
         <PropertyRow icon={Flag} label={t('ideas.priority')}>
