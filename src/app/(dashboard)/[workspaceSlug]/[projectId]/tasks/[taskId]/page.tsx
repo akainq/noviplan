@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
   ArrowLeft, Clock, Timer,
-  User, Flag, CalendarDays, Gauge, Tag, Hash, Trash2, Plus, Check,
+  User, Flag, CalendarDays, Gauge, Tag, Hash, Trash2, Plus, Check, FileText,
 } from 'lucide-react';
 import { Avatar } from '@/components/common/Avatar';
 import { TagBadge } from '@/components/common/TagBadge';
@@ -111,6 +111,16 @@ export default function TaskFullPage() {
     if (!confirm('Удалить задачу?')) return;
     await fetch(`/api/projects/${projectId}/tasks/${taskId}`, { method: 'DELETE' });
     router.push(`/${workspaceSlug}/${projectId}/board`);
+  }
+
+  async function promoteToArtifact(title: string, content: string, sourceId: string) {
+    try {
+      await fetch(`/api/projects/${projectId}/artifacts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, content, artifactType: 'document', sourceType: 'task_result', sourceId }),
+      });
+    } catch {}
   }
 
   async function handleAddComment() {
@@ -257,12 +267,23 @@ export default function TaskFullPage() {
 
             <div className="space-y-4">
               {comments.map((c) => (
-                <div key={c.id} className="flex gap-2">
+                <div key={c.id} className="group flex gap-2">
                   <Avatar name={c.author.name} avatarUrl={c.author.avatarUrl} size="sm" />
                   <div className="flex-1">
                     <div className="flex items-baseline gap-2">
                       <span className="text-sm font-medium text-[var(--foreground)]">{c.author.name}</span>
                       <span className="text-xs text-[var(--muted)]">{formatRelativeDate(c.createdAt)}</span>
+                      <button
+                        onClick={() => promoteToArtifact(
+                          `Комментарий: ${task.title}`,
+                          c.content,
+                          c.id,
+                        )}
+                        className="ml-auto hidden items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-[var(--accent)] hover:bg-[var(--hover-bg)] group-hover:flex"
+                        title="В артефакт"
+                      >
+                        <FileText className="h-3 w-3" />
+                      </button>
                     </div>
                     <p className="mt-0.5 whitespace-pre-wrap text-sm text-[var(--foreground)]">{c.content}</p>
                   </div>

@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { db } from '@/db';
-import { ideas, projects, columns } from '@/db/schema';
+import { ideas, projects, columns, projectArtifacts } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { decideIdeaSchema } from '@/lib/validators';
 import { requireAuth, requireWorkspaceMember, jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
@@ -20,7 +20,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     const parsed = decideIdeaSchema.safeParse(body);
     if (!parsed.success) return jsonError('Некорректные данные', 400);
 
-    const { decision, decisionNote, projectName, projectPrefix } = parsed.data;
+    const { decision, decisionNote, projectName, projectPrefix, selectedArtifacts } = parsed.data;
 
     if ((decision === 'reject' || decision === 'pause') && !decisionNote) {
       return jsonError('Обоснование обязательно для отклонения/паузы', 400);
@@ -51,6 +51,21 @@ export async function POST(req: NextRequest, { params }: Params) {
           projectId: project.id,
         })),
       );
+
+      if (selectedArtifacts && selectedArtifacts.length > 0) {
+        await db.insert(projectArtifacts).values(
+          selectedArtifacts.map((a) => ({
+            projectId: project.id,
+            title: a.title,
+            content: a.content,
+            artifactType: a.artifactType as 'research' | 'document' | 'analysis' | 'brief' | 'other' | undefined,
+            sourceType: a.sourceType as 'idea_artifact' | 'idea_comment' | 'agent_result',
+            sourceId: a.sourceId,
+            authorType: 'human' as const,
+            authorId: session.user.id,
+          })),
+        );
+      }
 
       const [updated] = await db
         .update(ideas)

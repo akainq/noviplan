@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import {
   X, Maximize2, MessageSquare, Clock, Timer,
-  User, Flag, CalendarDays, Gauge, Tag, Hash, Plus, Check,
+  User, Flag, CalendarDays, Gauge, Tag, Hash, Plus, Check, FileText,
 } from 'lucide-react';
 import { Avatar } from '@/components/common/Avatar';
 import { TagBadge } from '@/components/common/TagBadge';
@@ -122,6 +122,16 @@ function TaskPanelContent({
         body: JSON.stringify({ content: newComment }),
       });
       if (res.ok) { setNewComment(''); void fetchComments(); }
+    } catch {}
+  }
+
+  async function promoteToArtifact(title: string, content: string, sourceType: string, sourceId: string) {
+    try {
+      await fetch(`/api/projects/${projectId}/artifacts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, content, artifactType: 'document', sourceType, sourceId }),
+      });
     } catch {}
   }
 
@@ -333,12 +343,24 @@ function TaskPanelContent({
 
               <div className="space-y-3">
                 {comments.map((comment) => (
-                  <div key={comment.id} className="flex gap-2">
+                  <div key={comment.id} className="group flex gap-2">
                     <Avatar name={comment.author.name} avatarUrl={comment.author.avatarUrl} size="sm" />
                     <div className="flex-1">
                       <div className="flex items-baseline gap-2">
                         <span className="text-sm font-medium text-[var(--foreground)]">{comment.author.name}</span>
                         <span className="text-xs text-[var(--muted)]">{formatRelativeDate(comment.createdAt)}</span>
+                        <button
+                          onClick={() => promoteToArtifact(
+                            `Комментарий: ${task.title}`,
+                            comment.content,
+                            'task_result',
+                            comment.id,
+                          )}
+                          className="ml-auto hidden items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-[var(--accent)] hover:bg-[var(--hover-bg)] group-hover:flex"
+                          title="В артефакт"
+                        >
+                          <FileText className="h-3 w-3" />
+                        </button>
                       </div>
                       <p className="mt-0.5 whitespace-pre-wrap text-sm text-[var(--foreground)]">{comment.content}</p>
                     </div>

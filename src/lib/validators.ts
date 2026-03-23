@@ -165,11 +165,23 @@ export const updateIdeaSchema = z.object({
   position: z.number().int().min(0).optional(),
 });
 
+const artifactTypeEnum = z.enum(['research', 'document', 'analysis', 'brief', 'other']);
+const projectArtifactSourceEnum = z.enum(['idea_artifact', 'idea_comment', 'agent_result', 'manual', 'task_result']);
+
+const promotionArtifactSchema = z.object({
+  sourceType: z.enum(['idea_artifact', 'idea_comment', 'agent_result']),
+  sourceId: z.string().uuid(),
+  title: z.string().min(1).max(500),
+  content: z.string().min(1),
+  artifactType: artifactTypeEnum.optional(),
+});
+
 export const decideIdeaSchema = z.object({
   decision: z.enum(['promote', 'reject', 'pause']),
   decisionNote: z.string().optional(),
   projectName: z.string().min(1).max(255).optional(),
   projectPrefix: z.string().min(1).max(10).regex(/^[A-Z0-9][A-Z0-9\-]*$/).optional(),
+  selectedArtifacts: z.array(promotionArtifactSchema).optional(),
 });
 
 // Idea Tasks
@@ -219,4 +231,19 @@ export const createIdeaCommentSchema = z.object({
   content: z.string().min(1),
   ideaTaskId: z.string().uuid().optional().nullable(),
   ideaArtifactId: z.string().uuid().optional().nullable(),
+});
+
+// Project Artifacts
+export const createProjectArtifactSchema = z.object({
+  title: z.string().min(1).max(500),
+  content: z.string().min(1),
+  artifactType: artifactTypeEnum.optional(),
+  sourceType: projectArtifactSourceEnum.optional(),
+  sourceId: z.string().uuid().optional().nullable(),
+});
+
+export const updateProjectArtifactSchema = z.object({
+  title: z.string().min(1).max(500).optional(),
+  content: z.string().min(1).optional(),
+  artifactType: artifactTypeEnum.optional(),
 });

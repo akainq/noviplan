@@ -12,6 +12,7 @@ import { IdeaComments } from '@/components/idea/IdeaComments';
 import { CreateIdeaTaskModal } from '@/components/idea/CreateIdeaTaskModal';
 import { CreateArtifactModal } from '@/components/idea/CreateArtifactModal';
 import { DecideModal } from '@/components/idea/DecideModal';
+import { PromoteWizard } from '@/components/idea/PromoteWizard';
 import { IdeaTaskModal } from '@/components/idea/IdeaTaskModal';
 import { useIdeaTasks } from '@/hooks/useIdeaTasks';
 import { useIdeaArtifacts } from '@/hooks/useIdeaArtifacts';
@@ -30,6 +31,7 @@ export default function IdeaDetailPage() {
   const [createArtifactOpen, setCreateArtifactOpen] = useState(false);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const [activeArtifactId, setActiveArtifactId] = useState<string | null>(null);
+  const [promoteWizardOpen, setPromoteWizardOpen] = useState(false);
   const [decideModal, setDecideModal] = useState<{ open: boolean; decision: 'promote' | 'reject' | 'pause' }>({
     open: false,
     decision: 'promote',
@@ -115,7 +117,7 @@ export default function IdeaDetailPage() {
         <div className="flex items-center gap-2">
           {canPromote && (
             <button
-              onClick={() => setDecideModal({ open: true, decision: 'promote' })}
+              onClick={() => setPromoteWizardOpen(true)}
               className="flex items-center gap-1.5 rounded-md bg-[#10B981] px-3 py-1.5 text-sm font-medium text-white hover:opacity-90"
             >
               <Rocket className="h-3.5 w-3.5" />
@@ -206,6 +208,16 @@ export default function IdeaDetailPage() {
         decision={decideModal.decision}
         ideaTitle={idea.title}
         onClose={() => setDecideModal({ ...decideModal, open: false })}
+        onSubmit={handleDecide}
+      />
+
+      <PromoteWizard
+        open={promoteWizardOpen}
+        ideaId={ideaId}
+        ideaTitle={idea.title}
+        artifacts={artifacts}
+        tasks={tasks}
+        onClose={() => setPromoteWizardOpen(false)}
         onSubmit={handleDecide}
       />
 

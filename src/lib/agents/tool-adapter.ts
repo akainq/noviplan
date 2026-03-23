@@ -6,6 +6,7 @@ import {
   ideaArtifacts,
   ideaComments,
   projects,
+  projectArtifacts,
 } from '@/db/schema';
 import type { ToolAdapter } from './registry';
 
@@ -85,6 +86,19 @@ export function createToolAdapter(opts: {
         .returning({ id: ideaComments.id });
       return comment;
     },
+
+    async listProjectArtifacts(projectId: string) {
+      return db
+        .select({
+          id: projectArtifacts.id,
+          title: projectArtifacts.title,
+          content: projectArtifacts.content,
+          artifactType: projectArtifacts.artifactType,
+        })
+        .from(projectArtifacts)
+        .where(eq(projectArtifacts.projectId, projectId))
+        .orderBy(asc(projectArtifacts.createdAt));
+    },
   };
 }
 
@@ -97,6 +111,7 @@ export async function loadIdeaForAgent(ideaId: string) {
       description: ideas.description,
       goalText: ideas.goalText,
       status: ideas.status,
+      promotedProjectId: ideas.promotedProjectId,
     })
     .from(ideas)
     .where(eq(ideas.id, ideaId))

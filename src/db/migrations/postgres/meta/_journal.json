@@ -8,6 +8,13 @@
       "when": 1774273766578,
       "tag": "0000_green_lizard",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1774274513931,
+      "tag": "0001_project_artifacts",
+      "breakpoints": true
     }
   ]
 }

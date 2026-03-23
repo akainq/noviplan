@@ -9,6 +9,7 @@ import {
   ListTodo,
   Gauge,
   GanttChart,
+  FileText,
   Settings,
   FolderOpen,
   ChevronDown,
@@ -340,6 +341,7 @@ export function Sidebar({
                         <NavItem href={`${projectBase}/board`} icon={KanbanSquare} label={t('sidebar.board')} pathname={pathname} />
                         <NavItem href={`${projectBase}/backlog`} icon={ListTodo} label={t('sidebar.backlog')} pathname={pathname} />
                         <NavItem href={`${projectBase}/sprints`} icon={Gauge} label={t('sidebar.sprints')} pathname={pathname} />
+                        <NavItem href={`${projectBase}/artifacts`} icon={FileText} label={t('sidebar.artifacts')} pathname={pathname} />
                         <NavItem href={`${projectBase}/diagram`} icon={GanttChart} label={t('sidebar.diagram')} pathname={pathname} />
                         <NavItem href={`${projectBase}/settings`} icon={Settings} label={t('sidebar.settings')} pathname={pathname} />
                       </div>

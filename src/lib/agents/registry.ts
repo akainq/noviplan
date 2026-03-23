@@ -39,6 +39,9 @@ export interface ToolAdapter {
     artifactType: 'research' | 'document' | 'analysis' | 'brief' | 'other';
   }): Promise<{ id: string }>;
   addIdeaComment(content: string): Promise<{ id: string }>;
+  listProjectArtifacts?(projectId: string): Promise<
+    Array<{ id: string; title: string; content: string; artifactType: string | null }>
+  >;
 }
 
 export interface AgentSkill {

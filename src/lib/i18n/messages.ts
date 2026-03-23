@@ -148,7 +148,33 @@ export type MessageKey =
   | 'ideas.agentPromptPlaceholder'
   | 'ideas.agentPromptHint'
   | 'ideas.agentLaunch'
-  | 'ideas.agentUserInstruction';
+  | 'ideas.agentUserInstruction'
+  | 'ideas.promoteWizardStep1'
+  | 'ideas.promoteWizardStep2'
+  | 'ideas.promoteWizardStep3'
+  | 'ideas.promoteSelectArtifacts'
+  | 'ideas.promoteSelectArtifactsDesc'
+  | 'ideas.promoteIdeaArtifacts'
+  | 'ideas.promoteAgentResults'
+  | 'ideas.promoteComments'
+  | 'ideas.promoteSelectAll'
+  | 'ideas.promoteDeselectAll'
+  | 'ideas.promoteNoSources'
+  | 'ideas.promoteConfirmSummary'
+  | 'ideas.promoteArtifactCount'
+  | 'ideas.promoteNext'
+  | 'ideas.promoteBack'
+  | 'ideas.promoteToArtifact'
+  | 'projectArtifacts.title'
+  | 'projectArtifacts.empty'
+  | 'projectArtifacts.new'
+  | 'projectArtifacts.sourceIdeaArtifact'
+  | 'projectArtifacts.sourceIdeaComment'
+  | 'projectArtifacts.sourceAgentResult'
+  | 'projectArtifacts.sourceManual'
+  | 'projectArtifacts.sourceTaskResult'
+  | 'projectArtifacts.deleteConfirm'
+  | 'sidebar.artifacts';
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   ru: {
@@ -303,6 +329,32 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.agentPromptHint': 'Агент использует описание идеи, цель и существующие артефакты как контекст. Здесь укажите дополнительные указания.',
     'ideas.agentLaunch': 'Запустить',
     'ideas.agentUserInstruction': 'Инструкция пользователя',
+    'ideas.promoteWizardStep1': 'Настройка проекта',
+    'ideas.promoteWizardStep2': 'Выбор артефактов',
+    'ideas.promoteWizardStep3': 'Подтверждение',
+    'ideas.promoteSelectArtifacts': 'Выберите материалы для переноса в проект',
+    'ideas.promoteSelectArtifactsDesc': 'Отмеченные элементы станут артефактами проекта — контекстом для участников и агентов.',
+    'ideas.promoteIdeaArtifacts': 'Артефакты идеи',
+    'ideas.promoteAgentResults': 'Результаты агентов',
+    'ideas.promoteComments': 'Комментарии',
+    'ideas.promoteSelectAll': 'Выбрать все',
+    'ideas.promoteDeselectAll': 'Снять все',
+    'ideas.promoteNoSources': 'Нет доступных материалов для переноса',
+    'ideas.promoteConfirmSummary': 'Будет создан проект с {count} артефактами',
+    'ideas.promoteArtifactCount': '{count} артефактов выбрано',
+    'ideas.promoteNext': 'Далее',
+    'ideas.promoteBack': 'Назад',
+    'ideas.promoteToArtifact': 'В артефакт',
+    'projectArtifacts.title': 'Артефакты проекта',
+    'projectArtifacts.empty': 'Нет артефактов',
+    'projectArtifacts.new': 'Новый артефакт',
+    'projectArtifacts.sourceIdeaArtifact': 'Из идеи',
+    'projectArtifacts.sourceIdeaComment': 'Из комментария',
+    'projectArtifacts.sourceAgentResult': 'Результат агента',
+    'projectArtifacts.sourceManual': 'Вручную',
+    'projectArtifacts.sourceTaskResult': 'Из задачи',
+    'projectArtifacts.deleteConfirm': 'Удалить этот артефакт?',
+    'sidebar.artifacts': 'Артефакты',
   },
   en: {
     'meta.description': 'Minimalist project management system',
@@ -456,5 +508,31 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.agentPromptHint': 'The agent uses the idea description, goal and existing artifacts as context. Add specific instructions here.',
     'ideas.agentLaunch': 'Launch',
     'ideas.agentUserInstruction': 'User instruction',
+    'ideas.promoteWizardStep1': 'Project setup',
+    'ideas.promoteWizardStep2': 'Select artifacts',
+    'ideas.promoteWizardStep3': 'Confirmation',
+    'ideas.promoteSelectArtifacts': 'Select materials to transfer to the project',
+    'ideas.promoteSelectArtifactsDesc': 'Selected items will become project artifacts — context for participants and agents.',
+    'ideas.promoteIdeaArtifacts': 'Idea artifacts',
+    'ideas.promoteAgentResults': 'Agent results',
+    'ideas.promoteComments': 'Comments',
+    'ideas.promoteSelectAll': 'Select all',
+    'ideas.promoteDeselectAll': 'Deselect all',
+    'ideas.promoteNoSources': 'No materials available for transfer',
+    'ideas.promoteConfirmSummary': 'A project will be created with {count} artifacts',
+    'ideas.promoteArtifactCount': '{count} artifacts selected',
+    'ideas.promoteNext': 'Next',
+    'ideas.promoteBack': 'Back',
+    'ideas.promoteToArtifact': 'To artifact',
+    'projectArtifacts.title': 'Project artifacts',
+    'projectArtifacts.empty': 'No artifacts',
+    'projectArtifacts.new': 'New artifact',
+    'projectArtifacts.sourceIdeaArtifact': 'From idea',
+    'projectArtifacts.sourceIdeaComment': 'From comment',
+    'projectArtifacts.sourceAgentResult': 'Agent result',
+    'projectArtifacts.sourceManual': 'Manual',
+    'projectArtifacts.sourceTaskResult': 'From task',
+    'projectArtifacts.deleteConfirm': 'Delete this artifact?',
+    'sidebar.artifacts': 'Artifacts',
   },
 };

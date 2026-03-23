@@ -50,3 +50,6 @@ export const ideaArtifacts = activeSchema.ideaArtifacts as typeof pgSchema.ideaA
 export const ideaArtifactsRelations = activeSchema.ideaArtifactsRelations as typeof pgSchema.ideaArtifactsRelations;
 export const ideaComments = activeSchema.ideaComments as typeof pgSchema.ideaComments;
 export const ideaCommentsRelations = activeSchema.ideaCommentsRelations as typeof pgSchema.ideaCommentsRelations;
+
+export const projectArtifacts = activeSchema.projectArtifacts as typeof pgSchema.projectArtifacts;
+export const projectArtifactsRelations = activeSchema.projectArtifactsRelations as typeof pgSchema.projectArtifactsRelations;
