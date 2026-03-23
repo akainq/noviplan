@@ -83,61 +83,63 @@ export default function AgentsPage() {
       .catch(() => {});
   }, [workspaceSlug]);
 
-  useEffect(() => {
-    if (!workspaceId) return;
-    fetch(`/api/workspaces/${workspaceId}/members`)
-      .then((r) => r.json())
-      .then((members: { role: string; user: { id: string } }[]) => {
-        fetch('/api/auth/session')
-          .then((r) => r.json())
-          .then((session: { user?: { id?: string } }) => {
-            const me = members.find((m) => m.user?.id === session?.user?.id);
-            if (me?.role === 'owner') setIsOwner(true);
-          })
-          .catch(() => {});
-      })
-      .catch(() => {});
-  }, [workspaceId]);
-
   const loadConfigs = useCallback(async () => {
     if (!workspaceId) return;
-    setLoading(true);
     try {
       const res = await fetch(`/api/workspaces/${workspaceId}/agents`);
-      if (res.ok) {
-        const data = await res.json();
-        setConfigs(data);
-      }
+      if (res.ok) setConfigs(await res.json());
     } catch {}
-    setLoading(false);
   }, [workspaceId]);
 
   useEffect(() => {
-    void loadConfigs();
-  }, [loadConfigs]);
+    if (!workspaceId) return;
+    let cancelled = false;
 
-  useEffect(() => {
-    if (!workspaceId || loading || configs.length > 0) return;
-    const hasBuiltins = configs.some((c) => c.sourceType === 'builtin');
-    if (hasBuiltins) return;
-    async function seedBuiltins() {
-      for (const skill of BUILTIN_SKILLS) {
-        await fetch(`/api/workspaces/${workspaceId}/agents`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: skill.skillId.split('.').pop(),
-            sourceType: 'builtin',
-            skillId: skill.skillId,
-            enabled: true,
-            functions: [...AVAILABLE_FUNCTIONS],
-          }),
-        });
-      }
-      await loadConfigs();
+    async function init() {
+      setLoading(true);
+      try {
+        const [agentsRes, membersData, sessionData] = await Promise.all([
+          fetch(`/api/workspaces/${workspaceId}/agents`).then((r) => (r.ok ? r.json() : [])),
+          fetch(`/api/workspaces/${workspaceId}/members`).then((r) => r.json()).catch(() => []),
+          fetch('/api/auth/session').then((r) => r.json()).catch(() => ({})),
+        ]);
+        if (cancelled) return;
+
+        const me = (membersData as { role: string; user: { id: string } }[]).find(
+          (m) => m.user?.id === (sessionData as { user?: { id?: string } })?.user?.id,
+        );
+        const owner = me?.role === 'owner';
+        setIsOwner(owner);
+
+        let finalConfigs = agentsRes as AgentConfig[];
+
+        if (owner && finalConfigs.length === 0) {
+          for (const skill of BUILTIN_SKILLS) {
+            await fetch(`/api/workspaces/${workspaceId}/agents`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                name: skill.skillId.split('.').pop(),
+                sourceType: 'builtin',
+                skillId: skill.skillId,
+                enabled: true,
+                functions: [...AVAILABLE_FUNCTIONS],
+              }),
+            });
+          }
+          if (cancelled) return;
+          const refreshRes = await fetch(`/api/workspaces/${workspaceId}/agents`);
+          if (refreshRes.ok) finalConfigs = await refreshRes.json();
+        }
+
+        if (!cancelled) setConfigs(finalConfigs);
+      } catch {}
+      if (!cancelled) setLoading(false);
     }
-    if (isOwner) void seedBuiltins();
-  }, [workspaceId, loading, configs.length, configs, isOwner, loadConfigs]);
+
+    void init();
+    return () => { cancelled = true; };
+  }, [workspaceId]);
 
   const builtinConfigs = configs.filter((c) => c.sourceType === 'builtin');
   const githubConfigs = configs.filter((c) => c.sourceType === 'github');
