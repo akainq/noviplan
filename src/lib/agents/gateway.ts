@@ -7,6 +7,7 @@ import { registerManagerCoreSkills } from './manager-core';
 import { registerMarketingSkills } from './marketing-core';
 import { isClaudeTool, buildClaudeToolsArray } from './claude-tool-defs';
 import { runClaudeAgent } from './claude-engine';
+import { getProjectArtifactsContext } from './project-context';
 
 let initialized = false;
 
@@ -207,6 +208,7 @@ export async function runProjectAgentTask(opts: {
       taskId,
       userId,
       workspaceId: project.workspaceId,
+      projectId,
     });
 
     const [agentConfig] = await db
@@ -227,12 +229,17 @@ export async function runProjectAgentTask(opts: {
       (claudeToolIds.length > 0 || skillId.startsWith('marketing.')) &&
       !!process.env.ANTHROPIC_API_KEY;
 
+    const artifactsContext = await getProjectArtifactsContext(projectId);
+
     let result: string;
 
     if (hasClaudeTools && !skillId.startsWith('marketing.')) {
       const claudeApiTools = buildClaudeToolsArray(claudeToolIds);
-      const systemPrompt = agentConfig?.systemPrompt
+      const basePrompt = agentConfig?.systemPrompt
         || `You are "${skill.name}" — ${skill.description}. Help the user with their task.`;
+      const systemPrompt = artifactsContext
+        ? `${basePrompt}\n\n${artifactsContext}`
+        : basePrompt;
 
       const contextParts = [
         `# Task: ${taskTitle}`,

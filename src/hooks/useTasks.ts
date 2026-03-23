@@ -33,6 +33,16 @@ export function useTasks({ projectId, sprintId }: UseTasksOptions) {
     fetchTasks();
   }, [fetchTasks]);
 
+  useEffect(() => {
+    const hasRunning = tasks.some(
+      (t) => t.executorType === 'agent' && (t.agentStatus === 'queued' || t.agentStatus === 'running'),
+    );
+    if (!hasRunning) return;
+
+    const interval = setInterval(fetchTasks, 3000);
+    return () => clearInterval(interval);
+  }, [tasks, fetchTasks]);
+
   const createTask = useCallback(
     async (data: {
       title: string;
@@ -43,6 +53,8 @@ export function useTasks({ projectId, sprintId }: UseTasksOptions) {
       sprintId?: string | null;
       estimateValue?: number;
       estimateUnit?: string;
+      executorType?: string;
+      agentSkillId?: string;
     }) => {
       const res = await fetch(`/api/projects/${projectId}/tasks`, {
         method: 'POST',

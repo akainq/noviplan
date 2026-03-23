@@ -68,6 +68,10 @@ export default function BoardPage() {
     description?: string;
     priority?: 'low' | 'medium' | 'high' | 'urgent';
     assigneeId?: string;
+    estimateValue?: number;
+    estimateUnit?: string;
+    executorType?: string;
+    agentSkillId?: string;
   }) {
     if (!createColumnId) return;
     createTask({
@@ -135,6 +139,8 @@ export default function BoardPage() {
         open={!!selectedTask}
         onClose={() => setSelectedTask(null)}
         onUpdate={handleTaskUpdate}
+        onMoveTask={moveTask}
+        onAgentRun={fetchTasks}
         members={members}
         sprints={sprints}
         columns={columns}

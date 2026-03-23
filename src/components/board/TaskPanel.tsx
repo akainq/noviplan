@@ -37,6 +37,8 @@ interface TaskPanelProps {
   open: boolean;
   onClose: () => void;
   onUpdate: (taskId: string, data: Record<string, unknown>) => void;
+  onMoveTask?: (taskId: string, columnId: string, position: number) => void;
+  onAgentRun?: () => void;
   members?: { id: string; name: string; avatarUrl?: string | null }[];
   sprints?: { id: string; name: string; status: string }[];
   columns?: { id: string; name: string; color?: string | null }[];
@@ -70,6 +72,8 @@ function TaskPanelContent({
   open,
   onClose,
   onUpdate,
+  onMoveTask,
+  onAgentRun,
   members = [],
   sprints = [],
   columns = [],
@@ -203,7 +207,12 @@ function TaskPanelContent({
               <PropertyRow icon={Hash} label="Статус">
                 <select
                   value={task.columnId}
-                  onChange={(e) => save({ columnId: e.target.value })}
+                  onChange={(e) => {
+                    const newColumnId = e.target.value;
+                    if (newColumnId !== task.columnId && onMoveTask) {
+                      onMoveTask(task.id, newColumnId, 0);
+                    }
+                  }}
                   className="w-full rounded-md border-none bg-transparent py-1 text-sm text-[var(--foreground)] focus:outline-none"
                 >
                   {columns.map((c) => (
@@ -351,6 +360,7 @@ function TaskPanelContent({
                         onClick={async () => {
                           try {
                             await fetch(`/api/projects/${projectId}/tasks/${task.id}/run`, { method: 'POST' });
+                            onAgentRun?.();
                           } catch {}
                         }}
                         className="flex items-center gap-1 rounded-md bg-purple-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-purple-700"

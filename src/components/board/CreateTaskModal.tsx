@@ -207,7 +207,7 @@ export function CreateTaskModal({ open, onClose, onSubmit, members = [] }: Creat
             </button>
             <button
               type="submit"
-              disabled={!title.trim()}
+              disabled={!isAgent && !title.trim()}
               className="rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white transition-colors hover:opacity-90 disabled:opacity-40"
             >
               Создать

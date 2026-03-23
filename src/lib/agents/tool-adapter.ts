@@ -7,6 +7,8 @@ import {
   ideaComments,
   projects,
   projectArtifacts,
+  tasks,
+  comments,
 } from '@/db/schema';
 import type { ToolAdapter } from './registry';
 
@@ -15,8 +17,10 @@ export function createToolAdapter(opts: {
   taskId: string;
   userId: string;
   workspaceId: string;
+  projectId?: string;
 }): ToolAdapter {
-  const { ideaId, taskId, userId, workspaceId } = opts;
+  const { ideaId, taskId, userId, workspaceId, projectId } = opts;
+  const isProjectContext = !!projectId && !ideaId;
 
   return {
     async listProjects() {
@@ -32,6 +36,18 @@ export function createToolAdapter(opts: {
     },
 
     async listIdeaTasks() {
+      if (isProjectContext) {
+        return db
+          .select({
+            id: tasks.id,
+            title: tasks.title,
+            status: tasks.columnId,
+            executorType: tasks.executorType,
+          })
+          .from(tasks)
+          .where(eq(tasks.projectId, projectId))
+          .orderBy(asc(tasks.position));
+      }
       return db
         .select({
           id: ideaTasks.id,
@@ -45,6 +61,18 @@ export function createToolAdapter(opts: {
     },
 
     async listIdeaArtifacts() {
+      if (isProjectContext) {
+        return db
+          .select({
+            id: projectArtifacts.id,
+            title: projectArtifacts.title,
+            content: projectArtifacts.content,
+            artifactType: projectArtifacts.artifactType,
+          })
+          .from(projectArtifacts)
+          .where(eq(projectArtifacts.projectId, projectId))
+          .orderBy(asc(projectArtifacts.createdAt));
+      }
       return db
         .select({
           id: ideaArtifacts.id,
@@ -58,6 +86,21 @@ export function createToolAdapter(opts: {
     },
 
     async createIdeaArtifact(data) {
+      if (isProjectContext) {
+        const [artifact] = await db
+          .insert(projectArtifacts)
+          .values({
+            projectId,
+            title: data.title,
+            content: data.content,
+            artifactType: data.artifactType,
+            sourceType: 'agent_result',
+            authorType: 'agent',
+            authorId: userId,
+          })
+          .returning({ id: projectArtifacts.id });
+        return artifact;
+      }
       const [artifact] = await db
         .insert(ideaArtifacts)
         .values({
@@ -74,6 +117,17 @@ export function createToolAdapter(opts: {
     },
 
     async addIdeaComment(content: string) {
+      if (isProjectContext) {
+        const [comment] = await db
+          .insert(comments)
+          .values({
+            taskId,
+            authorId: userId,
+            content,
+          })
+          .returning({ id: comments.id });
+        return comment;
+      }
       const [comment] = await db
         .insert(ideaComments)
         .values({
@@ -87,7 +141,7 @@ export function createToolAdapter(opts: {
       return comment;
     },
 
-    async listProjectArtifacts(projectId: string) {
+    async listProjectArtifacts(pid: string) {
       return db
         .select({
           id: projectArtifacts.id,
@@ -96,7 +150,7 @@ export function createToolAdapter(opts: {
           artifactType: projectArtifacts.artifactType,
         })
         .from(projectArtifacts)
-        .where(eq(projectArtifacts.projectId, projectId))
+        .where(eq(projectArtifacts.projectId, pid))
         .orderBy(asc(projectArtifacts.createdAt));
     },
   };
