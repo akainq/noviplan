@@ -174,7 +174,43 @@ export type MessageKey =
   | 'projectArtifacts.sourceManual'
   | 'projectArtifacts.sourceTaskResult'
   | 'projectArtifacts.deleteConfirm'
-  | 'sidebar.artifacts';
+  | 'sidebar.artifacts'
+  | 'sidebar.agents'
+  | 'agents.title'
+  | 'agents.tabBuiltin'
+  | 'agents.tabGithub'
+  | 'agents.tabAcp'
+  | 'agents.systemPrompt'
+  | 'agents.systemPromptPlaceholder'
+  | 'agents.functions'
+  | 'agents.enabled'
+  | 'agents.addGithub'
+  | 'agents.repoUrl'
+  | 'agents.branch'
+  | 'agents.path'
+  | 'agents.addAcp'
+  | 'agents.acpEndpoint'
+  | 'agents.acpAgentName'
+  | 'agents.acpToken'
+  | 'agents.testConnection'
+  | 'agents.testing'
+  | 'agents.connected'
+  | 'agents.connectionError'
+  | 'agents.save'
+  | 'agents.saving'
+  | 'agents.delete'
+  | 'agents.confirmDelete'
+  | 'agents.noConfigs'
+  | 'agents.func.listProjects'
+  | 'agents.func.listIdeaTasks'
+  | 'agents.func.listIdeaArtifacts'
+  | 'agents.func.createIdeaArtifact'
+  | 'agents.func.addIdeaComment'
+  | 'agents.agentName'
+  | 'agents.agentNamePlaceholder'
+  | 'agents.builtinDesc'
+  | 'agents.githubDesc'
+  | 'agents.acpDesc';
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   ru: {
@@ -355,6 +391,42 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'projectArtifacts.sourceTaskResult': 'Из задачи',
     'projectArtifacts.deleteConfirm': 'Удалить этот артефакт?',
     'sidebar.artifacts': 'Артефакты',
+    'sidebar.agents': 'Агенты',
+    'agents.title': 'Настройки агентов',
+    'agents.tabBuiltin': 'Мои агенты',
+    'agents.tabGithub': 'GitHub',
+    'agents.tabAcp': 'Внешние ACP',
+    'agents.systemPrompt': 'Системный промт',
+    'agents.systemPromptPlaceholder': 'Опишите как агент должен себя вести...',
+    'agents.functions': 'Функции',
+    'agents.enabled': 'Включен',
+    'agents.addGithub': 'Добавить из GitHub',
+    'agents.repoUrl': 'Репозиторий',
+    'agents.branch': 'Ветка',
+    'agents.path': 'Путь к файлу',
+    'agents.addAcp': 'Добавить ACP-агента',
+    'agents.acpEndpoint': 'ACP Endpoint URL',
+    'agents.acpAgentName': 'Имя агента',
+    'agents.acpToken': 'Bearer Token',
+    'agents.testConnection': 'Проверить подключение',
+    'agents.testing': 'Проверка...',
+    'agents.connected': 'Подключен',
+    'agents.connectionError': 'Ошибка подключения',
+    'agents.save': 'Сохранить',
+    'agents.saving': 'Сохранение...',
+    'agents.delete': 'Удалить',
+    'agents.confirmDelete': 'Вы уверены, что хотите удалить этого агента?',
+    'agents.noConfigs': 'Нет настроенных агентов',
+    'agents.func.listProjects': 'Просматривать проекты',
+    'agents.func.listIdeaTasks': 'Просматривать задачи',
+    'agents.func.listIdeaArtifacts': 'Просматривать артефакты',
+    'agents.func.createIdeaArtifact': 'Создавать артефакты',
+    'agents.func.addIdeaComment': 'Оставлять комментарии',
+    'agents.agentName': 'Название',
+    'agents.agentNamePlaceholder': 'Мой агент',
+    'agents.builtinDesc': 'Настройте встроенных агентов: системный промт и доступные функции',
+    'agents.githubDesc': 'Подключите агентов из GitHub-репозиториев',
+    'agents.acpDesc': 'Подключите внешних ACP-совместимых агентов и сервисов',
   },
   en: {
     'meta.description': 'Minimalist project management system',
@@ -534,5 +606,41 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'projectArtifacts.sourceTaskResult': 'From task',
     'projectArtifacts.deleteConfirm': 'Delete this artifact?',
     'sidebar.artifacts': 'Artifacts',
+    'sidebar.agents': 'Agents',
+    'agents.title': 'Agent Settings',
+    'agents.tabBuiltin': 'My Agents',
+    'agents.tabGithub': 'GitHub',
+    'agents.tabAcp': 'External ACP',
+    'agents.systemPrompt': 'System prompt',
+    'agents.systemPromptPlaceholder': 'Describe how the agent should behave...',
+    'agents.functions': 'Functions',
+    'agents.enabled': 'Enabled',
+    'agents.addGithub': 'Add from GitHub',
+    'agents.repoUrl': 'Repository',
+    'agents.branch': 'Branch',
+    'agents.path': 'File path',
+    'agents.addAcp': 'Add ACP agent',
+    'agents.acpEndpoint': 'ACP Endpoint URL',
+    'agents.acpAgentName': 'Agent name',
+    'agents.acpToken': 'Bearer Token',
+    'agents.testConnection': 'Test connection',
+    'agents.testing': 'Testing...',
+    'agents.connected': 'Connected',
+    'agents.connectionError': 'Connection error',
+    'agents.save': 'Save',
+    'agents.saving': 'Saving...',
+    'agents.delete': 'Delete',
+    'agents.confirmDelete': 'Are you sure you want to delete this agent?',
+    'agents.noConfigs': 'No configured agents',
+    'agents.func.listProjects': 'View projects',
+    'agents.func.listIdeaTasks': 'View tasks',
+    'agents.func.listIdeaArtifacts': 'View artifacts',
+    'agents.func.createIdeaArtifact': 'Create artifacts',
+    'agents.func.addIdeaComment': 'Add comments',
+    'agents.agentName': 'Name',
+    'agents.agentNamePlaceholder': 'My agent',
+    'agents.builtinDesc': 'Configure built-in agents: system prompt and available functions',
+    'agents.githubDesc': 'Connect agents from GitHub repositories',
+    'agents.acpDesc': 'Connect external ACP-compatible agents and services',
   },
 };

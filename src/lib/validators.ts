@@ -233,6 +233,37 @@ export const createIdeaCommentSchema = z.object({
   ideaArtifactId: z.string().uuid().optional().nullable(),
 });
 
+// Agent Configs
+const agentSourceTypeEnum = z.enum(['builtin', 'github', 'acp']);
+
+export const createAgentConfigSchema = z.object({
+  name: z.string().min(1).max(255),
+  sourceType: agentSourceTypeEnum,
+  skillId: z.string().max(100).optional().nullable(),
+  systemPrompt: z.string().optional().nullable(),
+  functions: z.array(z.string()).optional().nullable(),
+  enabled: z.boolean().optional().default(true),
+  githubRepo: z.string().max(500).optional().nullable(),
+  githubBranch: z.string().max(100).optional().nullable(),
+  githubPath: z.string().max(500).optional().nullable(),
+  acpEndpoint: z.string().url().max(1000).optional().nullable(),
+  acpAgentName: z.string().max(100).optional().nullable(),
+  acpToken: z.string().optional().nullable(),
+});
+
+export const updateAgentConfigSchema = z.object({
+  name: z.string().min(1).max(255).optional(),
+  systemPrompt: z.string().optional().nullable(),
+  functions: z.array(z.string()).optional().nullable(),
+  enabled: z.boolean().optional(),
+  githubRepo: z.string().max(500).optional().nullable(),
+  githubBranch: z.string().max(100).optional().nullable(),
+  githubPath: z.string().max(500).optional().nullable(),
+  acpEndpoint: z.string().url().max(1000).optional().nullable(),
+  acpAgentName: z.string().max(100).optional().nullable(),
+  acpToken: z.string().optional().nullable(),
+});
+
 // Project Artifacts
 export const createProjectArtifactSchema = z.object({
   title: z.string().min(1).max(500),

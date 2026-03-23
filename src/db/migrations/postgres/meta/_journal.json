@@ -15,6 +15,13 @@
       "when": 1774274513931,
       "tag": "0001_project_artifacts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1774278759017,
+      "tag": "0002_many_impossible_man",
+      "breakpoints": true
     }
   ]
 }
