@@ -63,7 +63,7 @@ export default function BoardPage() {
     moveTask(taskId, columnId, position);
   }
 
-  function handleCreateTask(data: {
+  async function handleCreateTask(data: {
     title: string;
     description?: string;
     priority?: 'low' | 'medium' | 'high' | 'urgent';
@@ -74,11 +74,15 @@ export default function BoardPage() {
     agentSkillId?: string;
   }) {
     if (!createColumnId) return;
-    createTask({
-      ...data,
-      columnId: createColumnId,
-      sprintId: sprintFilter !== 'all' && sprintFilter !== 'backlog' ? sprintFilter : undefined,
-    });
+    try {
+      await createTask({
+        ...data,
+        columnId: createColumnId,
+        sprintId: sprintFilter !== 'all' && sprintFilter !== 'backlog' ? sprintFilter : undefined,
+      });
+    } catch (err) {
+      console.error('handleCreateTask error:', err);
+    }
   }
 
   function handleTaskUpdate(taskId: string, data: Record<string, unknown>) {

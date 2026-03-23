@@ -112,7 +112,10 @@ export async function POST(req: NextRequest, { params }: Params) {
 
     const body = await req.json();
     const parsed = createTaskSchema.safeParse(body);
-    if (!parsed.success) return jsonError('Некорректные данные', 400);
+    if (!parsed.success) {
+      console.error('Task validation failed:', JSON.stringify(parsed.error.issues));
+      return jsonError('Некорректные данные', 400);
+    }
 
     const { tagIds, estimateValue, executorType, agentSkillId, ...taskData } = parsed.data;
 

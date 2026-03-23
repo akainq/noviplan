@@ -66,7 +66,9 @@ export function useTasks({ projectId, sprintId }: UseTasksOptions) {
         setTasks((prev) => [...prev, task]);
         return task;
       }
-      throw new Error('Failed to create task');
+      const errBody = await res.json().catch(() => null);
+      console.error('Failed to create task:', res.status, errBody);
+      throw new Error(errBody?.error ?? 'Failed to create task');
     },
     [projectId],
   );

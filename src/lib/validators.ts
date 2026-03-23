@@ -73,7 +73,7 @@ const estimateUnitEnum = z.enum(['hours', 'days', 'weeks', 'months', 'story_poin
 
 export const createTaskSchema = z.object({
   title: z.string().min(1).max(500),
-  description: z.string().optional(),
+  description: z.string().optional().nullable(),
   columnId: z.string().uuid(),
   sprintId: z.string().uuid().optional().nullable(),
   assigneeId: z.string().uuid().optional().nullable(),
