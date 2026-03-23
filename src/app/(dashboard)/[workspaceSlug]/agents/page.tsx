@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/components/i18n/LocaleProvider';
+import type { MessageKey } from '@/lib/i18n/messages';
 
 type AgentSourceType = 'builtin' | 'github' | 'acp';
 
@@ -55,7 +56,7 @@ const AVAILABLE_FUNCTIONS = [
 
 type FunctionKey = (typeof AVAILABLE_FUNCTIONS)[number];
 
-const FUNCTION_I18N: Record<FunctionKey, `agents.func.${string}`> = {
+const FUNCTION_I18N: Record<FunctionKey, MessageKey> = {
   listProjects: 'agents.func.listProjects',
   listIdeaTasks: 'agents.func.listIdeaTasks',
   listIdeaArtifacts: 'agents.func.listIdeaArtifacts',
