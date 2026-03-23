@@ -111,29 +111,7 @@ export default function AgentsPage() {
         const owner = me?.role === 'owner';
         setIsOwner(owner);
 
-        let finalConfigs = agentsRes as AgentConfig[];
-        const hasBuiltins = finalConfigs.some((c) => c.sourceType === 'builtin');
-
-        if (owner && !hasBuiltins) {
-          for (const skill of BUILTIN_SKILLS) {
-            await fetch(`/api/workspaces/${workspaceId}/agents`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                name: skill.skillId.split('.').pop(),
-                sourceType: 'builtin',
-                skillId: skill.skillId,
-                enabled: true,
-                functions: [...AVAILABLE_FUNCTIONS],
-              }),
-            });
-          }
-          if (cancelled) return;
-          const refreshRes = await fetch(`/api/workspaces/${workspaceId}/agents`);
-          if (refreshRes.ok) finalConfigs = await refreshRes.json();
-        }
-
-        if (!cancelled) setConfigs(finalConfigs);
+        if (!cancelled) setConfigs(agentsRes as AgentConfig[]);
       } catch {}
       if (!cancelled) setLoading(false);
     }
@@ -220,16 +198,64 @@ function BuiltinTab({
   onUpdate: () => void;
 }) {
   const { t } = useLocale();
-  const [seeding, setSeeding] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [selectedSkillId, setSelectedSkillId] = useState('');
+  const [name, setName] = useState('');
+  const [systemPrompt, setSystemPrompt] = useState('');
+  const [funcs, setFuncs] = useState<string[]>([...AVAILABLE_FUNCTIONS]);
+  const [saving, setSaving] = useState(false);
+  const [creatingAll, setCreatingAll] = useState(false);
 
-  async function handleSeedBuiltins() {
-    setSeeding(true);
-    for (const skill of BUILTIN_SKILLS) {
+  const configuredSkillIds = new Set(configs.map((c) => c.skillId));
+  const availableSkills = BUILTIN_SKILLS.filter((s) => !configuredSkillIds.has(s.skillId));
+
+  function handleOpenForm() {
+    const first = availableSkills[0];
+    setSelectedSkillId(first?.skillId ?? '');
+    setName(first ? t(first.nameKey) : '');
+    setSystemPrompt('');
+    setFuncs([...AVAILABLE_FUNCTIONS]);
+    setShowForm(true);
+  }
+
+  function handleSkillChange(skillId: string) {
+    setSelectedSkillId(skillId);
+    const skill = BUILTIN_SKILLS.find((s) => s.skillId === skillId);
+    if (skill) setName(t(skill.nameKey));
+  }
+
+  function toggleFunc(f: string) {
+    setFuncs((prev) => (prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]));
+  }
+
+  async function handleAdd() {
+    if (!selectedSkillId) return;
+    setSaving(true);
+    await fetch(`/api/workspaces/${workspaceId}/agents`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: name || selectedSkillId.split('.').pop(),
+        sourceType: 'builtin',
+        skillId: selectedSkillId,
+        systemPrompt: systemPrompt || null,
+        functions: funcs,
+        enabled: true,
+      }),
+    });
+    setSaving(false);
+    setShowForm(false);
+    onUpdate();
+  }
+
+  async function handleCreateAll() {
+    setCreatingAll(true);
+    for (const skill of availableSkills) {
       await fetch(`/api/workspaces/${workspaceId}/agents`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: skill.skillId.split('.').pop(),
+          name: t(skill.nameKey),
           sourceType: 'builtin',
           skillId: skill.skillId,
           enabled: true,
@@ -237,30 +263,98 @@ function BuiltinTab({
         }),
       });
     }
-    setSeeding(false);
+    setCreatingAll(false);
     onUpdate();
   }
 
   return (
     <>
-      {configs.length === 0 && (
-        <div className="py-8 text-center">
-          <p className="text-sm text-[var(--muted)]">{t('agents.noConfigs')}</p>
-          {isOwner && (
+      {configs.map((config) => (
+        <BuiltinCard key={config.id} config={config} workspaceId={workspaceId} isOwner={isOwner} onUpdate={onUpdate} />
+      ))}
+      {configs.length === 0 && !showForm && (
+        <div className="py-8 text-center text-sm text-[var(--muted)]">{t('agents.noConfigs')}</div>
+      )}
+      {showForm && (
+        <div className="rounded-lg border border-[var(--border)] bg-white p-4">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-sm font-semibold text-[var(--foreground)]">{t('agents.addBuiltin')}</span>
+            <button onClick={() => setShowForm(false)} className="text-[var(--muted)] hover:text-[var(--foreground)]">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs font-medium text-[var(--foreground)]">{t('agents.selectSkill')}</label>
+              <select
+                value={selectedSkillId}
+                onChange={(e) => handleSkillChange(e.target.value)}
+                className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--sidebar-bg)] px-3 py-1.5 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus:outline-none"
+              >
+                {availableSkills.map((skill) => (
+                  <option key={skill.skillId} value={skill.skillId}>
+                    {t(skill.nameKey)} ({skill.skillId})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Field label={t('agents.agentName')} value={name} onChange={setName} placeholder={t('agents.agentNamePlaceholder')} />
+            <div>
+              <label className="text-xs font-medium text-[var(--foreground)]">{t('agents.systemPrompt')}</label>
+              <textarea
+                value={systemPrompt}
+                onChange={(e) => setSystemPrompt(e.target.value)}
+                placeholder={t('agents.systemPromptPlaceholder')}
+                className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--sidebar-bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
+                rows={3}
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-[var(--foreground)]">{t('agents.functions')}</label>
+              <div className="mt-1.5 space-y-1">
+                {AVAILABLE_FUNCTIONS.map((f) => (
+                  <label key={f} className="flex items-center gap-2 text-sm text-[var(--foreground)]">
+                    <input
+                      type="checkbox"
+                      checked={funcs.includes(f)}
+                      onChange={() => toggleFunc(f)}
+                      className="accent-[var(--accent)]"
+                    />
+                    {t(FUNCTION_I18N[f])}
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={handleAdd}
+            disabled={saving || !selectedSkillId}
+            className="mt-4 rounded-md bg-[var(--accent)] px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+          >
+            {saving ? t('agents.saving') : t('agents.save')}
+          </button>
+        </div>
+      )}
+      {isOwner && !showForm && availableSkills.length > 0 && (
+        <div className="flex items-center gap-3">
+          <button
+            onClick={handleOpenForm}
+            className="flex flex-1 items-center gap-1.5 rounded-md border border-dashed border-[var(--border)] px-4 py-2.5 text-sm text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--foreground)] transition-colors justify-center"
+          >
+            <Plus className="h-4 w-4" />
+            {t('agents.addBuiltin')}
+          </button>
+          {availableSkills.length >= 2 && (
             <button
-              onClick={handleSeedBuiltins}
-              disabled={seeding}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+              onClick={handleCreateAll}
+              disabled={creatingAll}
+              className="rounded-md border border-[var(--border)] px-4 py-2.5 text-sm text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--foreground)] transition-colors whitespace-nowrap disabled:opacity-50"
             >
-              <Plus className="h-4 w-4" />
-              {seeding ? t('agents.saving') : t('agents.initBuiltin')}
+              {creatingAll ? t('agents.saving') : t('agents.initAllBuiltin')}
             </button>
           )}
         </div>
       )}
-      {configs.map((config) => (
-        <BuiltinCard key={config.id} config={config} workspaceId={workspaceId} isOwner={isOwner} onUpdate={onUpdate} />
-      ))}
     </>
   );
 }

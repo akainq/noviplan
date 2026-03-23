@@ -211,7 +211,9 @@ export type MessageKey =
   | 'agents.builtinDesc'
   | 'agents.githubDesc'
   | 'agents.acpDesc'
-  | 'agents.initBuiltin';
+  | 'agents.addBuiltin'
+  | 'agents.selectSkill'
+  | 'agents.initAllBuiltin';
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   ru: {
@@ -425,7 +427,9 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'agents.func.addIdeaComment': 'Оставлять комментарии',
     'agents.agentName': 'Название',
     'agents.agentNamePlaceholder': 'Мой агент',
-    'agents.initBuiltin': 'Создать встроенных агентов',
+    'agents.addBuiltin': 'Добавить агента',
+    'agents.selectSkill': 'Выберите навык',
+    'agents.initAllBuiltin': 'Создать все',
     'agents.builtinDesc': 'Настройте встроенных агентов: системный промт и доступные функции',
     'agents.githubDesc': 'Подключите агентов из GitHub-репозиториев',
     'agents.acpDesc': 'Подключите внешних ACP-совместимых агентов и сервисов',
@@ -641,7 +645,9 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'agents.func.addIdeaComment': 'Add comments',
     'agents.agentName': 'Name',
     'agents.agentNamePlaceholder': 'My agent',
-    'agents.initBuiltin': 'Create built-in agents',
+    'agents.addBuiltin': 'Add agent',
+    'agents.selectSkill': 'Select skill',
+    'agents.initAllBuiltin': 'Create all',
     'agents.builtinDesc': 'Configure built-in agents: system prompt and available functions',
     'agents.githubDesc': 'Connect agents from GitHub repositories',
     'agents.acpDesc': 'Connect external ACP-compatible agents and services',
