@@ -1,7 +1,7 @@
 'use client';
 
 import { useDraggable } from '@dnd-kit/core';
-import { Calendar, Play, Pause, Timer } from 'lucide-react';
+import { Calendar, Play, Pause, Timer, Bot, Loader2, CheckCircle2, XCircle } from 'lucide-react';
 import { PriorityBadge } from '@/components/common/PriorityBadge';
 import { Avatar } from '@/components/common/Avatar';
 import { TagBadge } from '@/components/common/TagBadge';
@@ -29,6 +29,10 @@ export interface TaskData {
   trackedSeconds?: number;
   isTimerRunning?: boolean;
   timerStartedAt?: string | null;
+  executorType?: string | null;
+  agentSkillId?: string | null;
+  agentStatus?: string | null;
+  agentResult?: string | null;
   assignee?: {
     id: string;
     name: string;
@@ -140,6 +144,33 @@ export function TaskCard({ task, onClick, isDragOverlay, onTimerToggle }: TaskCa
           {task.tags.map((tag) => (
             <TagBadge key={tag.id} name={tag.name} color={tag.color} />
           ))}
+        </div>
+      )}
+
+      {/* agent status badge */}
+      {task.executorType === 'agent' && (
+        <div className="mt-2 flex items-center gap-1">
+          {task.agentStatus === 'running' || task.agentStatus === 'queued' ? (
+            <span className="flex items-center gap-0.5 rounded bg-purple-200/80 px-1.5 py-0.5 text-[10px] font-medium text-purple-700">
+              <Loader2 className="h-2.5 w-2.5 animate-spin" />
+              Agent
+            </span>
+          ) : task.agentStatus === 'done' ? (
+            <span className="flex items-center gap-0.5 rounded bg-green-200/80 px-1.5 py-0.5 text-[10px] font-medium text-green-700">
+              <CheckCircle2 className="h-2.5 w-2.5" />
+              Agent
+            </span>
+          ) : task.agentStatus === 'failed' ? (
+            <span className="flex items-center gap-0.5 rounded bg-red-200/80 px-1.5 py-0.5 text-[10px] font-medium text-red-700">
+              <XCircle className="h-2.5 w-2.5" />
+              Agent
+            </span>
+          ) : (
+            <span className="flex items-center gap-0.5 rounded bg-purple-100/80 px-1.5 py-0.5 text-[10px] font-medium text-purple-600">
+              <Bot className="h-2.5 w-2.5" />
+              Agent
+            </span>
+          )}
         </div>
       )}
 

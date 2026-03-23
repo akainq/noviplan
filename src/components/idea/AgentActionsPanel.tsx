@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
-import { Bot, Lightbulb, ListChecks, BarChart3, Loader2, CheckCircle2, XCircle, ChevronDown, Send } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { Bot, Lightbulb, ListChecks, BarChart3, Loader2, CheckCircle2, XCircle, ChevronDown, Send, Plus } from 'lucide-react';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { cn } from '@/lib/utils';
+import { SkillPicker } from '@/components/common/SkillPicker';
 import type { IdeaTaskData } from '@/hooks/useIdeaTasks';
 import type { MessageKey } from '@/lib/i18n/messages';
 
@@ -31,7 +32,7 @@ interface SkillDef {
   btnClass: string;
 }
 
-const SKILLS: SkillDef[] = [
+const CORE_SKILLS: SkillDef[] = [
   {
     id: 'manager.core.brainstorm',
     titleKey: 'ideas.agentRunBrainstorm',
@@ -81,6 +82,9 @@ export function AgentActionsPanel({ ideaId, tasks, onCreateAgentTask, onTaskClic
   const [expandedSkill, setExpandedSkill] = useState<string | null>(null);
   const [prompts, setPrompts] = useState<Record<string, string>>({});
   const [runningSkill, setRunningSkill] = useState<string | null>(null);
+  const [showMarketingPicker, setShowMarketingPicker] = useState(false);
+  const [marketingSkillId, setMarketingSkillId] = useState('marketing.copywriting');
+  const [marketingPrompt, setMarketingPrompt] = useState('');
 
   function toggleExpand(skillId: string) {
     setExpandedSkill((prev) => (prev === skillId ? null : skillId));
@@ -108,6 +112,23 @@ export function AgentActionsPanel({ ideaId, tasks, onCreateAgentTask, onTaskClic
     }
   }
 
+  async function handleMarketingRun() {
+    setRunningSkill(marketingSkillId);
+    try {
+      await onCreateAgentTask({
+        title: marketingSkillId,
+        ...(marketingPrompt.trim() ? { description: marketingPrompt.trim() } : {}),
+        executorType: 'agent',
+        agentSkillId: marketingSkillId,
+        priority: 'medium',
+      });
+      setMarketingPrompt('');
+      setShowMarketingPicker(false);
+    } finally {
+      setRunningSkill(null);
+    }
+  }
+
   return (
     <div className="border-t border-[var(--border)] pt-5">
       <div className="mb-3 flex items-center gap-1.5">
@@ -118,7 +139,7 @@ export function AgentActionsPanel({ ideaId, tasks, onCreateAgentTask, onTaskClic
       </div>
 
       <div className="space-y-2">
-        {SKILLS.map((skill) => {
+        {CORE_SKILLS.map((skill) => {
           const { status, task: latestTask } = getSkillStatus(tasks, skill.id);
           const isActive = status === 'queued' || status === 'running';
           const isDone = status === 'done';
@@ -223,6 +244,53 @@ export function AgentActionsPanel({ ideaId, tasks, onCreateAgentTask, onTaskClic
             </div>
           );
         })}
+
+        {/* Marketing skills section */}
+        {showMarketingPicker ? (
+          <div className="rounded-lg border border-purple-200 bg-purple-50/50 p-3">
+            <div className="mb-2 text-xs font-semibold text-purple-700">
+              {t('skills.marketing')}
+            </div>
+            <SkillPicker value={marketingSkillId} onChange={setMarketingSkillId} compact />
+            <div className="mt-2">
+              <textarea
+                value={marketingPrompt}
+                onChange={(e) => setMarketingPrompt(e.target.value)}
+                placeholder={t('ideas.agentPromptPlaceholder')}
+                rows={2}
+                className="w-full rounded-md border border-purple-200 bg-white px-2.5 py-1.5 text-xs text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-purple-300 focus:outline-none"
+              />
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <button
+                onClick={handleMarketingRun}
+                disabled={!!runningSkill}
+                className="flex items-center gap-1 rounded-md bg-purple-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-purple-700 disabled:opacity-50"
+              >
+                {runningSkill ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Send className="h-3.5 w-3.5" />
+                )}
+                {t('ideas.agentLaunch')}
+              </button>
+              <button
+                onClick={() => setShowMarketingPicker(false)}
+                className="text-xs text-[var(--muted)] hover:text-[var(--foreground)]"
+              >
+                {t('common.cancel')}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            onClick={() => setShowMarketingPicker(true)}
+            className="flex w-full items-center gap-2 rounded-lg border border-dashed border-purple-300 px-3 py-2.5 text-sm text-purple-600 transition-colors hover:border-purple-400 hover:bg-purple-50"
+          >
+            <Plus className="h-4 w-4" />
+            {t('skills.marketing')}
+          </button>
+        )}
       </div>
     </div>
   );

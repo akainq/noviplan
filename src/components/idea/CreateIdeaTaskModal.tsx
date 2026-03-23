@@ -1,56 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { X, Bot, User, Lightbulb, ListChecks, BarChart3 } from 'lucide-react';
+import { X, Bot, User } from 'lucide-react';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { cn } from '@/lib/utils';
-import type { MessageKey } from '@/lib/i18n/messages';
+import { SkillPicker } from '@/components/common/SkillPicker';
 
 interface CreateIdeaTaskModalProps {
   open: boolean;
   onClose: () => void;
   onSubmit: (data: { title: string; description?: string; executorType?: string; agentSkillId?: string; priority?: string }) => void;
 }
-
-interface SkillOption {
-  id: string;
-  titleKey: MessageKey;
-  descKey: MessageKey;
-  icon: typeof Lightbulb;
-  color: string;
-  borderColor: string;
-  bgColor: string;
-}
-
-const SKILL_OPTIONS: SkillOption[] = [
-  {
-    id: 'manager.core.brainstorm',
-    titleKey: 'ideas.agentRunBrainstorm',
-    descKey: 'ideas.agentBrainstormDesc',
-    icon: Lightbulb,
-    color: 'text-amber-600',
-    borderColor: 'border-amber-300',
-    bgColor: 'bg-amber-50',
-  },
-  {
-    id: 'manager.core.plan',
-    titleKey: 'ideas.agentRunPlan',
-    descKey: 'ideas.agentPlanDesc',
-    icon: ListChecks,
-    color: 'text-blue-600',
-    borderColor: 'border-blue-300',
-    bgColor: 'bg-blue-50',
-  },
-  {
-    id: 'manager.core.execute',
-    titleKey: 'ideas.agentRunExecute',
-    descKey: 'ideas.agentExecuteDesc',
-    icon: BarChart3,
-    color: 'text-emerald-600',
-    borderColor: 'border-emerald-300',
-    bgColor: 'bg-emerald-50',
-  },
-];
 
 export function CreateIdeaTaskModal({ open, onClose, onSubmit }: CreateIdeaTaskModalProps) {
   const { t } = useLocale();
@@ -64,12 +24,11 @@ export function CreateIdeaTaskModal({ open, onClose, onSubmit }: CreateIdeaTaskM
   if (!open) return null;
 
   const isAgent = executorType === 'agent';
-  const selectedSkill = SKILL_OPTIONS.find((s) => s.id === agentSkillId);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const finalTitle = isAgent && !title.trim() && selectedSkill
-      ? t(selectedSkill.titleKey)
+    const finalTitle = isAgent && !title.trim()
+      ? agentSkillId
       : title.trim();
     if (!finalTitle) return;
     setLoading(true);
@@ -133,46 +92,8 @@ export function CreateIdeaTaskModal({ open, onClose, onSubmit }: CreateIdeaTaskM
 
         <form onSubmit={handleSubmit} className="px-6 pb-5">
           {isAgent && (
-            <div className="mt-4 space-y-2">
-              {SKILL_OPTIONS.map((skill) => {
-                const Icon = skill.icon;
-                const selected = agentSkillId === skill.id;
-                return (
-                  <button
-                    key={skill.id}
-                    type="button"
-                    onClick={() => setAgentSkillId(skill.id)}
-                    className={cn(
-                      'flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-all',
-                      selected
-                        ? `${skill.borderColor} ${skill.bgColor} ring-1 ring-inset ${skill.borderColor}`
-                        : 'border-[var(--border)] hover:border-[var(--muted)]',
-                    )}
-                  >
-                    <div className={cn('mt-0.5 rounded-md p-1.5', selected ? skill.bgColor : 'bg-[var(--hover-bg)]')}>
-                      <Icon className={cn('h-4 w-4', selected ? skill.color : 'text-[var(--muted)]')} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className={cn('text-sm font-medium', selected ? skill.color : 'text-[var(--foreground)]')}>
-                        {t(skill.titleKey)}
-                      </div>
-                      <p className="mt-0.5 text-[11px] text-[var(--muted)]">{t(skill.descKey)}</p>
-                    </div>
-                    <div className={cn(
-                      'mt-1 h-4 w-4 rounded-full border-2 flex-shrink-0',
-                      selected
-                        ? `${skill.borderColor} bg-current ${skill.color}`
-                        : 'border-[var(--border)]',
-                    )}>
-                      {selected && (
-                        <div className="flex h-full w-full items-center justify-center">
-                          <div className="h-1.5 w-1.5 rounded-full bg-white" />
-                        </div>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
+            <div className="mt-4">
+              <SkillPicker value={agentSkillId} onChange={setAgentSkillId} />
             </div>
           )}
 
@@ -180,7 +101,7 @@ export function CreateIdeaTaskModal({ open, onClose, onSubmit }: CreateIdeaTaskM
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={isAgent && selectedSkill ? t(selectedSkill.titleKey) : t('ideas.tasks')}
+              placeholder={t('ideas.tasks')}
               autoFocus={!isAgent}
               className="w-full rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
             />

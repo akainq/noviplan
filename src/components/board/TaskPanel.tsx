@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import {
   X, Maximize2, MessageSquare, Clock, Timer,
   User, Flag, CalendarDays, Gauge, Tag, Hash, Plus, Check, FileText,
+  Bot, Loader2, Play,
 } from 'lucide-react';
 import { Avatar } from '@/components/common/Avatar';
 import { TagBadge } from '@/components/common/TagBadge';
@@ -321,6 +322,52 @@ function TaskPanelContent({
                 />
               </PropertyRow>
             </div>
+
+            {/* Agent info */}
+            {task.executorType === 'agent' && (
+              <div className="mt-4 rounded-lg border border-purple-200 bg-purple-50/50 p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Bot className="h-4 w-4 text-purple-600" />
+                    <span className="text-sm font-medium text-purple-700">
+                      {task.agentSkillId ?? 'Agent'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {(task.agentStatus === 'running' || task.agentStatus === 'queued') && (
+                      <span className="flex items-center gap-1 rounded-md bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-600">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        {task.agentStatus === 'running' ? 'Running' : 'Queued'}
+                      </span>
+                    )}
+                    {task.agentStatus === 'done' && (
+                      <span className="rounded-md bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">Done</span>
+                    )}
+                    {task.agentStatus === 'failed' && (
+                      <span className="rounded-md bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">Failed</span>
+                    )}
+                    {(task.agentStatus === 'done' || task.agentStatus === 'failed' || task.agentStatus === 'idle' || !task.agentStatus) && (
+                      <button
+                        onClick={async () => {
+                          try {
+                            await fetch(`/api/projects/${projectId}/tasks/${task.id}/run`, { method: 'POST' });
+                          } catch {}
+                        }}
+                        className="flex items-center gap-1 rounded-md bg-purple-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-purple-700"
+                      >
+                        <Play className="h-3 w-3" />
+                        {task.agentStatus === 'done' || task.agentStatus === 'failed' ? 'Re-run' : 'Run'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {task.agentResult && (
+                  <div className="mt-3 max-h-48 overflow-y-auto rounded-md border border-purple-100 bg-white p-3 text-xs text-[var(--foreground)] whitespace-pre-wrap">
+                    {task.agentResult}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Description */}
             <div className="mt-6">

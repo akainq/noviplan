@@ -82,6 +82,8 @@ export const createTaskSchema = z.object({
   estimateValue: z.union([z.number(), z.string()]).optional().nullable(),
   estimateUnit: estimateUnitEnum.optional().nullable(),
   tagIds: z.array(z.string().uuid()).optional(),
+  executorType: z.enum(['human', 'agent']).optional(),
+  agentSkillId: z.string().max(100).optional().nullable(),
 });
 
 export const updateTaskSchema = z.object({
@@ -94,6 +96,8 @@ export const updateTaskSchema = z.object({
   estimateValue: z.union([z.number(), z.string()]).optional().nullable(),
   estimateUnit: estimateUnitEnum.optional().nullable(),
   tagIds: z.array(z.string().uuid()).optional(),
+  executorType: z.enum(['human', 'agent']).optional(),
+  agentSkillId: z.string().max(100).optional().nullable(),
 });
 
 export const moveTaskSchema = z.object({

@@ -1,12 +1,78 @@
 export type AgentSkillId =
   | 'manager.core.brainstorm'
   | 'manager.core.plan'
-  | 'manager.core.execute';
+  | 'manager.core.execute'
+  | 'marketing.page-cro'
+  | 'marketing.signup-flow-cro'
+  | 'marketing.onboarding-cro'
+  | 'marketing.form-cro'
+  | 'marketing.popup-cro'
+  | 'marketing.paywall-upgrade-cro'
+  | 'marketing.copywriting'
+  | 'marketing.copy-editing'
+  | 'marketing.cold-email'
+  | 'marketing.email-sequence'
+  | 'marketing.social-content'
+  | 'marketing.content-strategy'
+  | 'marketing.lead-magnets'
+  | 'marketing.seo-audit'
+  | 'marketing.ai-seo'
+  | 'marketing.programmatic-seo'
+  | 'marketing.site-architecture'
+  | 'marketing.competitor-alternatives'
+  | 'marketing.schema-markup'
+  | 'marketing.paid-ads'
+  | 'marketing.ad-creative'
+  | 'marketing.analytics-tracking'
+  | 'marketing.ab-test-setup'
+  | 'marketing.churn-prevention'
+  | 'marketing.free-tool-strategy'
+  | 'marketing.referral-program'
+  | 'marketing.marketing-ideas'
+  | 'marketing.marketing-psychology'
+  | 'marketing.launch-strategy'
+  | 'marketing.pricing-strategy'
+  | 'marketing.revops'
+  | 'marketing.sales-enablement'
+  | 'marketing.product-marketing-context';
 
 export const VALID_SKILL_IDS: AgentSkillId[] = [
   'manager.core.brainstorm',
   'manager.core.plan',
   'manager.core.execute',
+  'marketing.page-cro',
+  'marketing.signup-flow-cro',
+  'marketing.onboarding-cro',
+  'marketing.form-cro',
+  'marketing.popup-cro',
+  'marketing.paywall-upgrade-cro',
+  'marketing.copywriting',
+  'marketing.copy-editing',
+  'marketing.cold-email',
+  'marketing.email-sequence',
+  'marketing.social-content',
+  'marketing.content-strategy',
+  'marketing.lead-magnets',
+  'marketing.seo-audit',
+  'marketing.ai-seo',
+  'marketing.programmatic-seo',
+  'marketing.site-architecture',
+  'marketing.competitor-alternatives',
+  'marketing.schema-markup',
+  'marketing.paid-ads',
+  'marketing.ad-creative',
+  'marketing.analytics-tracking',
+  'marketing.ab-test-setup',
+  'marketing.churn-prevention',
+  'marketing.free-tool-strategy',
+  'marketing.referral-program',
+  'marketing.marketing-ideas',
+  'marketing.marketing-psychology',
+  'marketing.launch-strategy',
+  'marketing.pricing-strategy',
+  'marketing.revops',
+  'marketing.sales-enablement',
+  'marketing.product-marketing-context',
 ];
 
 export interface AgentSkillContext {

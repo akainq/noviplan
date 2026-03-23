@@ -23,6 +23,7 @@ import {
   KeyRound,
   Lightbulb,
   Bot,
+  BookOpen,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState, useRef, useEffect } from 'react';
@@ -318,6 +319,19 @@ export function Sidebar({
         >
           <Bot className="h-4 w-4 opacity-60" />
           {t('sidebar.agents')}
+        </Link>
+
+        <Link
+          href={`/${workspaceSlug}/agents/library`}
+          className={cn(
+            'mt-0.5 flex items-center gap-2 rounded-md px-2 py-1 text-sm transition-colors',
+            pathname === `/${workspaceSlug}/agents/library`
+              ? 'bg-[var(--hover-bg)] text-[var(--foreground)]'
+              : 'text-[var(--muted)] hover:bg-[var(--hover-bg)] hover:text-[var(--foreground)]',
+          )}
+        >
+          <BookOpen className="h-4 w-4 opacity-60" />
+          {t('sidebar.skillLibrary')}
         </Link>
 
         <div className="mt-4">

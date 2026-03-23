@@ -221,7 +221,37 @@ export type MessageKey =
   | 'agents.claudeTool.computerUse'
   | 'agents.claudeTool.codeExecution'
   | 'agents.claudeTool.webSearch'
-  | 'agents.claudeTool.webFetch';
+  | 'agents.claudeTool.webFetch'
+  | 'sidebar.skillLibrary'
+  | 'skills.library'
+  | 'skills.libraryDesc'
+  | 'skills.search'
+  | 'skills.allCategories'
+  | 'skills.core'
+  | 'skills.marketing'
+  | 'skills.noResults'
+  | 'skills.category.core'
+  | 'skills.category.cro'
+  | 'skills.category.content'
+  | 'skills.category.seo'
+  | 'skills.category.paid'
+  | 'skills.category.measurement'
+  | 'skills.category.retention'
+  | 'skills.category.growth'
+  | 'skills.category.strategy'
+  | 'skills.category.sales'
+  | 'tasks.executorHuman'
+  | 'tasks.executorAgent'
+  | 'tasks.agentSkill'
+  | 'tasks.selectSkill'
+  | 'tasks.agentRunning'
+  | 'tasks.agentResult'
+  | 'tasks.agentRerun'
+  | 'tasks.agentLaunch'
+  | 'tasks.agentFailed'
+  | 'tasks.agentDone'
+  | 'tasks.agentNoKey'
+  | 'tasks.agentSelectCategory';
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   ru: {
@@ -449,6 +479,36 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'agents.builtinDesc': 'Настройте встроенных агентов: системный промт и доступные функции',
     'agents.githubDesc': 'Подключите агентов из GitHub-репозиториев',
     'agents.acpDesc': 'Подключите внешних ACP-совместимых агентов и сервисов',
+    'sidebar.skillLibrary': 'Библиотека скиллов',
+    'skills.library': 'Библиотека скиллов',
+    'skills.libraryDesc': 'Доступные агенты и их возможности',
+    'skills.search': 'Поиск по навыкам...',
+    'skills.allCategories': 'Все категории',
+    'skills.core': 'Управление',
+    'skills.marketing': 'Маркетинг',
+    'skills.noResults': 'Навыки не найдены',
+    'skills.category.core': 'Управление проектами',
+    'skills.category.cro': 'Оптимизация конверсий',
+    'skills.category.content': 'Контент и копирайтинг',
+    'skills.category.seo': 'SEO и обнаружение',
+    'skills.category.paid': 'Платная реклама',
+    'skills.category.measurement': 'Аналитика и тестирование',
+    'skills.category.retention': 'Удержание',
+    'skills.category.growth': 'Рост',
+    'skills.category.strategy': 'Стратегия и монетизация',
+    'skills.category.sales': 'Продажи и RevOps',
+    'tasks.executorHuman': 'Человек',
+    'tasks.executorAgent': 'Агент',
+    'tasks.agentSkill': 'Навык агента',
+    'tasks.selectSkill': 'Выберите навык',
+    'tasks.agentRunning': 'Агент работает...',
+    'tasks.agentResult': 'Результат',
+    'tasks.agentRerun': 'Перезапустить',
+    'tasks.agentLaunch': 'Запустить',
+    'tasks.agentFailed': 'Ошибка',
+    'tasks.agentDone': 'Готово',
+    'tasks.agentNoKey': 'Требуется ANTHROPIC_API_KEY',
+    'tasks.agentSelectCategory': 'Выберите категорию',
   },
   en: {
     'meta.description': 'Minimalist project management system',
@@ -675,5 +735,35 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'agents.builtinDesc': 'Configure built-in agents: system prompt and available functions',
     'agents.githubDesc': 'Connect agents from GitHub repositories',
     'agents.acpDesc': 'Connect external ACP-compatible agents and services',
+    'sidebar.skillLibrary': 'Skill Library',
+    'skills.library': 'Skill Library',
+    'skills.libraryDesc': 'Available agents and their capabilities',
+    'skills.search': 'Search skills...',
+    'skills.allCategories': 'All categories',
+    'skills.core': 'Management',
+    'skills.marketing': 'Marketing',
+    'skills.noResults': 'No skills found',
+    'skills.category.core': 'Project Management',
+    'skills.category.cro': 'Conversion Optimization',
+    'skills.category.content': 'Content & Copy',
+    'skills.category.seo': 'SEO & Discovery',
+    'skills.category.paid': 'Paid & Distribution',
+    'skills.category.measurement': 'Measurement & Testing',
+    'skills.category.retention': 'Retention',
+    'skills.category.growth': 'Growth Engineering',
+    'skills.category.strategy': 'Strategy & Monetization',
+    'skills.category.sales': 'Sales & RevOps',
+    'tasks.executorHuman': 'Human',
+    'tasks.executorAgent': 'Agent',
+    'tasks.agentSkill': 'Agent skill',
+    'tasks.selectSkill': 'Select skill',
+    'tasks.agentRunning': 'Agent is working...',
+    'tasks.agentResult': 'Result',
+    'tasks.agentRerun': 'Re-run',
+    'tasks.agentLaunch': 'Launch',
+    'tasks.agentFailed': 'Failed',
+    'tasks.agentDone': 'Done',
+    'tasks.agentNoKey': 'ANTHROPIC_API_KEY required',
+    'tasks.agentSelectCategory': 'Select category',
   },
 };

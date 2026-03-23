@@ -1,5 +1,6 @@
 import { listSkills, type AgentSkill } from '@/lib/agents/registry';
 import { registerManagerCoreSkills } from '@/lib/agents/manager-core';
+import { registerMarketingSkills } from '@/lib/agents/marketing-core';
 import type { AcpAgentManifest } from './types';
 
 let skillsInitialized = false;
@@ -7,6 +8,7 @@ let skillsInitialized = false;
 function ensureSkills() {
   if (skillsInitialized) return;
   registerManagerCoreSkills();
+  registerMarketingSkills();
   skillsInitialized = true;
 }
 

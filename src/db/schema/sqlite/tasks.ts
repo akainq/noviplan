@@ -8,6 +8,8 @@ import { sqliteBoolean, sqliteDate, sqliteTimestamp, sqliteUuid } from './helper
 
 const priorityValues = ['low', 'medium', 'high', 'urgent'] as const;
 const estimateUnitValues = ['hours', 'days', 'weeks', 'months', 'story_points'] as const;
+const executorTypeValues = ['human', 'agent'] as const;
+const agentStatusValues = ['idle', 'estimating', 'queued', 'running', 'done', 'failed'] as const;
 
 export const tasks = sqliteTable(
   'tasks',
@@ -33,6 +35,10 @@ export const tasks = sqliteTable(
     isTimerRunning: sqliteBoolean('is_timer_running').notNull().default(false),
     timerStartedAt: integer('timer_started_at', { mode: 'timestamp_ms' }),
     position: integer('position').notNull(),
+    executorType: text('executor_type', { enum: executorTypeValues }).default('human'),
+    agentSkillId: text('agent_skill_id'),
+    agentStatus: text('agent_status', { enum: agentStatusValues }),
+    agentResult: text('agent_result'),
     createdAt: sqliteTimestamp('created_at').notNull(),
     updatedAt: sqliteTimestamp('updated_at').notNull(),
   },
