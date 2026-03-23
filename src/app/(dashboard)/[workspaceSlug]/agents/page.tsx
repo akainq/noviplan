@@ -87,11 +87,11 @@ export default function AgentsPage() {
     if (!workspaceId) return;
     fetch(`/api/workspaces/${workspaceId}/members`)
       .then((r) => r.json())
-      .then((members: { userId: string; role: string }[]) => {
+      .then((members: { role: string; user: { id: string } }[]) => {
         fetch('/api/auth/session')
           .then((r) => r.json())
           .then((session: { user?: { id?: string } }) => {
-            const me = members.find((m) => m.userId === session?.user?.id);
+            const me = members.find((m) => m.user?.id === session?.user?.id);
             if (me?.role === 'owner') setIsOwner(true);
           })
           .catch(() => {});
