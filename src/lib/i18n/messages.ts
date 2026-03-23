@@ -213,7 +213,15 @@ export type MessageKey =
   | 'agents.acpDesc'
   | 'agents.addBuiltin'
   | 'agents.selectSkill'
-  | 'agents.initAllBuiltin';
+  | 'agents.initAllBuiltin'
+  | 'agents.claudeTools'
+  | 'agents.claudeToolsNote'
+  | 'agents.claudeTool.bash'
+  | 'agents.claudeTool.textEditor'
+  | 'agents.claudeTool.computerUse'
+  | 'agents.claudeTool.codeExecution'
+  | 'agents.claudeTool.webSearch'
+  | 'agents.claudeTool.webFetch';
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   ru: {
@@ -430,6 +438,14 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'agents.addBuiltin': 'Добавить агента',
     'agents.selectSkill': 'Выберите навык',
     'agents.initAllBuiltin': 'Создать все',
+    'agents.claudeTools': 'Инструменты Claude API',
+    'agents.claudeToolsNote': 'Требуется ANTHROPIC_API_KEY. Агент будет использовать Claude для выполнения задач.',
+    'agents.claudeTool.bash': 'Bash (выполнение команд)',
+    'agents.claudeTool.textEditor': 'Текстовый редактор (просмотр и редактирование файлов)',
+    'agents.claudeTool.computerUse': 'Управление компьютером (скриншоты, мышь, клавиатура)',
+    'agents.claudeTool.codeExecution': 'Выполнение кода (песочница)',
+    'agents.claudeTool.webSearch': 'Поиск в интернете',
+    'agents.claudeTool.webFetch': 'Загрузка веб-страниц',
     'agents.builtinDesc': 'Настройте встроенных агентов: системный промт и доступные функции',
     'agents.githubDesc': 'Подключите агентов из GitHub-репозиториев',
     'agents.acpDesc': 'Подключите внешних ACP-совместимых агентов и сервисов',
@@ -648,6 +664,14 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'agents.addBuiltin': 'Add agent',
     'agents.selectSkill': 'Select skill',
     'agents.initAllBuiltin': 'Create all',
+    'agents.claudeTools': 'Claude API Tools',
+    'agents.claudeToolsNote': 'Requires ANTHROPIC_API_KEY. Agent will use Claude to execute tasks.',
+    'agents.claudeTool.bash': 'Bash (shell commands)',
+    'agents.claudeTool.textEditor': 'Text editor (view and edit files)',
+    'agents.claudeTool.computerUse': 'Computer use (screenshots, mouse, keyboard)',
+    'agents.claudeTool.codeExecution': 'Code execution (sandbox)',
+    'agents.claudeTool.webSearch': 'Web search',
+    'agents.claudeTool.webFetch': 'Web page fetch',
     'agents.builtinDesc': 'Configure built-in agents: system prompt and available functions',
     'agents.githubDesc': 'Connect agents from GitHub repositories',
     'agents.acpDesc': 'Connect external ACP-compatible agents and services',

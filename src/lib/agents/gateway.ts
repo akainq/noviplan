@@ -1,9 +1,11 @@
 import { db } from '@/db';
 import { eq, and } from 'drizzle-orm';
-import { ideaTasks } from '@/db/schema';
+import { ideaTasks, agentConfigs } from '@/db/schema';
 import { getSkill } from './registry';
 import { createToolAdapter, loadIdeaForAgent } from './tool-adapter';
 import { registerManagerCoreSkills } from './manager-core';
+import { isClaudeTool, buildClaudeToolsArray } from './claude-tool-defs';
+import { runClaudeAgent } from './claude-engine';
 
 let initialized = false;
 
@@ -64,28 +66,70 @@ export async function runAgentTask(opts: {
       return;
     }
 
-    const tools = createToolAdapter({
+    const toolAdapter = createToolAdapter({
       ideaId,
       taskId,
       userId,
       workspaceId: idea.workspaceId,
     });
 
-    const result = await skill.execute({
-      ideaId,
-      taskId,
-      userId,
-      workspaceId: idea.workspaceId,
-      idea: {
-        title: idea.title,
-        description: idea.description,
-        goalText: idea.goalText,
-        status: idea.status,
-      },
-      taskTitle,
-      taskDescription,
-      tools,
-    });
+    const [agentConfig] = await db
+      .select()
+      .from(agentConfigs)
+      .where(
+        and(
+          eq(agentConfigs.workspaceId, idea.workspaceId),
+          eq(agentConfigs.skillId, skillId),
+        ),
+      )
+      .limit(1);
+
+    const functions = agentConfig?.functions ?? [];
+    const claudeToolIds = functions.filter(isClaudeTool);
+    const internalFunctions = functions.filter((f) => !isClaudeTool(f));
+    const hasClaudeTools = claudeToolIds.length > 0 && !!process.env.ANTHROPIC_API_KEY;
+
+    let result: string;
+
+    if (hasClaudeTools) {
+      const claudeApiTools = buildClaudeToolsArray(claudeToolIds);
+
+      const systemPrompt = agentConfig?.systemPrompt
+        || `You are "${skill.name}" — ${skill.description}. Help the user with their task.`;
+
+      const contextParts = [
+        `# Task: ${taskTitle}`,
+        taskDescription ? `\n## Instructions\n${taskDescription}` : '',
+        `\n## Idea: ${idea.title}`,
+        idea.description ? `\nDescription: ${idea.description}` : '',
+        idea.goalText ? `\nGoal: ${idea.goalText}` : '',
+        idea.status ? `\nStatus: ${idea.status}` : '',
+      ];
+
+      result = await runClaudeAgent({
+        systemPrompt,
+        userMessage: contextParts.filter(Boolean).join('\n'),
+        claudeTools: claudeApiTools,
+        internalFunctions,
+        toolAdapter,
+      });
+    } else {
+      result = await skill.execute({
+        ideaId,
+        taskId,
+        userId,
+        workspaceId: idea.workspaceId,
+        idea: {
+          title: idea.title,
+          description: idea.description,
+          goalText: idea.goalText,
+          status: idea.status,
+        },
+        taskTitle,
+        taskDescription,
+        tools: toolAdapter,
+      });
+    }
 
     await setAgentStatus(taskId, ideaId, 'done', result);
 

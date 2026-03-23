@@ -64,6 +64,15 @@ const FUNCTION_I18N: Record<FunctionKey, MessageKey> = {
   addIdeaComment: 'agents.func.addIdeaComment',
 };
 
+const CLAUDE_TOOLS_UI: { id: string; i18nKey: MessageKey; beta?: boolean }[] = [
+  { id: 'claude:bash', i18nKey: 'agents.claudeTool.bash' },
+  { id: 'claude:text_editor', i18nKey: 'agents.claudeTool.textEditor' },
+  { id: 'claude:computer_use', i18nKey: 'agents.claudeTool.computerUse', beta: true },
+  { id: 'claude:code_execution', i18nKey: 'agents.claudeTool.codeExecution' },
+  { id: 'claude:web_search', i18nKey: 'agents.claudeTool.webSearch' },
+  { id: 'claude:web_fetch', i18nKey: 'agents.claudeTool.webFetch' },
+];
+
 export default function AgentsPage() {
   const { t } = useLocale();
   const { workspaceSlug } = useParams<{ workspaceSlug: string }>();
@@ -325,6 +334,26 @@ function BuiltinTab({
                 ))}
               </div>
             </div>
+            <div>
+              <label className="text-xs font-medium text-[var(--foreground)]">{t('agents.claudeTools')}</label>
+              <p className="mt-0.5 text-[10px] text-[var(--muted)]">{t('agents.claudeToolsNote')}</p>
+              <div className="mt-1.5 space-y-1">
+                {CLAUDE_TOOLS_UI.map((tool) => (
+                  <label key={tool.id} className="flex items-center gap-2 text-sm text-[var(--foreground)]">
+                    <input
+                      type="checkbox"
+                      checked={funcs.includes(tool.id)}
+                      onChange={() => toggleFunc(tool.id)}
+                      className="accent-[var(--accent)]"
+                    />
+                    {t(tool.i18nKey)}
+                    {tool.beta && (
+                      <span className="rounded bg-[var(--hover-bg)] px-1 py-0.5 text-[9px] font-medium text-[var(--muted)]">beta</span>
+                    )}
+                  </label>
+                ))}
+              </div>
+            </div>
           </div>
           <button
             onClick={handleAdd}
@@ -439,6 +468,28 @@ function BuiltinCard({
                 className="accent-[var(--accent)]"
               />
               {t(FUNCTION_I18N[f])}
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-3">
+        <label className="text-xs font-medium text-[var(--foreground)]">{t('agents.claudeTools')}</label>
+        <p className="mt-0.5 text-[10px] text-[var(--muted)]">{t('agents.claudeToolsNote')}</p>
+        <div className="mt-1.5 space-y-1">
+          {CLAUDE_TOOLS_UI.map((tool) => (
+            <label key={tool.id} className="flex items-center gap-2 text-sm text-[var(--foreground)]">
+              <input
+                type="checkbox"
+                checked={funcs.includes(tool.id)}
+                onChange={() => toggleFunc(tool.id)}
+                disabled={!isOwner}
+                className="accent-[var(--accent)]"
+              />
+              {t(tool.i18nKey)}
+              {tool.beta && (
+                <span className="rounded bg-[var(--hover-bg)] px-1 py-0.5 text-[9px] font-medium text-[var(--muted)]">beta</span>
+              )}
             </label>
           ))}
         </div>
