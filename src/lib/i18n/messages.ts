@@ -210,7 +210,8 @@ export type MessageKey =
   | 'agents.agentNamePlaceholder'
   | 'agents.builtinDesc'
   | 'agents.githubDesc'
-  | 'agents.acpDesc';
+  | 'agents.acpDesc'
+  | 'agents.initBuiltin';
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   ru: {
@@ -424,6 +425,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'agents.func.addIdeaComment': 'Оставлять комментарии',
     'agents.agentName': 'Название',
     'agents.agentNamePlaceholder': 'Мой агент',
+    'agents.initBuiltin': 'Создать встроенных агентов',
     'agents.builtinDesc': 'Настройте встроенных агентов: системный промт и доступные функции',
     'agents.githubDesc': 'Подключите агентов из GitHub-репозиториев',
     'agents.acpDesc': 'Подключите внешних ACP-совместимых агентов и сервисов',
@@ -639,6 +641,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'agents.func.addIdeaComment': 'Add comments',
     'agents.agentName': 'Name',
     'agents.agentNamePlaceholder': 'My agent',
+    'agents.initBuiltin': 'Create built-in agents',
     'agents.builtinDesc': 'Configure built-in agents: system prompt and available functions',
     'agents.githubDesc': 'Connect agents from GitHub repositories',
     'agents.acpDesc': 'Connect external ACP-compatible agents and services',

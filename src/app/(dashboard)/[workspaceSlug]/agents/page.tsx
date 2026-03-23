@@ -112,8 +112,9 @@ export default function AgentsPage() {
         setIsOwner(owner);
 
         let finalConfigs = agentsRes as AgentConfig[];
+        const hasBuiltins = finalConfigs.some((c) => c.sourceType === 'builtin');
 
-        if (owner && finalConfigs.length === 0) {
+        if (owner && !hasBuiltins) {
           for (const skill of BUILTIN_SKILLS) {
             await fetch(`/api/workspaces/${workspaceId}/agents`, {
               method: 'POST',
@@ -219,11 +220,43 @@ function BuiltinTab({
   onUpdate: () => void;
 }) {
   const { t } = useLocale();
+  const [seeding, setSeeding] = useState(false);
+
+  async function handleSeedBuiltins() {
+    setSeeding(true);
+    for (const skill of BUILTIN_SKILLS) {
+      await fetch(`/api/workspaces/${workspaceId}/agents`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: skill.skillId.split('.').pop(),
+          sourceType: 'builtin',
+          skillId: skill.skillId,
+          enabled: true,
+          functions: [...AVAILABLE_FUNCTIONS],
+        }),
+      });
+    }
+    setSeeding(false);
+    onUpdate();
+  }
 
   return (
     <>
       {configs.length === 0 && (
-        <div className="py-8 text-center text-sm text-[var(--muted)]">{t('agents.noConfigs')}</div>
+        <div className="py-8 text-center">
+          <p className="text-sm text-[var(--muted)]">{t('agents.noConfigs')}</p>
+          {isOwner && (
+            <button
+              onClick={handleSeedBuiltins}
+              disabled={seeding}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4" />
+              {seeding ? t('agents.saving') : t('agents.initBuiltin')}
+            </button>
+          )}
+        </div>
       )}
       {configs.map((config) => (
         <BuiltinCard key={config.id} config={config} workspaceId={workspaceId} isOwner={isOwner} onUpdate={onUpdate} />
