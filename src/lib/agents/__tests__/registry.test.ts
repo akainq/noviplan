@@ -54,11 +54,11 @@ describe('Agent Skill Registry', () => {
     expect(isValidSkillId('')).toBe(false);
   });
 
-  it('VALID_SKILL_IDS contains all three manager skills', () => {
-    expect(VALID_SKILL_IDS).toHaveLength(3);
+  it('VALID_SKILL_IDS contains all manager core skills', () => {
     expect(VALID_SKILL_IDS).toContain('manager.core.brainstorm');
     expect(VALID_SKILL_IDS).toContain('manager.core.plan');
     expect(VALID_SKILL_IDS).toContain('manager.core.execute');
+    expect(VALID_SKILL_IDS).toContain('manager.core.revise');
   });
 
   it('skill execute returns a string result', async () => {

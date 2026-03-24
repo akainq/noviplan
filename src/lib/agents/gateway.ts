@@ -1,6 +1,6 @@
 import { db } from '@/db';
-import { eq, and } from 'drizzle-orm';
-import { ideaTasks, agentConfigs, tasks, projects } from '@/db/schema';
+import { eq, and, asc } from 'drizzle-orm';
+import { ideaTasks, ideaArtifacts, ideaComments, agentConfigs, tasks, projects, users } from '@/db/schema';
 import { getSkill } from './registry';
 import { createToolAdapter, loadIdeaForAgent } from './tool-adapter';
 import { registerManagerCoreSkills } from './manager-core';
@@ -54,6 +54,40 @@ async function setProjectTaskAgentStatus(
   await db.update(tasks).set(update).where(eq(tasks.id, taskId));
 }
 
+async function loadArtifactRevisionContext(ideaId: string, artifactId: string) {
+  const [artifact] = await db
+    .select({
+      id: ideaArtifacts.id,
+      title: ideaArtifacts.title,
+      content: ideaArtifacts.content,
+      artifactType: ideaArtifacts.artifactType,
+    })
+    .from(ideaArtifacts)
+    .where(and(eq(ideaArtifacts.id, artifactId), eq(ideaArtifacts.ideaId, ideaId)))
+    .limit(1);
+
+  if (!artifact) return null;
+
+  const commentRows = await db
+    .select({
+      content: ideaComments.content,
+      authorType: ideaComments.authorType,
+      authorName: users.name,
+      createdAt: ideaComments.createdAt,
+    })
+    .from(ideaComments)
+    .leftJoin(users, eq(ideaComments.authorId, users.id))
+    .where(
+      and(
+        eq(ideaComments.ideaId, ideaId),
+        eq(ideaComments.ideaArtifactId, artifactId),
+      ),
+    )
+    .orderBy(asc(ideaComments.createdAt));
+
+  return { artifact, comments: commentRows };
+}
+
 export async function runAgentTask(opts: {
   taskId: string;
   ideaId: string;
@@ -61,10 +95,11 @@ export async function runAgentTask(opts: {
   skillId: string;
   taskTitle: string;
   taskDescription: string | null;
+  targetArtifactId?: string | null;
 }): Promise<void> {
   ensureSkillsRegistered();
 
-  const { taskId, ideaId, userId, skillId, taskTitle, taskDescription } = opts;
+  const { taskId, ideaId, userId, skillId, taskTitle, taskDescription, targetArtifactId } = opts;
 
   if (runningTasks.has(taskId)) return;
   runningTasks.add(taskId);
@@ -90,6 +125,67 @@ export async function runAgentTask(opts: {
       userId,
       workspaceId: idea.workspaceId,
     });
+
+    const isRevise = skillId === 'manager.core.revise' && !!targetArtifactId;
+
+    if (isRevise && !!process.env.ANTHROPIC_API_KEY) {
+      const revisionCtx = await loadArtifactRevisionContext(ideaId, targetArtifactId);
+      if (!revisionCtx) {
+        await setIdeaAgentStatus(taskId, ideaId, 'failed', 'Target artifact not found');
+        return;
+      }
+
+      const { artifact, comments } = revisionCtx;
+
+      const commentsBlock = comments.length > 0
+        ? comments.map((c) => {
+            const author = c.authorType === 'agent' ? 'Agent' : (c.authorName ?? 'User');
+            return `**${author}**: ${c.content}`;
+          }).join('\n\n')
+        : '(no comments)';
+
+      const systemPrompt = [
+        'You are an expert editor and content specialist. Your task is to revise an existing artifact based on user feedback.',
+        'Read the current artifact content and the feedback comments carefully, then produce an improved version.',
+        'Use the updateIdeaArtifact tool to save your revised content. Preserve the artifact\'s original purpose and type.',
+        'After updating, briefly summarize what changes you made.',
+      ].join(' ');
+
+      const userMessage = [
+        `# Revision Request`,
+        '',
+        `## Idea: ${idea.title}`,
+        idea.description ? `Description: ${idea.description}` : '',
+        '',
+        `## Artifact to Revise: ${artifact.title}`,
+        `Type: ${artifact.artifactType ?? 'other'}`,
+        `ID: ${artifact.id}`,
+        '',
+        '### Current Content',
+        artifact.content,
+        '',
+        '### Feedback & Comments',
+        commentsBlock,
+        '',
+        taskDescription ? `### Additional Instructions\n${taskDescription}` : '',
+      ].filter(Boolean).join('\n');
+
+      const result = await runClaudeAgent({
+        systemPrompt,
+        userMessage,
+        claudeTools: [],
+        internalFunctions: ['updateIdeaArtifact', 'addIdeaComment'],
+        toolAdapter,
+      });
+
+      await setIdeaAgentStatus(taskId, ideaId, 'done', result);
+
+      await db
+        .update(ideaTasks)
+        .set({ status: 'done', updatedAt: new Date() })
+        .where(and(eq(ideaTasks.id, taskId), eq(ideaTasks.ideaId, ideaId)));
+      return;
+    }
 
     const [agentConfig] = await db
       .select()
@@ -146,6 +242,7 @@ export async function runAgentTask(opts: {
         taskTitle,
         taskDescription,
         tools: toolAdapter,
+        targetArtifactId,
       });
     }
 

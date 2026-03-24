@@ -230,6 +230,11 @@ export const updateIdeaArtifactSchema = z.object({
   artifactType: z.enum(['research', 'document', 'analysis', 'brief', 'other']).optional(),
 });
 
+// Idea Artifact Revision
+export const requestArtifactRevisionSchema = z.object({
+  feedback: z.string().min(1),
+});
+
 // Idea Comments
 export const createIdeaCommentSchema = z.object({
   content: z.string().min(1),

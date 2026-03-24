@@ -30,6 +30,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
         agentSkillId: ideaTasks.agentSkillId,
         agentStatus: ideaTasks.agentStatus,
         agentResult: ideaTasks.agentResult,
+        targetArtifactId: ideaTasks.targetArtifactId,
         priority: ideaTasks.priority,
         position: ideaTasks.position,
         createdAt: ideaTasks.createdAt,

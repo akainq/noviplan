@@ -44,6 +44,7 @@ export async function POST(_req: NextRequest, { params }: Params) {
       skillId: task.agentSkillId,
       taskTitle: task.title,
       taskDescription: task.description ?? null,
+      targetArtifactId: task.targetArtifactId ?? null,
     }).catch(() => {});
 
     return jsonOk({ queued: true });

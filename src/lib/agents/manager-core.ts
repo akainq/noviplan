@@ -299,6 +299,35 @@ async function executeExecute(ctx: AgentSkillContext): Promise<string> {
   return content;
 }
 
+async function reviseExecute(ctx: AgentSkillContext): Promise<string> {
+  const { idea, taskDescription, tools, targetArtifactId } = ctx;
+
+  const existingArtifacts = await tools.listIdeaArtifacts();
+  const targetArtifact = targetArtifactId
+    ? existingArtifacts.find((a) => a.id === targetArtifactId)
+    : null;
+
+  if (!targetArtifact) {
+    return `Could not find the target artifact for revision. No changes were made.`;
+  }
+
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return [
+      `# Revision requested: ${targetArtifact.title}`,
+      '',
+      'Automatic revision requires ANTHROPIC_API_KEY to be configured.',
+      '',
+      '## Feedback received',
+      taskDescription ?? '(no feedback provided)',
+      '',
+      '## Current artifact content',
+      targetArtifact.content,
+    ].join('\n');
+  }
+
+  return `Revision of "${targetArtifact.title}" requires Claude engine. This fallback should not be reached when ANTHROPIC_API_KEY is set.`;
+}
+
 export function registerManagerCoreSkills() {
   registerSkill({
     id: 'manager.core.brainstorm',
@@ -322,5 +351,13 @@ export function registerManagerCoreSkills() {
     description:
       'Reviews current state of the idea, generates an execution report with task overview, artifact summary, and recommended actions.',
     execute: executeExecute,
+  });
+
+  registerSkill({
+    id: 'manager.core.revise',
+    name: 'Revise Artifact',
+    description:
+      'Revises an existing artifact based on user feedback. Reads the current artifact content and comments, then updates it with improvements.',
+    execute: reviseExecute,
   });
 }

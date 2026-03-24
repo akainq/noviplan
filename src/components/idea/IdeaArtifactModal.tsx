@@ -1,11 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { X, MessageSquare, Bot } from 'lucide-react';
+import { X, MessageSquare, Bot, Loader2 } from 'lucide-react';
 import { Avatar } from '@/components/common/Avatar';
 import { useLocale } from '@/components/i18n/LocaleProvider';
-import { formatRelativeDate } from '@/lib/utils';
+import { cn, formatRelativeDate } from '@/lib/utils';
 import type { IdeaArtifactData } from '@/hooks/useIdeaArtifacts';
+import type { IdeaTaskData } from '@/hooks/useIdeaTasks';
 import type { MessageKey } from '@/lib/i18n/messages';
 
 interface Comment {
@@ -21,6 +22,8 @@ interface IdeaArtifactModalProps {
   open: boolean;
   onClose: () => void;
   onUpdate: (artifactId: string, data: Record<string, unknown>) => Promise<unknown>;
+  tasks?: IdeaTaskData[];
+  onRevisionRequested?: () => void;
 }
 
 const TYPE_LABELS: Record<string, MessageKey> = {
@@ -33,12 +36,22 @@ const TYPE_LABELS: Record<string, MessageKey> = {
 
 const TYPE_OPTIONS = ['research', 'document', 'analysis', 'brief', 'other'] as const;
 
-export function IdeaArtifactModal({ ideaId, artifact, open, onClose, onUpdate }: IdeaArtifactModalProps) {
+export function IdeaArtifactModal({ ideaId, artifact, open, onClose, onUpdate, tasks, onRevisionRequested }: IdeaArtifactModalProps) {
   const { t } = useLocale();
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState('');
   const [editTitle, setEditTitle] = useState('');
   const [editContent, setEditContent] = useState('');
+  const [sendingRevision, setSendingRevision] = useState(false);
+  const [revisionMessage, setRevisionMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const revisionTask = tasks?.find(
+    (task) =>
+      task.targetArtifactId === artifact?.id &&
+      task.agentSkillId === 'manager.core.revise' &&
+      (task.agentStatus === 'queued' || task.agentStatus === 'running'),
+  );
+  const isRevising = !!revisionTask;
 
   useEffect(() => {
     if (!artifact) return;
@@ -84,6 +97,34 @@ export function IdeaArtifactModal({ ideaId, artifact, open, onClose, onUpdate }:
     } catch {}
   }
 
+  async function handleSendToAgent() {
+    if (!newComment.trim()) return;
+    setSendingRevision(true);
+    setRevisionMessage(null);
+    try {
+      const res = await fetch(`/api/ideas/${ideaId}/artifacts/${artifactId}/revise`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ feedback: newComment.trim() }),
+      });
+      if (res.ok) {
+        setNewComment('');
+        void fetchComments();
+        onRevisionRequested?.();
+        setRevisionMessage({ type: 'success', text: t('ideas.revisionStarted') });
+        setTimeout(() => setRevisionMessage(null), 4000);
+      } else if (res.status === 409) {
+        setRevisionMessage({ type: 'error', text: t('ideas.agentRevising') });
+      } else {
+        setRevisionMessage({ type: 'error', text: t('common.error') });
+      }
+    } catch {
+      setRevisionMessage({ type: 'error', text: t('common.error') });
+    } finally {
+      setSendingRevision(false);
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/30 pt-12">
       <div className="relative w-full max-w-3xl rounded-lg border border-[var(--border)] bg-white shadow-xl">
@@ -121,11 +162,17 @@ export function IdeaArtifactModal({ ideaId, artifact, open, onClose, onUpdate }:
                 ))}
               </select>
             </div>
-            <div className="flex items-end">
+            <div className="flex items-end gap-2">
               {artifact.authorType === 'agent' && (
                 <span className="flex items-center gap-1 rounded bg-purple-100 px-2 py-1 text-xs font-medium text-purple-700">
                   <Bot className="h-3.5 w-3.5" />
                   {t('ideas.agentProducedBy')}
+                </span>
+              )}
+              {isRevising && (
+                <span className="flex items-center gap-1 rounded bg-purple-100 px-2 py-1 text-xs font-medium text-purple-600 animate-pulse">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  {t('ideas.agentRevising')}
                 </span>
               )}
             </div>
@@ -169,21 +216,46 @@ export function IdeaArtifactModal({ ideaId, artifact, open, onClose, onUpdate }:
               ))}
             </div>
 
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3">
               <textarea
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
-                placeholder={t('ideas.comments') + '...'}
+                placeholder={t('ideas.revisionFeedback')}
                 rows={2}
-                className="flex-1 rounded-md border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
+                className="w-full rounded-md border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
               />
-              <button
-                onClick={handleAddComment}
-                disabled={!newComment.trim()}
-                className="self-end rounded-md bg-[var(--accent)] px-3 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-40"
-              >
-                {t('ideas.send')}
-              </button>
+              <div className="mt-2 flex items-center gap-2">
+                <button
+                  onClick={handleAddComment}
+                  disabled={!newComment.trim()}
+                  className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-40"
+                >
+                  {t('ideas.send')}
+                </button>
+                <button
+                  onClick={handleSendToAgent}
+                  disabled={!newComment.trim() || sendingRevision || isRevising}
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-white transition-colors disabled:opacity-40',
+                    'bg-purple-600 hover:bg-purple-700',
+                  )}
+                >
+                  {sendingRevision ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Bot className="h-3.5 w-3.5" />
+                  )}
+                  {t('ideas.sendToAgent')}
+                </button>
+              </div>
+              {revisionMessage && (
+                <p className={cn(
+                  'mt-2 text-xs',
+                  revisionMessage.type === 'success' ? 'text-emerald-600' : 'text-red-600',
+                )}>
+                  {revisionMessage.text}
+                </p>
+              )}
             </div>
           </div>
         </div>

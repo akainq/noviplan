@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, sqliteTable, text, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { workspaces } from './workspaces';
 import { projects } from './projects';
 import { users } from './users';
@@ -92,6 +92,9 @@ export const ideaTasks = sqliteTable(
     agentSkillId: text('agent_skill_id'),
     agentStatus: text('agent_status', { enum: agentStatusValues }).default('idle'),
     agentResult: text('agent_result'),
+    targetArtifactId: text('target_artifact_id').references((): AnySQLiteColumn => ideaArtifacts.id, {
+      onDelete: 'set null',
+    }),
     priority: text('priority', { enum: priorityValues }).default('medium'),
     position: integer('position').notNull(),
     createdAt: sqliteTimestamp('created_at').notNull(),
@@ -108,6 +111,10 @@ export const ideaTasksRelations = relations(ideaTasks, ({ one }) => ({
   assignee: one(users, {
     fields: [ideaTasks.assigneeId],
     references: [users.id],
+  }),
+  targetArtifact: one(ideaArtifacts, {
+    fields: [ideaTasks.targetArtifactId],
+    references: [ideaArtifacts.id],
   }),
 }));
 

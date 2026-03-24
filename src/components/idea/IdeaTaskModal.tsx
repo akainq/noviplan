@@ -38,6 +38,7 @@ const SKILL_LABELS: Record<string, MessageKey> = {
   'manager.core.brainstorm': 'ideas.agentSkillBrainstorm',
   'manager.core.plan': 'ideas.agentSkillPlan',
   'manager.core.execute': 'ideas.agentSkillExecute',
+  'manager.core.revise': 'ideas.agentSkillRevise',
 };
 const SKILL_OPTIONS = ['manager.core.brainstorm', 'manager.core.plan', 'manager.core.execute'] as const;
 

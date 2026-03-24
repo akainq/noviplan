@@ -13,6 +13,7 @@ export interface IdeaTaskData {
   agentSkillId?: string | null;
   agentStatus?: string | null;
   agentResult?: string | null;
+  targetArtifactId?: string | null;
   priority?: 'low' | 'medium' | 'high' | 'urgent' | null;
   position: number;
   createdAt?: string;

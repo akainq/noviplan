@@ -13,6 +13,7 @@ function mockToolAdapter(overrides?: Partial<ToolAdapter>): ToolAdapter {
     ]),
     listIdeaArtifacts: vi.fn().mockResolvedValue([]),
     createIdeaArtifact: vi.fn().mockResolvedValue({ id: 'artifact-new' }),
+    updateIdeaArtifact: vi.fn().mockResolvedValue({ id: 'artifact-updated' }),
     addIdeaComment: vi.fn().mockResolvedValue({ id: 'comment-new' }),
     ...overrides,
   };

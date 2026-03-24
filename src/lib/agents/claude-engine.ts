@@ -69,6 +69,21 @@ function buildInternalToolDefs(enabledFunctions: string[]): InternalToolDef[] {
       },
     });
   }
+  if (enabledFunctions.includes('updateIdeaArtifact')) {
+    defs.push({
+      name: 'updateIdeaArtifact',
+      description: 'Update an existing artifact content (and optionally title). Use this when revising an artifact based on feedback.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          artifactId: { type: 'string', description: 'ID of the artifact to update' },
+          title: { type: 'string', description: 'New title (optional, keeps existing if omitted)' },
+          content: { type: 'string', description: 'Revised artifact content (markdown)' },
+        },
+        required: ['artifactId', 'content'],
+      },
+    });
+  }
   if (enabledFunctions.includes('addIdeaComment')) {
     defs.push({
       name: 'addIdeaComment',
@@ -91,6 +106,7 @@ const INTERNAL_TOOL_NAMES = new Set([
   'listIdeaTasks',
   'listIdeaArtifacts',
   'createIdeaArtifact',
+  'updateIdeaArtifact',
   'addIdeaComment',
 ]);
 
@@ -109,6 +125,13 @@ async function executeInternalTool(
     case 'createIdeaArtifact': {
       const result = await tools.createIdeaArtifact(
         input as { title: string; content: string; artifactType: 'research' | 'document' | 'analysis' | 'brief' | 'other' },
+      );
+      return JSON.stringify(result);
+    }
+    case 'updateIdeaArtifact': {
+      const result = await tools.updateIdeaArtifact(
+        input.artifactId as string,
+        { title: input.title as string | undefined, content: input.content as string },
       );
       return JSON.stringify(result);
     }

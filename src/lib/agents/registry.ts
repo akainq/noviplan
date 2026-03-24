@@ -2,6 +2,7 @@ export type AgentSkillId =
   | 'manager.core.brainstorm'
   | 'manager.core.plan'
   | 'manager.core.execute'
+  | 'manager.core.revise'
   | 'marketing.page-cro'
   | 'marketing.signup-flow-cro'
   | 'marketing.onboarding-cro'
@@ -40,6 +41,7 @@ export const VALID_SKILL_IDS: AgentSkillId[] = [
   'manager.core.brainstorm',
   'manager.core.plan',
   'manager.core.execute',
+  'manager.core.revise',
   'marketing.page-cro',
   'marketing.signup-flow-cro',
   'marketing.onboarding-cro',
@@ -89,6 +91,7 @@ export interface AgentSkillContext {
   taskTitle: string;
   taskDescription: string | null;
   tools: ToolAdapter;
+  targetArtifactId?: string | null;
 }
 
 export interface ToolAdapter {
@@ -103,6 +106,10 @@ export interface ToolAdapter {
     title: string;
     content: string;
     artifactType: 'research' | 'document' | 'analysis' | 'brief' | 'other';
+  }): Promise<{ id: string }>;
+  updateIdeaArtifact(artifactId: string, data: {
+    title?: string;
+    content: string;
   }): Promise<{ id: string }>;
   addIdeaComment(content: string): Promise<{ id: string }>;
   listProjectArtifacts?(projectId: string): Promise<

@@ -1,5 +1,5 @@
 import { db } from '@/db';
-import { eq, asc } from 'drizzle-orm';
+import { eq, and, asc } from 'drizzle-orm';
 import {
   ideas,
   ideaTasks,
@@ -112,6 +112,33 @@ export function createToolAdapter(opts: {
           authorType: 'agent',
           authorId: userId,
         })
+        .returning({ id: ideaArtifacts.id });
+      return artifact;
+    },
+
+    async updateIdeaArtifact(artifactId: string, data: { title?: string; content: string }) {
+      if (isProjectContext) {
+        const update: Record<string, unknown> = {
+          content: data.content,
+          updatedAt: new Date(),
+        };
+        if (data.title) update.title = data.title;
+        const [artifact] = await db
+          .update(projectArtifacts)
+          .set(update)
+          .where(and(eq(projectArtifacts.id, artifactId), eq(projectArtifacts.projectId, projectId)))
+          .returning({ id: projectArtifacts.id });
+        return artifact;
+      }
+      const update: Record<string, unknown> = {
+        content: data.content,
+        updatedAt: new Date(),
+      };
+      if (data.title) update.title = data.title;
+      const [artifact] = await db
+        .update(ideaArtifacts)
+        .set(update)
+        .where(and(eq(ideaArtifacts.id, artifactId), eq(ideaArtifacts.ideaId, ideaId)))
         .returning({ id: ideaArtifacts.id });
       return artifact;
     },

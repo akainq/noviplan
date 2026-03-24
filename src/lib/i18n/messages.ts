@@ -4,6 +4,7 @@ export type MessageKey =
   | 'meta.description'
   | 'common.user'
   | 'common.loading'
+  | 'common.error'
   | 'common.cancel'
   | 'common.create'
   | 'common.createLoading'
@@ -123,6 +124,7 @@ export type MessageKey =
   | 'ideas.agentSkillBrainstorm'
   | 'ideas.agentSkillPlan'
   | 'ideas.agentSkillExecute'
+  | 'ideas.agentSkillRevise'
   | 'ideas.agentStatusIdle'
   | 'ideas.agentStatusQueued'
   | 'ideas.agentStatusRunning'
@@ -149,6 +151,10 @@ export type MessageKey =
   | 'ideas.agentPromptHint'
   | 'ideas.agentLaunch'
   | 'ideas.agentUserInstruction'
+  | 'ideas.sendToAgent'
+  | 'ideas.agentRevising'
+  | 'ideas.revisionFeedback'
+  | 'ideas.revisionStarted'
   | 'ideas.promoteWizardStep1'
   | 'ideas.promoteWizardStep2'
   | 'ideas.promoteWizardStep3'
@@ -258,6 +264,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'meta.description': 'Минималистичная система управления проектами',
     'common.user': 'Пользователь',
     'common.loading': 'Загрузка...',
+    'common.error': 'Произошла ошибка, попробуйте ещё раз',
     'common.cancel': 'Отмена',
     'common.create': 'Создать',
     'common.createLoading': 'Создание...',
@@ -380,6 +387,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.agentSkillBrainstorm': 'Мозговой штурм',
     'ideas.agentSkillPlan': 'Планирование',
     'ideas.agentSkillExecute': 'Исполнение',
+    'ideas.agentSkillRevise': 'Доработка',
     'ideas.agentStatusIdle': 'Ожидание',
     'ideas.agentStatusQueued': 'В очереди',
     'ideas.agentStatusRunning': 'Выполняется',
@@ -406,6 +414,10 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.agentPromptHint': 'Агент использует описание идеи, цель и существующие артефакты как контекст. Здесь укажите дополнительные указания.',
     'ideas.agentLaunch': 'Запустить',
     'ideas.agentUserInstruction': 'Инструкция пользователя',
+    'ideas.sendToAgent': 'Отправить агенту',
+    'ideas.agentRevising': 'Агент дорабатывает...',
+    'ideas.revisionFeedback': 'Что доработать?',
+    'ideas.revisionStarted': 'Доработка запущена',
     'ideas.promoteWizardStep1': 'Настройка проекта',
     'ideas.promoteWizardStep2': 'Выбор артефактов',
     'ideas.promoteWizardStep3': 'Подтверждение',
@@ -514,6 +526,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'meta.description': 'Minimalist project management system',
     'common.user': 'User',
     'common.loading': 'Loading...',
+    'common.error': 'Something went wrong, please try again',
     'common.cancel': 'Cancel',
     'common.create': 'Create',
     'common.createLoading': 'Creating...',
@@ -636,6 +649,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.agentSkillBrainstorm': 'Brainstorm',
     'ideas.agentSkillPlan': 'Plan',
     'ideas.agentSkillExecute': 'Execute',
+    'ideas.agentSkillRevise': 'Revision',
     'ideas.agentStatusIdle': 'Idle',
     'ideas.agentStatusQueued': 'Queued',
     'ideas.agentStatusRunning': 'Running',
@@ -662,6 +676,10 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.agentPromptHint': 'The agent uses the idea description, goal and existing artifacts as context. Add specific instructions here.',
     'ideas.agentLaunch': 'Launch',
     'ideas.agentUserInstruction': 'User instruction',
+    'ideas.sendToAgent': 'Send to Agent',
+    'ideas.agentRevising': 'Agent is revising...',
+    'ideas.revisionFeedback': 'What should be revised?',
+    'ideas.revisionStarted': 'Revision started',
     'ideas.promoteWizardStep1': 'Project setup',
     'ideas.promoteWizardStep2': 'Select artifacts',
     'ideas.promoteWizardStep3': 'Confirmation',

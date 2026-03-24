@@ -6,6 +6,7 @@ import {
   integer,
   timestamp,
   index,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { pgEnum } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
@@ -122,6 +123,9 @@ export const ideaTasks = pgTable(
     agentSkillId: varchar('agent_skill_id', { length: 100 }),
     agentStatus: agentStatusEnum('agent_status').default('idle'),
     agentResult: text('agent_result'),
+    targetArtifactId: uuid('target_artifact_id').references((): AnyPgColumn => ideaArtifacts.id, {
+      onDelete: 'set null',
+    }),
     priority: priorityEnum('priority').default('medium'),
     position: integer('position').notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -138,6 +142,10 @@ export const ideaTasksRelations = relations(ideaTasks, ({ one }) => ({
   assignee: one(users, {
     fields: [ideaTasks.assigneeId],
     references: [users.id],
+  }),
+  targetArtifact: one(ideaArtifacts, {
+    fields: [ideaTasks.targetArtifactId],
+    references: [ideaArtifacts.id],
   }),
 }));
 

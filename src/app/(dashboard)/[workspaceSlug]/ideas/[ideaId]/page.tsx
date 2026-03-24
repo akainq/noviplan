@@ -236,6 +236,8 @@ export default function IdeaDetailPage() {
         open={!!activeArtifact}
         onClose={() => setActiveArtifactId(null)}
         onUpdate={updateArtifact}
+        tasks={tasks}
+        onRevisionRequested={() => { fetchTasks(); fetchArtifacts(); }}
       />
     </div>
   );
