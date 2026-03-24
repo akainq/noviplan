@@ -2,6 +2,7 @@ import { pgTable, uuid, text, timestamp, index } from 'drizzle-orm/pg-core';
 import { tasks } from './tasks';
 import { users } from './users';
 import { relations } from 'drizzle-orm';
+import { authorTypeEnum } from './ideas';
 
 export const comments = pgTable(
   'comments',
@@ -13,6 +14,7 @@ export const comments = pgTable(
     authorId: uuid('author_id')
       .notNull()
       .references(() => users.id),
+    authorType: authorTypeEnum('author_type').default('human'),
     content: text('content').notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),

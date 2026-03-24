@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { X, MessageSquare, Paperclip, Clock, ArrowRight, Timer } from 'lucide-react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { X, MessageSquare, Paperclip, Clock, ArrowRight, Timer, Bot, Loader2, Send } from 'lucide-react';
 import { PriorityBadge } from '@/components/common/PriorityBadge';
 import { Avatar } from '@/components/common/Avatar';
 import { TagBadge } from '@/components/common/TagBadge';
@@ -9,11 +9,14 @@ import { formatRelativeDate, formatDate } from '@/lib/utils';
 import { formatEstimate } from '@/lib/estimate';
 import { computeTrackedSeconds, formatTrackedTime } from '@/lib/time-tracking';
 import { TiptapEditor } from '@/components/editor/TiptapEditor';
+import { cn } from '@/lib/utils';
+import { useLocale } from '@/components/i18n/LocaleProvider';
 import type { TaskData } from './TaskCard';
 
 interface Comment {
   id: string;
   content: string;
+  authorType?: 'human' | 'agent' | null;
   createdAt: string;
   author: { id: string; name: string; avatarUrl?: string | null };
 }
@@ -73,12 +76,15 @@ function TaskModalContent({
   onClose,
   onUpdate,
 }: TaskModalContentProps) {
+  const { t } = useLocale();
   const [comments, setComments] = useState<Comment[]>([]);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [statusLogs, setStatusLogs] = useState<StatusLogEntry[]>([]);
   const [newComment, setNewComment] = useState('');
   const [editTitle, setEditTitle] = useState(task.title);
   const [editDescription, setEditDescription] = useState(task.description ?? '');
+  const [agentThinking, setAgentThinking] = useState(false);
+  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const fetchComments = useCallback(async () => {
     try {
@@ -86,6 +92,39 @@ function TaskModalContent({
       if (res.ok) setComments(await res.json());
     } catch {}
   }, [projectId, task.id]);
+
+  const stopPolling = useCallback(() => {
+    if (pollingRef.current) {
+      clearInterval(pollingRef.current);
+      pollingRef.current = null;
+    }
+    setAgentThinking(false);
+  }, []);
+
+  const startPolling = useCallback(() => {
+    stopPolling();
+    setAgentThinking(true);
+    const prevCount = comments.length;
+    pollingRef.current = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/projects/${projectId}/tasks/${task.id}/comments`);
+        if (res.ok) {
+          const data: Comment[] = await res.json();
+          setComments(data);
+          const hasAgentReply = data.length > prevCount && data.some(
+            (c, i) => i >= prevCount && c.authorType === 'agent',
+          );
+          if (hasAgentReply) {
+            stopPolling();
+          }
+        }
+      } catch {}
+    }, 3000);
+  }, [projectId, task.id, comments.length, stopPolling]);
+
+  useEffect(() => {
+    return () => { stopPolling(); };
+  }, [stopPolling]);
 
   useEffect(() => {
     if (!open) return;
@@ -122,6 +161,25 @@ function TaskModalContent({
       if (res.ok) {
         setNewComment('');
         void fetchComments();
+      }
+    } catch {}
+  }
+
+  async function handleAskAgent() {
+    if (!newComment.trim()) return;
+    try {
+      const res = await fetch(`/api/projects/${projectId}/tasks/${task.id}/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: newComment, mentionAgent: true }),
+      });
+      if (res.ok) {
+        setNewComment('');
+        void fetchComments();
+        const data = await res.json();
+        if (data.agentTriggered) {
+          startPolling();
+        }
       }
     } catch {}
   }
@@ -196,6 +254,13 @@ function TaskModalContent({
                   {task.deadline}
                 </span>
               )}
+
+              {task.executorType === 'agent' && (
+                <span className="flex items-center gap-1 rounded bg-purple-100 px-1.5 py-0.5 text-xs font-medium text-purple-700">
+                  <Bot className="h-3 w-3" />
+                  {t('tasks.executorAgent')}
+                </span>
+              )}
             </div>
 
             {task.tags && task.tags.length > 0 && (
@@ -250,35 +315,78 @@ function TaskModalContent({
               </h3>
 
               <div className="space-y-4">
-                {comments.map((comment) => (
-                  <div key={comment.id} className="flex gap-2">
-                    <Avatar name={comment.author.name} avatarUrl={comment.author.avatarUrl} size="sm" />
-                    <div className="flex-1">
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-sm font-medium text-[var(--foreground)]">{comment.author.name}</span>
-                        <span className="text-xs text-[var(--muted)]">{formatRelativeDate(comment.createdAt)}</span>
+                {comments.map((comment) => {
+                  const isAgent = comment.authorType === 'agent';
+                  return (
+                    <div
+                      key={comment.id}
+                      className={cn(
+                        'flex gap-2 rounded-lg p-2 -mx-2',
+                        isAgent && 'bg-purple-50/60 border border-purple-100',
+                      )}
+                    >
+                      {isAgent ? (
+                        <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-purple-100">
+                          <Bot className="h-4 w-4 text-purple-600" />
+                        </div>
+                      ) : (
+                        <Avatar name={comment.author.name} avatarUrl={comment.author.avatarUrl} size="sm" />
+                      )}
+                      <div className="flex-1">
+                        <div className="flex items-baseline gap-2">
+                          <span className={cn(
+                            'text-sm font-medium',
+                            isAgent ? 'text-purple-700' : 'text-[var(--foreground)]',
+                          )}>
+                            {isAgent ? t('tasks.agentAssistant') : comment.author.name}
+                          </span>
+                          <span className="text-xs text-[var(--muted)]">{formatRelativeDate(comment.createdAt)}</span>
+                        </div>
+                        <p className="mt-0.5 whitespace-pre-wrap text-sm text-[var(--foreground)]">{comment.content}</p>
                       </div>
-                      <p className="mt-0.5 whitespace-pre-wrap text-sm text-[var(--foreground)]">{comment.content}</p>
                     </div>
+                  );
+                })}
+                {agentThinking && (
+                  <div className="flex items-center gap-2 rounded-lg border border-purple-100 bg-purple-50/60 p-3 -mx-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-purple-600" />
+                    <span className="text-sm text-purple-600">{t('tasks.agentThinking')}</span>
                   </div>
-                ))}
+                )}
               </div>
 
               <div className="mt-4 flex gap-2">
                 <textarea
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleAddComment();
+                    }
+                  }}
                   placeholder="Написать комментарий..."
                   rows={2}
                   className="flex-1 rounded-md border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
                 />
-                <button
-                  onClick={handleAddComment}
-                  disabled={!newComment.trim()}
-                  className="self-end rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white transition-colors hover:opacity-90 disabled:opacity-40"
-                >
-                  Отправить
-                </button>
+                <div className="flex flex-col gap-1 self-end">
+                  <button
+                    onClick={handleAddComment}
+                    disabled={!newComment.trim()}
+                    className="rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white transition-colors hover:opacity-90 disabled:opacity-40"
+                    title={t('common.create')}
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    onClick={handleAskAgent}
+                    disabled={!newComment.trim() || agentThinking}
+                    className="flex items-center justify-center gap-1 rounded-md bg-purple-600 px-4 py-2 text-xs font-medium text-white hover:bg-purple-700 disabled:opacity-40"
+                    title={t('tasks.askAgent')}
+                  >
+                    <Bot className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -293,11 +401,9 @@ function TaskModalContent({
               <div className="mt-4 space-y-0">
                 {statusLogs.map((log, i) => (
                   <div key={log.id} className="relative flex gap-3 pb-4">
-                    {/* Timeline line */}
                     {i < statusLogs.length - 1 && (
                       <div className="absolute left-[7px] top-5 h-full w-px bg-[var(--border)]" />
                     )}
-                    {/* Dot */}
                     <div className="relative z-10 mt-1 h-3.5 w-3.5 flex-shrink-0 rounded-full border-2 border-[var(--accent)] bg-white" />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1 text-xs text-[var(--foreground)]">

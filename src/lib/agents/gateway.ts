@@ -1,6 +1,6 @@
 import { db } from '@/db';
 import { eq, and, asc } from 'drizzle-orm';
-import { ideaTasks, ideaArtifacts, ideaComments, agentConfigs, tasks, projects, users } from '@/db/schema';
+import { ideaTasks, ideaArtifacts, ideaComments, agentConfigs, tasks, projects, users, comments, columns } from '@/db/schema';
 import { getSkill } from './registry';
 import { createToolAdapter, loadIdeaForAgent } from './tool-adapter';
 import { registerManagerCoreSkills } from './manager-core';
@@ -376,6 +376,130 @@ export async function runProjectAgentTask(opts: {
     await setProjectTaskAgentStatus(taskId, 'failed', `Error: ${message}`);
   } finally {
     runningTasks.delete(taskId);
+  }
+}
+
+const runningComments = new Set<string>();
+
+export function isAgentCommentRunning(taskId: string): boolean {
+  return runningComments.has(taskId);
+}
+
+export async function runAgentComment(opts: {
+  taskId: string;
+  projectId: string;
+  userId: string;
+  userMessage: string;
+}): Promise<void> {
+  const { taskId, projectId, userId, userMessage } = opts;
+
+  if (runningComments.has(taskId)) return;
+  runningComments.add(taskId);
+
+  try {
+    if (!process.env.ANTHROPIC_API_KEY) {
+      await db.insert(comments).values({
+        taskId,
+        authorId: userId,
+        authorType: 'agent',
+        content: 'ANTHROPIC_API_KEY is not configured. Cannot process agent requests.',
+      });
+      return;
+    }
+
+    const [task] = await db
+      .select({
+        id: tasks.id,
+        title: tasks.title,
+        description: tasks.description,
+        columnId: tasks.columnId,
+      })
+      .from(tasks)
+      .where(eq(tasks.id, taskId))
+      .limit(1);
+
+    if (!task) return;
+
+    const [column] = await db
+      .select({ name: columns.name, columnType: columns.columnType })
+      .from(columns)
+      .where(eq(columns.id, task.columnId))
+      .limit(1);
+
+    const [project] = await db
+      .select({ name: projects.name, description: projects.description })
+      .from(projects)
+      .where(eq(projects.id, projectId))
+      .limit(1);
+
+    const existingComments = await db
+      .select({
+        content: comments.content,
+        authorType: comments.authorType,
+        authorName: users.name,
+        createdAt: comments.createdAt,
+      })
+      .from(comments)
+      .leftJoin(users, eq(comments.authorId, users.id))
+      .where(eq(comments.taskId, taskId))
+      .orderBy(asc(comments.createdAt));
+
+    const commentsBlock = existingComments.length > 0
+      ? existingComments.map((c) => {
+          const author = c.authorType === 'agent' ? 'AI Assistant' : (c.authorName ?? 'User');
+          return `**${author}**: ${c.content}`;
+        }).join('\n\n')
+      : '';
+
+    const systemPrompt = [
+      'You are an AI assistant integrated into a project management tool.',
+      'You help team members with their tasks by answering questions, providing suggestions, and offering analysis.',
+      'Be concise, practical, and helpful. Respond in the same language the user writes in.',
+      'You have context about the task, project, and previous comments.',
+    ].join(' ');
+
+    const contextParts = [
+      `# Project: ${project?.name ?? 'Unknown'}`,
+      project?.description ? `Description: ${project.description}` : '',
+      '',
+      `# Task: ${task.title}`,
+      `Status: ${column?.name ?? 'Unknown'} (${column?.columnType ?? 'unknown'})`,
+      task.description ? `\nDescription:\n${task.description}` : '',
+      '',
+      commentsBlock ? `# Previous Comments\n${commentsBlock}\n` : '',
+      `# User Request\n${userMessage}`,
+    ].filter(Boolean).join('\n');
+
+    const result = await runClaudeAgent({
+      systemPrompt,
+      userMessage: contextParts,
+      claudeTools: [],
+      internalFunctions: [],
+      toolAdapter: createToolAdapter({
+        ideaId: '',
+        taskId,
+        userId,
+        workspaceId: '',
+        projectId,
+      }),
+    });
+
+    await db.insert(comments).values({
+      taskId,
+      authorId: userId,
+      authorType: 'agent',
+      content: result,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    await db.insert(comments).values({
+      taskId,
+      authorId: userId,
+      authorType: 'agent',
+      content: `Error: ${message}`,
+    });
+  } finally {
+    runningComments.delete(taskId);
   }
 }
 

@@ -4,6 +4,8 @@ import { tasks } from './tasks';
 import { users } from './users';
 import { sqliteTimestamp, sqliteUuid } from './helpers';
 
+const authorTypeValues = ['human', 'agent'] as const;
+
 export const comments = sqliteTable(
   'comments',
   {
@@ -14,6 +16,7 @@ export const comments = sqliteTable(
     authorId: text('author_id')
       .notNull()
       .references(() => users.id),
+    authorType: text('author_type', { enum: authorTypeValues }).default('human'),
     content: text('content').notNull(),
     createdAt: sqliteTimestamp('created_at').notNull(),
     updatedAt: sqliteTimestamp('updated_at').notNull(),

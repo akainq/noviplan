@@ -127,6 +127,7 @@ export const updateTagSchema = z.object({
 // Comments
 export const createCommentSchema = z.object({
   content: z.string().min(1),
+  mentionAgent: z.boolean().optional(),
 });
 
 // Members

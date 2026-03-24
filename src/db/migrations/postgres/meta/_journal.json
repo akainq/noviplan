@@ -29,6 +29,13 @@
       "when": 1774363262285,
       "tag": "0003_natural_red_ghost",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1774373118932,
+      "tag": "0004_shiny_revanche",
+      "breakpoints": true
     }
   ]
 }

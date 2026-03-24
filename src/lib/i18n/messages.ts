@@ -257,7 +257,13 @@ export type MessageKey =
   | 'tasks.agentFailed'
   | 'tasks.agentDone'
   | 'tasks.agentNoKey'
-  | 'tasks.agentSelectCategory';
+  | 'tasks.agentSelectCategory'
+  | 'tasks.askAgent'
+  | 'tasks.agentThinking'
+  | 'tasks.agentAssistant'
+  | 'tasks.executorType'
+  | 'tasks.delegateToAgent'
+  | 'tasks.agentBusy';
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   ru: {
@@ -521,6 +527,12 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'tasks.agentDone': 'Готово',
     'tasks.agentNoKey': 'Требуется ANTHROPIC_API_KEY',
     'tasks.agentSelectCategory': 'Выберите категорию',
+    'tasks.askAgent': 'Спросить агента',
+    'tasks.agentThinking': 'Агент думает...',
+    'tasks.agentAssistant': 'AI-ассистент',
+    'tasks.executorType': 'Тип исполнителя',
+    'tasks.delegateToAgent': 'Делегировать агенту',
+    'tasks.agentBusy': 'Агент уже обрабатывает запрос',
   },
   en: {
     'meta.description': 'Minimalist project management system',
@@ -783,5 +795,11 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'tasks.agentDone': 'Done',
     'tasks.agentNoKey': 'ANTHROPIC_API_KEY required',
     'tasks.agentSelectCategory': 'Select category',
+    'tasks.askAgent': 'Ask Agent',
+    'tasks.agentThinking': 'Agent is thinking...',
+    'tasks.agentAssistant': 'AI Assistant',
+    'tasks.executorType': 'Executor type',
+    'tasks.delegateToAgent': 'Delegate to agent',
+    'tasks.agentBusy': 'Agent is already processing a request',
   },
 };

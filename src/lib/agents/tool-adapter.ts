@@ -150,6 +150,7 @@ export function createToolAdapter(opts: {
           .values({
             taskId,
             authorId: userId,
+            authorType: 'agent',
             content,
           })
           .returning({ id: comments.id });
