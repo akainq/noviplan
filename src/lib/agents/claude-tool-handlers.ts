@@ -1,9 +1,81 @@
 import { execSync } from 'child_process';
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'fs';
-import { join, dirname } from 'path';
+import { join, dirname, resolve, normalize, sep } from 'path';
 
 const COMMAND_TIMEOUT_MS = 30_000;
 const MAX_OUTPUT_CHARS = 50_000;
+
+// --- Bash security ---
+
+const BLOCKED_BASH_PATTERNS: RegExp[] = [
+  /\brm\s+(-\w*r\w*\s+)*(-\w*f\w*\s+)*\//,
+  /\bmkfs\b/,
+  /\bdd\s/,
+  /\b(shutdown|reboot|halt|poweroff|init\s+[06])\b/,
+  /:()\s*\{/,
+  />\s*\/dev\/[hs]d/,
+  /\bcurl\b[^|]*\|\s*(bash|sh|zsh)\b/,
+  /\bwget\b[^|]*\|\s*(bash|sh|zsh)\b/,
+];
+
+const SECRET_ENV_KEYS = [
+  'ANTHROPIC_API_KEY',
+  'AUTH_SECRET',
+  'DATABASE_URL',
+  'S3_SECRET_KEY',
+  'S3_ACCESS_KEY',
+  'AUTH_GOOGLE_SECRET',
+  'AUTH_GOOGLE_ID',
+];
+
+function validateBashCommand(command: string): string | null {
+  for (const pattern of BLOCKED_BASH_PATTERNS) {
+    if (pattern.test(command)) {
+      return 'Error: command blocked by security policy';
+    }
+  }
+  return null;
+}
+
+function getSanitizedEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  for (const key of SECRET_ENV_KEYS) {
+    delete env[key];
+  }
+  return env;
+}
+
+// --- Text editor security ---
+
+const AGENT_WORKSPACE_ROOT = normalize(
+  process.env.AGENT_WORKSPACE_DIR || process.cwd(),
+);
+
+const SENSITIVE_FILE_PATTERNS: RegExp[] = [
+  /[/\\]\.env(\.\w+)?$/i,
+  /[/\\]\.git[/\\]/,
+  /[/\\]\.ssh[/\\]/,
+  /[/\\]id_rsa/i,
+];
+
+function validateFilePath(filePath: string): string | null {
+  const resolved = normalize(resolve(AGENT_WORKSPACE_ROOT, filePath));
+
+  if (
+    resolved !== AGENT_WORKSPACE_ROOT &&
+    !resolved.startsWith(AGENT_WORKSPACE_ROOT + sep)
+  ) {
+    return 'Error: path is outside the allowed workspace directory';
+  }
+
+  for (const pattern of SENSITIVE_FILE_PATTERNS) {
+    if (pattern.test(resolved)) {
+      return 'Error: access to this file is restricted by security policy';
+    }
+  }
+
+  return null;
+}
 
 function truncate(text: string, max = MAX_OUTPUT_CHARS): string {
   if (text.length <= max) return text;
@@ -21,12 +93,17 @@ export async function handleBash(input: {
     return 'Error: no command provided';
   }
 
+  const violation = validateBashCommand(input.command);
+  if (violation) return violation;
+
   try {
     const result = execSync(input.command, {
       timeout: COMMAND_TIMEOUT_MS,
       encoding: 'utf-8',
       stdio: ['pipe', 'pipe', 'pipe'],
       maxBuffer: 5 * 1024 * 1024,
+      env: getSanitizedEnv(),
+      cwd: AGENT_WORKSPACE_ROOT,
     });
     return truncate(result);
   } catch (error: unknown) {
@@ -46,6 +123,9 @@ export async function handleTextEditor(input: {
   view_range?: [number, number];
 }): Promise<string> {
   const { command, path: filePath } = input;
+
+  const pathError = validateFilePath(filePath);
+  if (pathError) return pathError;
 
   try {
     switch (command) {
@@ -120,10 +200,6 @@ export async function handleCodeExecution(input: {
   return `[code_execution is handled natively by Claude API in a sandboxed environment]`;
 }
 
-export async function handleComputerUse(input: Record<string, unknown>): Promise<string> {
-  return 'Error: computer_use tool requires a desktop environment and is not yet implemented server-side.';
-}
-
 export async function dispatchToolCall(
   toolName: string,
   toolInput: Record<string, unknown>,
@@ -139,8 +215,6 @@ export async function dispatchToolCall(
       return handleWebFetch(toolInput as Parameters<typeof handleWebFetch>[0]);
     case 'code_execution':
       return handleCodeExecution(toolInput as Parameters<typeof handleCodeExecution>[0]);
-    case 'computer':
-      return handleComputerUse(toolInput);
     default:
       return `Error: unknown tool: ${toolName}`;
   }

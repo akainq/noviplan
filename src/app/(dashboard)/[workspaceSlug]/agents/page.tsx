@@ -67,7 +67,6 @@ const FUNCTION_I18N: Record<FunctionKey, MessageKey> = {
 const CLAUDE_TOOLS_UI: { id: string; i18nKey: MessageKey; beta?: boolean }[] = [
   { id: 'claude:bash', i18nKey: 'agents.claudeTool.bash' },
   { id: 'claude:text_editor', i18nKey: 'agents.claudeTool.textEditor' },
-  { id: 'claude:computer_use', i18nKey: 'agents.claudeTool.computerUse', beta: true },
   { id: 'claude:code_execution', i18nKey: 'agents.claudeTool.codeExecution' },
   { id: 'claude:web_search', i18nKey: 'agents.claudeTool.webSearch' },
   { id: 'claude:web_fetch', i18nKey: 'agents.claudeTool.webFetch' },

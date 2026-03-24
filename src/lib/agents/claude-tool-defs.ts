@@ -5,7 +5,6 @@ export interface ClaudeToolDef {
   apiType: string;
   apiName: string;
   i18nKey: MessageKey;
-  beta?: boolean;
 }
 
 export const CLAUDE_TOOLS: ClaudeToolDef[] = [
@@ -22,13 +21,6 @@ export const CLAUDE_TOOLS: ClaudeToolDef[] = [
     i18nKey: 'agents.claudeTool.textEditor',
   },
   {
-    id: 'claude:computer_use',
-    apiType: 'computer_20251124',
-    apiName: 'computer',
-    i18nKey: 'agents.claudeTool.computerUse',
-    beta: true,
-  },
-  {
     id: 'claude:code_execution',
     apiType: 'code_execution_20250825',
     apiName: 'code_execution',
@@ -42,7 +34,7 @@ export const CLAUDE_TOOLS: ClaudeToolDef[] = [
   },
   {
     id: 'claude:web_fetch',
-    apiType: 'web_fetch_20250305',
+    apiType: 'web_fetch_20250910',
     apiName: 'web_fetch',
     i18nKey: 'agents.claudeTool.webFetch',
   },
