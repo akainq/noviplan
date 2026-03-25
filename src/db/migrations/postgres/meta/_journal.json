@@ -43,6 +43,13 @@
       "when": 1774447331920,
       "tag": "0005_salty_patch",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1774450946732,
+      "tag": "0006_mute_skin",
+      "breakpoints": true
     }
   ]
 }
