@@ -4,6 +4,7 @@ import {
   validationSteps,
   ideas,
   ideaArtifacts,
+  ideaComments,
 } from '@/db/schema';
 import { eq, and, lte } from 'drizzle-orm';
 import { createValidationRun } from './dispatcher';
@@ -53,11 +54,17 @@ async function processStep(
   stepId: string,
   userId: string,
   previousFeedback?: CriticVerdict | null,
+  userFeedback?: string | null,
 ): Promise<void> {
   try {
     await setStepStatus(stepId, 'running');
 
-    const { artifactContent } = await executeStep(stepId, userId, previousFeedback);
+    const { artifactContent } = await executeStep(
+      stepId,
+      userId,
+      previousFeedback,
+      userFeedback,
+    );
 
     const [step] = await db
       .select()
@@ -135,7 +142,42 @@ export async function retryRejectedStep(
   runId: string,
   stepId: string,
   userId: string,
+  userFeedback?: string | null,
 ): Promise<void> {
+  const [step] = await db
+    .select({
+      id: validationSteps.id,
+      stepNumber: validationSteps.stepNumber,
+      stepTag: validationSteps.stepTag,
+      runId: validationSteps.runId,
+    })
+    .from(validationSteps)
+    .where(eq(validationSteps.id, stepId))
+    .limit(1);
+
+  if (!step) {
+    throw new Error('Validation step not found');
+  }
+
+  const [run] = await db
+    .select({ ideaId: validationRuns.ideaId })
+    .from(validationRuns)
+    .where(eq(validationRuns.id, runId))
+    .limit(1);
+
+  if (!run) {
+    throw new Error('Validation run not found');
+  }
+
+  if (userFeedback && userFeedback.trim().length > 0) {
+    await db.insert(ideaComments).values({
+      ideaId: run.ideaId,
+      authorId: userId,
+      authorType: 'human',
+      content: `Validation retry feedback (step ${step.stepNumber}, ${step.stepTag}):\n${userFeedback.trim()}`,
+    });
+  }
+
   await db
     .update(validationSteps)
     .set({ retryCount: 0, status: 'pending', updatedAt: new Date() })
@@ -146,7 +188,7 @@ export async function retryRejectedStep(
     .set({ status: 'running', updatedAt: new Date() })
     .where(eq(validationRuns.id, runId));
 
-  await processStep(runId, stepId, userId);
+  await processStep(runId, stepId, userId, undefined, userFeedback ?? null);
 }
 
 async function runCriticAndHandle(

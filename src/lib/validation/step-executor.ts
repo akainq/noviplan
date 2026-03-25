@@ -21,6 +21,7 @@ export async function executeStep(
   stepId: string,
   userId: string,
   previousFeedback?: CriticVerdict | null,
+  userFeedback?: string | null,
 ): Promise<ExecuteStepResult> {
   const [step] = await db
     .select()
@@ -69,6 +70,7 @@ export async function executeStep(
     executorPrompt: stepDef.executorPrompt,
     dependencyContext,
     previousFeedback,
+    userFeedback: userFeedback ?? null,
     retryCount: step.retryCount,
   });
 
@@ -134,6 +136,7 @@ interface UserMessageParams {
   executorPrompt: string;
   dependencyContext: string | null;
   previousFeedback?: CriticVerdict | null;
+  userFeedback?: string | null;
   retryCount: number;
 }
 
@@ -157,6 +160,9 @@ function buildExecutorUserMessage(params: UserMessageParams): string {
 
   if (params.previousFeedback && params.retryCount > 0) {
     parts.push(buildRetryBlock(params.previousFeedback));
+  }
+  if (params.userFeedback && params.userFeedback.trim().length > 0) {
+    parts.push(`\n## Комментарий пользователя для доработки\n${params.userFeedback}`);
   }
 
   return parts.join('\n');

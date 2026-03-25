@@ -4,10 +4,11 @@ import { ideas, validationSteps, validationRuns } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { requireAuth, requireWorkspaceMember, jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
 import { retryRejectedStep } from '@/lib/validation/pipeline-runner';
+import { validationRetrySchema } from '@/lib/validators';
 
 type Params = { params: Promise<{ ideaId: string; stepId: string }> };
 
-export async function POST(_req: NextRequest, { params }: Params) {
+export async function POST(req: NextRequest, { params }: Params) {
   try {
     const session = await requireAuth();
     const { ideaId, stepId } = await params;
@@ -37,7 +38,11 @@ export async function POST(_req: NextRequest, { params }: Params) {
 
     if (!run) return jsonError('Пайплайн не найден', 404);
 
-    retryRejectedStep(run.id, stepId, session.user.id).catch((err) => {
+    const body = await req.json().catch(() => ({}));
+    const parsed = validationRetrySchema.safeParse(body);
+    if (!parsed.success) return jsonError('Некорректные данные', 400);
+
+    retryRejectedStep(run.id, stepId, session.user.id, parsed.data.userFeedback).catch((err) => {
       console.error(`[validate/retry] Error retrying step ${stepId}:`, err);
     });
 

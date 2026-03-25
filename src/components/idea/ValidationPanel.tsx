@@ -15,6 +15,7 @@ import {
   Eye,
   ChevronDown,
   ChevronUp,
+  Send,
 } from 'lucide-react';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { cn } from '@/lib/utils';
@@ -64,6 +65,8 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
   const [expandedStep, setExpandedStep] = useState<string | null>(null);
   const [decisionNote, setDecisionNote] = useState('');
   const [decidingAs, setDecidingAs] = useState<'go' | 'no_go' | null>(null);
+  const [feedbackByStep, setFeedbackByStep] = useState<Record<string, string>>({});
+  const [retryingStepId, setRetryingStepId] = useState<string | null>(null);
 
   if (loading) {
     return (
@@ -121,6 +124,18 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
     (s) => s.status === 'accepted' || s.status === 'skipped',
   ).length;
   const progress = steps.length > 0 ? (completedCount / steps.length) * 100 : 0;
+  const pausedSteps = sortedSteps.filter(
+    (s) => s.status === 'rejected' || s.status === 'escalated',
+  );
+  const latestReviewByStep = new Map<string, ValidationReviewData>();
+  for (const step of pausedSteps) {
+    const latest = reviews
+      .filter((r) => r.stepId === step.id)
+      .sort((a, b) => b.attemptNumber - a.attemptNumber)[0];
+    if (latest) {
+      latestReviewByStep.set(step.id, latest);
+    }
+  }
 
   return (
     <div className="rounded-lg border border-[var(--border)]">
@@ -158,9 +173,107 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
       </div>
 
       {isPaused && (
-        <div className="mx-4 mt-2 flex items-center gap-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-700">
-          <AlertTriangle className="h-3.5 w-3.5" />
-          {t('validation.paused')}
+        <div className="mx-4 mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4 w-4 text-amber-700" />
+            <div className="flex-1">
+              <p className="text-sm font-semibold text-amber-900">
+                {t('validation.pausedActionTitle')}
+              </p>
+              <p className="mt-1 text-xs text-amber-800">
+                {t('validation.pausedActionDesc')}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-3 space-y-3">
+            {pausedSteps.map((step) => {
+              const stepTitle =
+                STEP_TITLES[step.stepTag]?.[locale === 'en' ? 'en' : 'ru'] ?? step.stepTag;
+              const latestReview = latestReviewByStep.get(step.id);
+              const feedback = feedbackByStep[step.id] ?? '';
+              const isSubmitting = retryingStepId === step.id;
+
+              return (
+                <div
+                  key={step.id}
+                  className="rounded-md border border-amber-200 bg-white p-3"
+                >
+                  <p className="text-xs font-semibold text-[var(--foreground)]">
+                    {t('validation.stepNeedsAction')}: {step.stepNumber}. {stepTitle}
+                  </p>
+                  {latestReview && (
+                    <p className="mt-1 text-xs text-[var(--muted)]">
+                      {t('validation.critic')} · {t('validation.score')}:{' '}
+                      {(latestReview.score * 100).toFixed(0)}% ·{' '}
+                      {t(`validation.verdict.${latestReview.verdict}` as MessageKey)}
+                    </p>
+                  )}
+
+                  <div className="mt-2">
+                    <p className="mb-1 text-xs font-medium text-[var(--foreground)]">
+                      {t('validation.latestIssues')}
+                    </p>
+                    {latestReview?.issues?.length ? (
+                      <ul className="space-y-1">
+                        {latestReview.issues.map((issue, idx) => (
+                          <li key={idx} className="text-xs text-[var(--muted)]">
+                            - {issue.description}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-xs text-[var(--muted)]">{t('validation.noIssues')}</p>
+                    )}
+                  </div>
+
+                  <label className="mt-3 block text-xs font-medium text-[var(--foreground)]">
+                    {t('validation.retryFeedbackLabel')}
+                  </label>
+                  <textarea
+                    value={feedback}
+                    onChange={(e) =>
+                      setFeedbackByStep((prev) => ({ ...prev, [step.id]: e.target.value }))
+                    }
+                    placeholder={t('validation.retryFeedbackPlaceholder')}
+                    rows={3}
+                    className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)]"
+                  />
+
+                  <div className="mt-2 flex items-center gap-2">
+                    <button
+                      onClick={async () => {
+                        setRetryingStepId(step.id);
+                        await retryStep(step.id, feedbackByStep[step.id]?.trim() || undefined);
+                        setRetryingStepId(null);
+                      }}
+                      disabled={isSubmitting}
+                      className="flex items-center gap-1 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                          {t('validation.retrySending')}
+                        </>
+                      ) : (
+                        <>
+                          <Send className="h-3 w-3" />
+                          {t('validation.retrySend')}
+                        </>
+                      )}
+                    </button>
+                    <button
+                      onClick={() => skipStep(step.id)}
+                      className="flex items-center gap-1 rounded-md border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--foreground)] hover:bg-[var(--hover-bg)]"
+                    >
+                      <SkipForward className="h-3 w-3" />
+                      {t('validation.skip')}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 

@@ -204,6 +204,15 @@ export type MessageKey =
   | 'validation.verdict.REJECT'
   | 'validation.escalated'
   | 'validation.paused'
+  | 'validation.pausedActionTitle'
+  | 'validation.pausedActionDesc'
+  | 'validation.stepNeedsAction'
+  | 'validation.latestIssues'
+  | 'validation.noIssues'
+  | 'validation.retryFeedbackLabel'
+  | 'validation.retryFeedbackPlaceholder'
+  | 'validation.retrySend'
+  | 'validation.retrySending'
   | 'projectArtifacts.title'
   | 'projectArtifacts.empty'
   | 'projectArtifacts.new'
@@ -506,6 +515,15 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.verdict.REJECT': 'Отклонён',
     'validation.escalated': 'Шаг требует внимания — найдены критические проблемы',
     'validation.paused': 'Пайплайн на паузе — есть отклонённые шаги',
+    'validation.pausedActionTitle': 'Пайплайн на паузе: требуется ваше действие',
+    'validation.pausedActionDesc': 'Проверьте проблемы, добавьте комментарий для агента и отправьте шаг на доработку.',
+    'validation.stepNeedsAction': 'Требует доработки',
+    'validation.latestIssues': 'Последние замечания критика',
+    'validation.noIssues': 'Подробные замечания отсутствуют',
+    'validation.retryFeedbackLabel': 'Комментарий для доработки',
+    'validation.retryFeedbackPlaceholder': 'Что нужно исправить в следующей попытке...',
+    'validation.retrySend': 'Отправить на доработку',
+    'validation.retrySending': 'Отправка...',
     'projectArtifacts.title': 'Артефакты проекта',
     'projectArtifacts.empty': 'Нет артефактов',
     'projectArtifacts.new': 'Новый артефакт',
@@ -807,6 +825,15 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.verdict.REJECT': 'Rejected',
     'validation.escalated': 'Step requires attention — critical issues found',
     'validation.paused': 'Pipeline paused — rejected steps need attention',
+    'validation.pausedActionTitle': 'Pipeline paused: your action is required',
+    'validation.pausedActionDesc': 'Review the issues, add feedback for the agent, and send the step for rework.',
+    'validation.stepNeedsAction': 'Needs rework',
+    'validation.latestIssues': 'Latest critic issues',
+    'validation.noIssues': 'No detailed issues provided',
+    'validation.retryFeedbackLabel': 'Rework feedback',
+    'validation.retryFeedbackPlaceholder': 'What should be fixed in the next attempt...',
+    'validation.retrySend': 'Send for rework',
+    'validation.retrySending': 'Sending...',
     'projectArtifacts.title': 'Project artifacts',
     'projectArtifacts.empty': 'No artifacts',
     'projectArtifacts.new': 'New artifact',

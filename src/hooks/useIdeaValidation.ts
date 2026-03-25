@@ -145,9 +145,11 @@ export function useIdeaValidation({ ideaId }: UseIdeaValidationOptions) {
   );
 
   const retryStep = useCallback(
-    async (stepId: string) => {
+    async (stepId: string, userFeedback?: string) => {
       await fetch(`/api/ideas/${ideaId}/validate/steps/${stepId}/retry`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userFeedback }),
       });
       await fetchValidation();
     },

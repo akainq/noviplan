@@ -320,6 +320,10 @@ export const validationDecisionSchema = z.object({
   decisionNote: z.string().optional(),
 });
 
+export const validationRetrySchema = z.object({
+  userFeedback: z.string().max(10_000).optional(),
+});
+
 // Project Artifacts
 export const createProjectArtifactSchema = z.object({
   title: z.string().min(1).max(500),
