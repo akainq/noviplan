@@ -274,6 +274,18 @@ export const updateAgentConfigSchema = z.object({
   acpToken: z.string().optional().nullable(),
 });
 
+// Workspace ENV Variables
+export const workspaceEnvVarKeySchema = z
+  .string()
+  .min(2)
+  .max(80)
+  .regex(/^[A-Z][A-Z0-9_]*$/);
+
+export const upsertWorkspaceEnvVarSchema = z.object({
+  key: workspaceEnvVarKeySchema,
+  value: z.string().min(1).max(10_000),
+});
+
 // Validation Pipeline
 export const criticIssueSchema = z.object({
   field: z.string(),

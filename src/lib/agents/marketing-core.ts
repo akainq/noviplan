@@ -2,6 +2,7 @@ import { registerSkill, type AgentSkillContext, type AgentSkillId } from './regi
 import { MARKETING_SKILLS, getMarketingSkill } from './marketing-skills';
 import { runClaudeAgent } from './claude-engine';
 import { buildClaudeToolsArray } from './claude-tool-defs';
+import { getWorkspaceEnvMap } from '@/lib/workspace-env';
 
 async function executeMarketingSkill(ctx: AgentSkillContext): Promise<string> {
   const skillId = (ctx as unknown as { _skillId?: string })._skillId;
@@ -66,6 +67,7 @@ async function executeMarketingSkill(ctx: AgentSkillContext): Promise<string> {
   }
 
   const claudeTools = buildClaudeToolsArray(['claude:web_search']);
+  const workspaceEnv = await getWorkspaceEnvMap(ctx.workspaceId);
 
   const result = await runClaudeAgent({
     systemPrompt: def.systemPrompt,
@@ -73,6 +75,7 @@ async function executeMarketingSkill(ctx: AgentSkillContext): Promise<string> {
     claudeTools,
     internalFunctions: ['listIdeaArtifacts', 'createIdeaArtifact', 'addIdeaComment'],
     toolAdapter: ctx.tools,
+    workspaceEnv,
   });
 
   return result;

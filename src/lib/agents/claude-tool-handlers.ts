@@ -1,6 +1,6 @@
 import { execSync } from 'child_process';
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'fs';
-import { join, dirname, resolve, normalize, sep } from 'path';
+import { dirname, resolve, normalize, sep } from 'path';
 
 const COMMAND_TIMEOUT_MS = 30_000;
 const MAX_OUTPUT_CHARS = 50_000;
@@ -85,6 +85,7 @@ function truncate(text: string, max = MAX_OUTPUT_CHARS): string {
 export async function handleBash(input: {
   command?: string;
   restart?: boolean;
+  workspaceEnv?: Record<string, string>;
 }): Promise<string> {
   if (input.restart) {
     return 'Bash session restarted.';
@@ -102,7 +103,10 @@ export async function handleBash(input: {
       encoding: 'utf-8',
       stdio: ['pipe', 'pipe', 'pipe'],
       maxBuffer: 5 * 1024 * 1024,
-      env: getSanitizedEnv(),
+      env: {
+        ...getSanitizedEnv(),
+        ...(input.workspaceEnv ?? {}),
+      },
       cwd: AGENT_WORKSPACE_ROOT,
     });
     return truncate(result);
@@ -185,28 +189,35 @@ export async function handleTextEditor(input: {
 export async function handleWebSearch(input: {
   query: string;
 }): Promise<string> {
+  void input;
   return `[web_search is handled natively by Claude API — no local handler needed]`;
 }
 
 export async function handleWebFetch(input: {
   url: string;
 }): Promise<string> {
+  void input;
   return `[web_fetch is handled natively by Claude API — no local handler needed]`;
 }
 
 export async function handleCodeExecution(input: {
   code: string;
 }): Promise<string> {
+  void input;
   return `[code_execution is handled natively by Claude API in a sandboxed environment]`;
 }
 
 export async function dispatchToolCall(
   toolName: string,
   toolInput: Record<string, unknown>,
+  opts?: { workspaceEnv?: Record<string, string> },
 ): Promise<string> {
   switch (toolName) {
     case 'bash':
-      return handleBash(toolInput as Parameters<typeof handleBash>[0]);
+      return handleBash({
+        ...(toolInput as Parameters<typeof handleBash>[0]),
+        workspaceEnv: opts?.workspaceEnv,
+      });
     case 'str_replace_based_edit_tool':
       return handleTextEditor(toolInput as Parameters<typeof handleTextEditor>[0]);
     case 'web_search':

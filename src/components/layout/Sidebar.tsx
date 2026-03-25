@@ -334,6 +334,19 @@ export function Sidebar({
           {t('sidebar.skillLibrary')}
         </Link>
 
+        <Link
+          href={`/${workspaceSlug}/settings`}
+          className={cn(
+            'mt-0.5 flex items-center gap-2 rounded-md px-2 py-1 text-sm transition-colors',
+            pathname === `/${workspaceSlug}/settings`
+              ? 'bg-[var(--hover-bg)] text-[var(--foreground)]'
+              : 'text-[var(--muted)] hover:bg-[var(--hover-bg)] hover:text-[var(--foreground)]',
+          )}
+        >
+          <KeyRound className="h-4 w-4 opacity-60" />
+          ENV Keys
+        </Link>
+
         <div className="mt-4">
           <button
             onClick={() => setExpanded(!expanded)}

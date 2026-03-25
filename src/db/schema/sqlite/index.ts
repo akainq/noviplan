@@ -14,3 +14,4 @@ export * from './ideas';
 export * from './project-artifacts';
 export * from './agent-configs';
 export * from './validation';
+export * from './workspace-env-vars';

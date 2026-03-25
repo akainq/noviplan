@@ -8,6 +8,7 @@ import { registerMarketingSkills } from './marketing-core';
 import { isClaudeTool, buildClaudeToolsArray } from './claude-tool-defs';
 import { runClaudeAgent } from './claude-engine';
 import { getProjectArtifactsContext } from './project-context';
+import { getWorkspaceEnvMap } from '@/lib/workspace-env';
 
 let initialized = false;
 
@@ -127,6 +128,7 @@ export async function runAgentTask(opts: {
     });
 
     const isRevise = skillId === 'manager.core.revise' && !!targetArtifactId;
+    const workspaceEnv = await getWorkspaceEnvMap(idea.workspaceId);
 
     if (isRevise && !!process.env.ANTHROPIC_API_KEY) {
       const revisionCtx = await loadArtifactRevisionContext(ideaId, targetArtifactId);
@@ -176,6 +178,7 @@ export async function runAgentTask(opts: {
         claudeTools: [],
         internalFunctions: ['updateIdeaArtifact', 'addIdeaComment'],
         toolAdapter,
+        workspaceEnv,
       });
 
       await setIdeaAgentStatus(taskId, ideaId, 'done', result);
@@ -226,6 +229,7 @@ export async function runAgentTask(opts: {
         claudeTools: claudeApiTools,
         internalFunctions,
         toolAdapter,
+        workspaceEnv,
       });
     } else {
       result = await skill.execute({
@@ -327,6 +331,7 @@ export async function runProjectAgentTask(opts: {
       !!process.env.ANTHROPIC_API_KEY;
 
     const artifactsContext = await getProjectArtifactsContext(projectId);
+    const workspaceEnv = await getWorkspaceEnvMap(project.workspaceId);
 
     let result: string;
 
@@ -351,6 +356,7 @@ export async function runProjectAgentTask(opts: {
         claudeTools: claudeApiTools,
         internalFunctions,
         toolAdapter,
+        workspaceEnv,
       });
     } else {
       result = await skill.execute({
@@ -427,7 +433,7 @@ export async function runAgentComment(opts: {
       .limit(1);
 
     const [project] = await db
-      .select({ name: projects.name, description: projects.description })
+      .select({ name: projects.name, description: projects.description, workspaceId: projects.workspaceId })
       .from(projects)
       .where(eq(projects.id, projectId))
       .limit(1);
@@ -482,6 +488,7 @@ export async function runAgentComment(opts: {
         workspaceId: '',
         projectId,
       }),
+      workspaceEnv: project ? await getWorkspaceEnvMap(project.workspaceId) : {},
     });
 
     await db.insert(comments).values({

@@ -193,6 +193,7 @@ export interface ClaudeAgentOptions {
   claudeTools: Array<{ type: string; name: string }>;
   internalFunctions: string[];
   toolAdapter: ToolAdapter;
+  workspaceEnv?: Record<string, string>;
   model?: string;
   maxIterations?: number;
 }
@@ -204,6 +205,7 @@ export async function runClaudeAgent(opts: ClaudeAgentOptions): Promise<string> 
     claudeTools,
     internalFunctions,
     toolAdapter,
+    workspaceEnv,
     model = DEFAULT_MODEL,
     maxIterations = MAX_ITERATIONS,
   } = opts;
@@ -284,6 +286,7 @@ export async function runClaudeAgent(opts: ClaudeAgentOptions): Promise<string> 
             result = await dispatchToolCall(
               block.name,
               block.input as Record<string, unknown>,
+              { workspaceEnv },
             );
           }
         } catch (error) {
