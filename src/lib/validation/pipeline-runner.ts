@@ -40,6 +40,39 @@ export async function startPipeline(
   return { runId: dispatch.runId };
 }
 
+export async function restartPipeline(
+  ideaId: string,
+  userId: string,
+): Promise<{ runId: string }> {
+  const activeRuns = await db
+    .select({ id: validationRuns.id })
+    .from(validationRuns)
+    .where(
+      and(
+        eq(validationRuns.ideaId, ideaId),
+        eq(validationRuns.status, 'running'),
+      ),
+    );
+
+  if (activeRuns.length > 0) {
+    await db
+      .update(validationRuns)
+      .set({ status: 'paused', updatedAt: new Date() })
+      .where(
+        and(
+          eq(validationRuns.ideaId, ideaId),
+          eq(validationRuns.status, 'running'),
+        ),
+      );
+
+    for (const run of activeRuns) {
+      runningPipelines.delete(run.id);
+    }
+  }
+
+  return startPipeline(ideaId, userId);
+}
+
 async function processStartingSteps(
   runId: string,
   stepIds: string[],

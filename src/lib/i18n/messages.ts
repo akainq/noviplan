@@ -218,6 +218,17 @@ export type MessageKey =
   | 'validation.reviewArtifactMissing'
   | 'validation.rejectionReasonTitle'
   | 'validation.rejectionReasonFallback'
+  | 'validation.restartButton'
+  | 'validation.restartStarting'
+  | 'validation.restartConfirmTitle'
+  | 'validation.restartConfirmDesc'
+  | 'validation.restartCommentLabel'
+  | 'validation.restartCommentPlaceholder'
+  | 'validation.restartConfirmAction'
+  | 'validation.stepReportsTitle'
+  | 'validation.runHistoryTitle'
+  | 'validation.runIdLabel'
+  | 'validation.updatedAtLabel'
   | 'projectArtifacts.title'
   | 'projectArtifacts.empty'
   | 'projectArtifacts.new'
@@ -534,6 +545,19 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.reviewArtifactMissing': 'Артефакт ещё не найден. Обновите страницу или подождите.',
     'validation.rejectionReasonTitle': 'Причина отклонения',
     'validation.rejectionReasonFallback': 'Критик отклонил шаг без детального списка причин.',
+    'validation.restartButton': 'Начать сначала',
+    'validation.restartStarting': 'Перезапуск...',
+    'validation.restartConfirmTitle': 'Полный перезапуск валидации',
+    'validation.restartConfirmDesc':
+      'Будет создан новый запуск. История предыдущих запусков сохранится.',
+    'validation.restartCommentLabel': 'Что изменилось в контексте (опционально)',
+    'validation.restartCommentPlaceholder':
+      'Опишите, что обновилось и на что агентам нужно обратить внимание...',
+    'validation.restartConfirmAction': 'Подтвердить перезапуск',
+    'validation.stepReportsTitle': 'Отчёт по шагам',
+    'validation.runHistoryTitle': 'История запусков',
+    'validation.runIdLabel': 'Запуск',
+    'validation.updatedAtLabel': 'Обновлён',
     'projectArtifacts.title': 'Артефакты проекта',
     'projectArtifacts.empty': 'Нет артефактов',
     'projectArtifacts.new': 'Новый артефакт',
@@ -849,6 +873,19 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.reviewArtifactMissing': 'Artifact not found yet. Refresh or wait a bit.',
     'validation.rejectionReasonTitle': 'Rejection reason',
     'validation.rejectionReasonFallback': 'The critic rejected this step without detailed reasons.',
+    'validation.restartButton': 'Start over',
+    'validation.restartStarting': 'Restarting...',
+    'validation.restartConfirmTitle': 'Hard restart validation',
+    'validation.restartConfirmDesc':
+      'A new run will be created. Previous runs and artifacts stay in history.',
+    'validation.restartCommentLabel': 'What changed in context (optional)',
+    'validation.restartCommentPlaceholder':
+      'Describe what has changed and what agents should focus on...',
+    'validation.restartConfirmAction': 'Confirm restart',
+    'validation.stepReportsTitle': 'Step reports',
+    'validation.runHistoryTitle': 'Run history',
+    'validation.runIdLabel': 'Run',
+    'validation.updatedAtLabel': 'Updated',
     'projectArtifacts.title': 'Project artifacts',
     'projectArtifacts.empty': 'No artifacts',
     'projectArtifacts.new': 'New artifact',

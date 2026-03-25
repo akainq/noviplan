@@ -16,6 +16,9 @@ import {
   ChevronDown,
   ChevronUp,
   Send,
+  RotateCcw,
+  History,
+  FileText,
 } from 'lucide-react';
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { cn } from '@/lib/utils';
@@ -58,9 +61,13 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
     steps,
     reviews,
     stepArtifacts,
+    runHistory,
+    stepReports,
     loading,
     starting,
+    restarting,
     startValidation,
+    restartValidation,
     approveStep,
     skipStep,
     retryStep,
@@ -72,6 +79,8 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
   const [decidingAs, setDecidingAs] = useState<'go' | 'no_go' | null>(null);
   const [feedbackByStep, setFeedbackByStep] = useState<Record<string, string>>({});
   const [retryingStepId, setRetryingStepId] = useState<string | null>(null);
+  const [showRestartForm, setShowRestartForm] = useState(false);
+  const [restartComment, setRestartComment] = useState('');
 
   if (loading) {
     return (
@@ -165,6 +174,75 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
         </span>
       </div>
 
+      <div className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-[var(--muted)]">
+          {t('validation.runIdLabel')}: <span className="font-mono">{run.id.slice(0, 8)}</span>
+        </p>
+        <button
+          onClick={() => setShowRestartForm((prev) => !prev)}
+          disabled={restarting}
+          className="flex items-center gap-1.5 rounded-md border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--hover-bg)] disabled:opacity-60"
+        >
+          {restarting ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <RotateCcw className="h-3.5 w-3.5" />
+          )}
+          {t('validation.restartButton')}
+        </button>
+      </div>
+
+      {showRestartForm && (
+        <div className="mx-4 mt-3 rounded-md border border-[var(--border)] bg-[var(--sidebar-bg)] p-3">
+          <p className="text-xs font-semibold text-[var(--foreground)]">
+            {t('validation.restartConfirmTitle')}
+          </p>
+          <p className="mt-1 text-xs text-[var(--muted)]">
+            {t('validation.restartConfirmDesc')}
+          </p>
+          <label className="mt-3 block text-xs font-medium text-[var(--foreground)]">
+            {t('validation.restartCommentLabel')}
+          </label>
+          <textarea
+            value={restartComment}
+            onChange={(e) => setRestartComment(e.target.value)}
+            placeholder={t('validation.restartCommentPlaceholder')}
+            rows={3}
+            className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)]"
+          />
+          <div className="mt-2 flex items-center gap-2">
+            <button
+              onClick={async () => {
+                await restartValidation(restartComment.trim() || undefined);
+                setShowRestartForm(false);
+                setRestartComment('');
+              }}
+              disabled={restarting}
+              className="flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-60"
+            >
+              {restarting ? (
+                <>
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  {t('validation.restartStarting')}
+                </>
+              ) : (
+                <>
+                  <RotateCcw className="h-3 w-3" />
+                  {t('validation.restartConfirmAction')}
+                </>
+              )}
+            </button>
+            <button
+              onClick={() => setShowRestartForm(false)}
+              disabled={restarting}
+              className="rounded-md border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--foreground)] hover:bg-[var(--hover-bg)] disabled:opacity-60"
+            >
+              {t('common.cancel')}
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="mx-4 mt-3">
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--sidebar-bg)]">
           <div
@@ -175,6 +253,104 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
         <p className="mt-1 text-xs text-[var(--muted)]">
           {completedCount} / {steps.length}
         </p>
+      </div>
+
+      <div className="mx-4 mt-4 rounded-md border border-[var(--border)] p-3">
+        <div className="mb-2 flex items-center gap-2">
+          <FileText className="h-4 w-4 text-[var(--accent)]" />
+          <p className="text-sm font-semibold text-[var(--foreground)]">
+            {t('validation.stepReportsTitle')}
+          </p>
+        </div>
+        <div className="space-y-2">
+          {stepReports
+            .slice()
+            .sort((a, b) => a.step.stepNumber - b.step.stepNumber)
+            .map((report) => {
+              const reportStepTitle =
+                STEP_TITLES[report.step.stepTag]?.[locale === 'en' ? 'en' : 'ru'] ??
+                report.step.stepTag;
+              return (
+                <div
+                  key={report.step.id}
+                  className="rounded-md border border-[var(--border)] bg-[var(--sidebar-bg)] p-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-xs font-semibold text-[var(--foreground)]">
+                      {report.step.stepNumber}. {reportStepTitle}
+                    </p>
+                    <p className="text-[11px] text-[var(--muted)]">
+                      {t(`validation.status.${report.step.status}` as MessageKey)}
+                    </p>
+                  </div>
+                  <p className="mt-1 text-[11px] text-[var(--muted)]">
+                    {t('validation.attempt')}: {report.step.retryCount + 1} ·{' '}
+                    {t('validation.updatedAtLabel')}:{' '}
+                    {new Date(report.step.updatedAt).toLocaleString(locale)}
+                  </p>
+                  {report.latestReview && (
+                    <p className="mt-1 text-[11px] text-[var(--muted)]">
+                      {t('validation.score')}: {(report.latestReview.score * 100).toFixed(0)}% ·{' '}
+                      {t(`validation.verdict.${report.latestReview.verdict}` as MessageKey)}
+                    </p>
+                  )}
+                  {report.latestReview?.issues?.length ? (
+                    <ul className="mt-1 space-y-0.5">
+                      {report.latestReview.issues.slice(0, 2).map((issue, idx) => (
+                        <li key={idx} className="text-[11px] text-[var(--muted)]">
+                          - {issue.description}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-1 text-[11px] text-[var(--muted)]">
+                      {t('validation.noIssues')}
+                    </p>
+                  )}
+                  {report.artifact && (
+                    <div className="mt-2 rounded-md border border-[var(--border)] bg-[var(--bg)] p-2">
+                      <p className="text-[11px] font-medium text-[var(--foreground)]">
+                        {report.artifact.title}
+                      </p>
+                      <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-[11px] text-[var(--muted)]">
+                        {report.artifact.content}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+        </div>
+      </div>
+
+      <div className="mx-4 mt-3 rounded-md border border-[var(--border)] p-3">
+        <div className="mb-2 flex items-center gap-2">
+          <History className="h-4 w-4 text-[var(--accent)]" />
+          <p className="text-sm font-semibold text-[var(--foreground)]">
+            {t('validation.runHistoryTitle')}
+          </p>
+        </div>
+        <div className="space-y-1.5">
+          {runHistory.map((historyItem) => (
+            <div
+              key={historyItem.id}
+              className={cn(
+                'flex items-center justify-between rounded-md border px-2 py-1.5 text-xs',
+                historyItem.id === run.id
+                  ? 'border-[var(--accent)] bg-[var(--sidebar-bg)]'
+                  : 'border-[var(--border)]',
+              )}
+            >
+              <span className="font-mono text-[11px] text-[var(--muted)]">
+                {historyItem.id.slice(0, 8)}
+              </span>
+              <span>{t(`validation.status.${historyItem.status}` as MessageKey)}</span>
+              <span className="text-[11px] text-[var(--muted)]">
+                {new Date(historyItem.createdAt).toLocaleString(locale)}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
 
       {isPaused && (

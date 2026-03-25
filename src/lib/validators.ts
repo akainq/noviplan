@@ -324,6 +324,10 @@ export const validationRetrySchema = z.object({
   userFeedback: z.string().max(10_000).optional(),
 });
 
+export const validationRestartSchema = z.object({
+  comment: z.string().max(10_000).optional(),
+});
+
 // Project Artifacts
 export const createProjectArtifactSchema = z.object({
   title: z.string().min(1).max(500),

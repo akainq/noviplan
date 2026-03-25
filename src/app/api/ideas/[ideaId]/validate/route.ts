@@ -42,6 +42,19 @@ export async function GET(_req: NextRequest, { params }: Params) {
     if (!idea) return jsonError('Идея не найдена', 404);
     await requireWorkspaceMember(idea.workspaceId, session.user.id);
 
+    const runHistory = await db
+      .select({
+        id: validationRuns.id,
+        status: validationRuns.status,
+        createdAt: validationRuns.createdAt,
+        updatedAt: validationRuns.updatedAt,
+        goNoGoDecision: validationRuns.goNoGoDecision,
+      })
+      .from(validationRuns)
+      .where(eq(validationRuns.ideaId, ideaId))
+      .orderBy(desc(validationRuns.createdAt))
+      .limit(10);
+
     const [latestRun] = await db
       .select()
       .from(validationRuns)
@@ -49,7 +62,16 @@ export async function GET(_req: NextRequest, { params }: Params) {
       .orderBy(desc(validationRuns.createdAt))
       .limit(1);
 
-    if (!latestRun) return jsonOk({ run: null, steps: [], reviews: [] });
+    if (!latestRun) {
+      return jsonOk({
+        run: null,
+        steps: [],
+        reviews: [],
+        stepArtifacts: [],
+        runHistory: [],
+        stepReports: [],
+      });
+    }
 
     const steps = await db
       .select()
@@ -89,7 +111,32 @@ export async function GET(_req: NextRequest, { params }: Params) {
         .where(inArray(ideaArtifacts.id, artifactIds));
     }
 
-    return jsonOk({ run: latestRun, steps, reviews, stepArtifacts });
+    const artifactById = new Map(stepArtifacts.map((artifact) => [artifact.id, artifact]));
+
+    const latestReviewByStepId = new Map<string, typeof validationReviews.$inferSelect>();
+    const reviewsByDate = [...reviews].sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+    );
+    for (const review of reviewsByDate) {
+      if (!latestReviewByStepId.has(review.stepId)) {
+        latestReviewByStepId.set(review.stepId, review);
+      }
+    }
+
+    const stepReports = steps.map((step) => ({
+      step,
+      latestReview: latestReviewByStepId.get(step.id) ?? null,
+      artifact: step.artifactId ? artifactById.get(step.artifactId) ?? null : null,
+    }));
+
+    return jsonOk({
+      run: latestRun,
+      steps,
+      reviews,
+      stepArtifacts,
+      runHistory,
+      stepReports,
+    });
   } catch (error) {
     return handleApiError(error);
   }

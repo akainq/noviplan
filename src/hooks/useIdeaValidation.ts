@@ -57,6 +57,20 @@ export interface ValidationStepArtifactData {
   updatedAt?: string;
 }
 
+export interface ValidationRunHistoryItem {
+  id: string;
+  status: 'pending' | 'running' | 'paused' | 'completed' | 'failed';
+  createdAt: string;
+  updatedAt: string;
+  goNoGoDecision?: 'go' | 'no_go' | null;
+}
+
+export interface ValidationStepReport {
+  step: ValidationStepData;
+  latestReview: ValidationReviewData | null;
+  artifact: ValidationStepArtifactData | null;
+}
+
 interface UseIdeaValidationOptions {
   ideaId: string;
 }
@@ -68,8 +82,11 @@ export function useIdeaValidation({ ideaId }: UseIdeaValidationOptions) {
   const [steps, setSteps] = useState<ValidationStepData[]>([]);
   const [reviews, setReviews] = useState<ValidationReviewData[]>([]);
   const [stepArtifacts, setStepArtifacts] = useState<ValidationStepArtifactData[]>([]);
+  const [runHistory, setRunHistory] = useState<ValidationRunHistoryItem[]>([]);
+  const [stepReports, setStepReports] = useState<ValidationStepReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
+  const [restarting, setRestarting] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const fetchValidation = useCallback(async () => {
@@ -81,6 +98,8 @@ export function useIdeaValidation({ ideaId }: UseIdeaValidationOptions) {
         setSteps(data.steps ?? []);
         setReviews(data.reviews ?? []);
         setStepArtifacts(data.stepArtifacts ?? []);
+        setRunHistory(data.runHistory ?? []);
+        setStepReports(data.stepReports ?? []);
       }
     } catch (err) {
       console.error('Failed to fetch validation status:', err);
@@ -179,15 +198,40 @@ export function useIdeaValidation({ ideaId }: UseIdeaValidationOptions) {
     [ideaId, fetchValidation],
   );
 
+  const restartValidation = useCallback(
+    async (comment?: string) => {
+      setRestarting(true);
+      try {
+        const res = await fetch(`/api/ideas/${ideaId}/validate/restart`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ comment }),
+        });
+        if (res.ok) {
+          await fetchValidation();
+        }
+      } catch (err) {
+        console.error('Failed to restart validation:', err);
+      } finally {
+        setRestarting(false);
+      }
+    },
+    [ideaId, fetchValidation],
+  );
+
   return {
     run,
     steps,
     reviews,
     stepArtifacts,
+    runHistory,
+    stepReports,
     loading,
     starting,
+    restarting,
     fetchValidation,
     startValidation,
+    restartValidation,
     approveStep,
     skipStep,
     retryStep,

@@ -103,6 +103,41 @@ test.describe('ValidationPanel UI flow', () => {
               updatedAt: new Date().toISOString(),
             },
           ],
+          runHistory: [
+            {
+              id: 'run-1',
+              status: 'running',
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+              goNoGoDecision: null,
+            },
+          ],
+          stepReports: [
+            {
+              step: {
+                id: 'step-2',
+                runId: 'run-1',
+                stepNumber: 2,
+                stepTag: 'segment_persona',
+                stepType: 'human_agent',
+                status: 'awaiting_human',
+                dependsOn: [],
+                artifactId: 'artifact-2',
+                retryCount: 0,
+                maxRetries: 2,
+                humanReviewDeadline: null,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              },
+              latestReview: null,
+              artifact: {
+                id: 'artifact-2',
+                title: 'Сегменты B2B/B2C',
+                content: 'Описание сегментов и болей с источниками.',
+                updatedAt: new Date().toISOString(),
+              },
+            },
+          ],
         }),
       });
     });
@@ -111,7 +146,7 @@ test.describe('ValidationPanel UI flow', () => {
 
     await expect(page.getByText(/Что проверить перед подтверждением|What to verify before approval/i)).toBeVisible();
     await expect(page.getByText(/Артефакт для проверки|Artifact to review/i)).toBeVisible();
-    await expect(page.getByText('Сегменты B2B/B2C')).toBeVisible();
+    await expect(page.getByText('Сегменты B2B/B2C').first()).toBeVisible();
     await expect(page.getByRole('button', { name: /Подтвердить|Approve/i })).toBeVisible();
   });
 
@@ -185,6 +220,68 @@ test.describe('ValidationPanel UI flow', () => {
               updatedAt: new Date().toISOString(),
             },
           ],
+          runHistory: [
+            {
+              id: 'run-2',
+              status: 'paused',
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+              goNoGoDecision: null,
+            },
+            {
+              id: 'run-1',
+              status: 'completed',
+              createdAt: new Date(Date.now() - 3600_000).toISOString(),
+              updatedAt: new Date(Date.now() - 1800_000).toISOString(),
+              goNoGoDecision: 'no_go',
+            },
+          ],
+          stepReports: [
+            {
+              step: {
+                id: 'step-2',
+                runId: 'run-2',
+                stepNumber: 2,
+                stepTag: 'segment_persona',
+                stepType: 'human_agent',
+                status: 'rejected',
+                dependsOn: [],
+                artifactId: 'artifact-2',
+                retryCount: 1,
+                maxRetries: 2,
+                humanReviewDeadline: null,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              },
+              latestReview: {
+                id: 'review-1',
+                stepId: 'step-2',
+                attemptNumber: 2,
+                verdict: 'REJECT',
+                score: 0.42,
+                checklistResult: {
+                  segment_sizes: false,
+                },
+                issues: [
+                  {
+                    field: 'segment_sizes',
+                    severity: 'major',
+                    description: 'Сегмент B2B указан без подтвержденного размера рынка',
+                    location: 'artifact.segments[1]',
+                  },
+                ],
+                suggestions: ['Добавить источники Statista/Gartner'],
+                focusOnly: ['segment_sizes'],
+                createdAt: new Date().toISOString(),
+              },
+              artifact: {
+                id: 'artifact-2',
+                title: 'Сегменты B2B/B2C',
+                content: 'Черновик без полной размерности сегмента.',
+                updatedAt: new Date().toISOString(),
+              },
+            },
+          ],
         }),
       });
     });
@@ -198,6 +295,136 @@ test.describe('ValidationPanel UI flow', () => {
     ).toBeVisible();
     await expect(page.getByText(/Комментарий для доработки|Rework feedback/i)).toBeVisible();
     await expect(page.getByRole('button', { name: /Отправить на доработку|Send for rework/i })).toBeVisible();
+  });
+
+  test('shows restart controls and step reports/history blocks', async ({ page }) => {
+    const workspace = await ensureLoggedIn(page);
+    const idea = await createIdea(page.request, workspace.id);
+    let restartCalled = 0;
+
+    await page.route(`**/api/ideas/${idea.id}/validate`, async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          run: {
+            id: 'run-3',
+            ideaId: idea.id,
+            status: 'paused',
+            triggeredBy: 'user-1',
+            summaryArtifactId: null,
+            goNoGoDecision: null,
+            decisionNote: null,
+            decidedBy: null,
+            decidedAt: null,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          },
+          steps: [
+            {
+              id: 'step-3',
+              runId: 'run-3',
+              stepNumber: 3,
+              stepTag: 'competitors',
+              stepType: 'pure_agent',
+              status: 'accepted',
+              dependsOn: [],
+              artifactId: 'artifact-3',
+              retryCount: 0,
+              maxRetries: 2,
+              humanReviewDeadline: null,
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            },
+          ],
+          reviews: [],
+          stepArtifacts: [
+            {
+              id: 'artifact-3',
+              title: 'Competitive map',
+              content: 'Top-5 competitors with feature grid.',
+              updatedAt: new Date().toISOString(),
+            },
+          ],
+          runHistory: [
+            {
+              id: 'run-3',
+              status: 'paused',
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+              goNoGoDecision: null,
+            },
+            {
+              id: 'run-2',
+              status: 'completed',
+              createdAt: new Date(Date.now() - 3600_000).toISOString(),
+              updatedAt: new Date(Date.now() - 1800_000).toISOString(),
+              goNoGoDecision: 'go',
+            },
+          ],
+          stepReports: [
+            {
+              step: {
+                id: 'step-3',
+                runId: 'run-3',
+                stepNumber: 3,
+                stepTag: 'competitors',
+                stepType: 'pure_agent',
+                status: 'accepted',
+                dependsOn: [],
+                artifactId: 'artifact-3',
+                retryCount: 0,
+                maxRetries: 2,
+                humanReviewDeadline: null,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              },
+              latestReview: {
+                id: 'review-3',
+                stepId: 'step-3',
+                attemptNumber: 1,
+                verdict: 'ACCEPT',
+                score: 0.88,
+                checklistResult: {},
+                issues: [],
+                suggestions: [],
+                focusOnly: [],
+                createdAt: new Date().toISOString(),
+              },
+              artifact: {
+                id: 'artifact-3',
+                title: 'Competitive map',
+                content: 'Top-5 competitors with feature grid.',
+                updatedAt: new Date().toISOString(),
+              },
+            },
+          ],
+        }),
+      });
+    });
+
+    await page.route(`**/api/ideas/${idea.id}/validate/restart`, async (route) => {
+      restartCalled += 1;
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ runId: 'run-4' }),
+      });
+    });
+
+    await page.goto(`${baseURL}/${workspace.slug}/ideas/${idea.id}`);
+
+    await expect(page.getByText(/Отчёт по шагам|Step reports/i)).toBeVisible();
+    await expect(page.getByText(/История запусков|Run history/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Начать сначала|Start over/i })).toBeVisible();
+
+    await page.getByRole('button', { name: /Начать сначала|Start over/i }).click();
+    await page
+      .getByPlaceholder(/Опишите, что обновилось|Describe what has changed/i)
+      .fill('Добавили новый контекст рынка');
+    await page.getByRole('button', { name: /Подтвердить перезапуск|Confirm restart/i }).click();
+
+    await expect.poll(() => restartCalled).toBe(1);
   });
 });
 
