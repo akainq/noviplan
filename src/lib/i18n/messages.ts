@@ -216,6 +216,8 @@ export type MessageKey =
   | 'validation.reviewChecklistTitle'
   | 'validation.reviewArtifactTitle'
   | 'validation.reviewArtifactMissing'
+  | 'validation.rejectionReasonTitle'
+  | 'validation.rejectionReasonFallback'
   | 'projectArtifacts.title'
   | 'projectArtifacts.empty'
   | 'projectArtifacts.new'
@@ -530,6 +532,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.reviewChecklistTitle': 'Что проверить перед подтверждением',
     'validation.reviewArtifactTitle': 'Артефакт для проверки',
     'validation.reviewArtifactMissing': 'Артефакт ещё не найден. Обновите страницу или подождите.',
+    'validation.rejectionReasonTitle': 'Причина отклонения',
+    'validation.rejectionReasonFallback': 'Критик отклонил шаг без детального списка причин.',
     'projectArtifacts.title': 'Артефакты проекта',
     'projectArtifacts.empty': 'Нет артефактов',
     'projectArtifacts.new': 'Новый артефакт',
@@ -843,6 +847,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.reviewChecklistTitle': 'What to verify before approval',
     'validation.reviewArtifactTitle': 'Artifact to review',
     'validation.reviewArtifactMissing': 'Artifact not found yet. Refresh or wait a bit.',
+    'validation.rejectionReasonTitle': 'Rejection reason',
+    'validation.rejectionReasonFallback': 'The critic rejected this step without detailed reasons.',
     'projectArtifacts.title': 'Project artifacts',
     'projectArtifacts.empty': 'No artifacts',
     'projectArtifacts.new': 'New artifact',

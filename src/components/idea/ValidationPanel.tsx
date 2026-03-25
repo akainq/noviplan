@@ -291,7 +291,12 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
             artifact={stepArtifacts.find((a) => a.id === step.artifactId)}
             locale={locale}
             t={t}
-            expanded={expandedStep === step.id}
+            expanded={
+              expandedStep === step.id ||
+              step.status === 'awaiting_human' ||
+              step.status === 'rejected' ||
+              step.status === 'escalated'
+            }
             onToggle={() =>
               setExpandedStep((prev) => (prev === step.id ? null : step.id))
             }
@@ -407,15 +412,28 @@ function StepRow({
     step.status === 'awaiting_human' ||
     step.status === 'rejected' ||
     step.status === 'escalated';
+  const isAlwaysExpanded =
+    step.status === 'awaiting_human' ||
+    step.status === 'rejected' ||
+    step.status === 'escalated';
   const hasReviews = reviews.length > 0;
+  const latestReview = reviews
+    .slice()
+    .sort((a, b) => b.attemptNumber - a.attemptNumber)[0];
+  const rejectionReasons = (latestReview?.issues ?? [])
+    .map((issue) => issue.description)
+    .filter(Boolean);
   const isAwaitingHuman = step.status === 'awaiting_human';
   const checklist = HUMAN_REVIEW_CHECKLISTS[step.stepTag] ?? [];
 
   return (
     <div className="py-2.5 first:pt-0 last:pb-0">
       <button
-        onClick={onToggle}
-        className="flex w-full items-center gap-3 text-left"
+        onClick={isAlwaysExpanded ? undefined : onToggle}
+        className={cn(
+          'flex w-full items-center gap-3 text-left',
+          isAlwaysExpanded && 'cursor-default',
+        )}
       >
         <div className={cn('flex h-7 w-7 items-center justify-center rounded-full', config.bg)}>
           <Icon
@@ -431,7 +449,7 @@ function StepRow({
             {step.retryCount > 0 && ` · ${t('validation.attempt')} ${step.retryCount + 1}`}
           </p>
         </div>
-        {(hasActions || hasReviews) && (
+        {(hasActions || hasReviews) && !isAlwaysExpanded && (
           expanded ? (
             <ChevronUp className="h-4 w-4 text-[var(--muted)]" />
           ) : (
@@ -442,6 +460,27 @@ function StepRow({
 
       {expanded && (
         <div className="ml-10 mt-2 space-y-2">
+          {(step.status === 'rejected' || step.status === 'escalated') && (
+            <div className="rounded-md border border-red-200 bg-red-50 p-3">
+              <p className="text-xs font-semibold text-red-800">
+                {t('validation.rejectionReasonTitle' as MessageKey)}
+              </p>
+              {rejectionReasons.length > 0 ? (
+                <ul className="mt-1 space-y-1">
+                  {rejectionReasons.map((reason, index) => (
+                    <li key={index} className="text-xs text-red-700">
+                      - {reason}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1 text-xs text-red-700">
+                  {t('validation.rejectionReasonFallback' as MessageKey)}
+                </p>
+              )}
+            </div>
+          )}
+
           {hasActions && (
             <div className="flex gap-2">
               {isAwaitingHuman && (
