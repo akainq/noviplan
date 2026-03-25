@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { db } from '@/db';
-import { ideas, validationRuns, validationSteps, validationReviews } from '@/db/schema';
+import { ideas, validationRuns, validationSteps, validationReviews, ideaArtifacts } from '@/db/schema';
 import { eq, desc, inArray } from 'drizzle-orm';
 import { requireAuth, requireWorkspaceMember, jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
 import { startValidationSchema } from '@/lib/validators';
@@ -66,7 +66,30 @@ export async function GET(_req: NextRequest, { params }: Params) {
         .where(inArray(validationReviews.stepId, stepIds));
     }
 
-    return jsonOk({ run: latestRun, steps, reviews });
+    const artifactIds = steps
+      .map((s) => s.artifactId)
+      .filter((id): id is string => !!id);
+
+    let stepArtifacts: Array<{
+      id: string;
+      title: string;
+      content: string;
+      updatedAt: Date;
+    }> = [];
+
+    if (artifactIds.length > 0) {
+      stepArtifacts = await db
+        .select({
+          id: ideaArtifacts.id,
+          title: ideaArtifacts.title,
+          content: ideaArtifacts.content,
+          updatedAt: ideaArtifacts.updatedAt,
+        })
+        .from(ideaArtifacts)
+        .where(inArray(ideaArtifacts.id, artifactIds));
+    }
+
+    return jsonOk({ run: latestRun, steps, reviews, stepArtifacts });
   } catch (error) {
     return handleApiError(error);
   }

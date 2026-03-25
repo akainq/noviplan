@@ -50,6 +50,13 @@ export interface ValidationReviewData {
   createdAt: string;
 }
 
+export interface ValidationStepArtifactData {
+  id: string;
+  title: string;
+  content: string;
+  updatedAt?: string;
+}
+
 interface UseIdeaValidationOptions {
   ideaId: string;
 }
@@ -60,6 +67,7 @@ export function useIdeaValidation({ ideaId }: UseIdeaValidationOptions) {
   const [run, setRun] = useState<ValidationRunData | null>(null);
   const [steps, setSteps] = useState<ValidationStepData[]>([]);
   const [reviews, setReviews] = useState<ValidationReviewData[]>([]);
+  const [stepArtifacts, setStepArtifacts] = useState<ValidationStepArtifactData[]>([]);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -72,6 +80,7 @@ export function useIdeaValidation({ ideaId }: UseIdeaValidationOptions) {
         setRun(data.run);
         setSteps(data.steps ?? []);
         setReviews(data.reviews ?? []);
+        setStepArtifacts(data.stepArtifacts ?? []);
       }
     } catch (err) {
       console.error('Failed to fetch validation status:', err);
@@ -174,6 +183,7 @@ export function useIdeaValidation({ ideaId }: UseIdeaValidationOptions) {
     run,
     steps,
     reviews,
+    stepArtifacts,
     loading,
     starting,
     fetchValidation,

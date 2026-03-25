@@ -20,7 +20,11 @@ import {
 import { useLocale } from '@/components/i18n/LocaleProvider';
 import { cn } from '@/lib/utils';
 import { useIdeaValidation } from '@/hooks/useIdeaValidation';
-import type { ValidationStepData, ValidationReviewData } from '@/hooks/useIdeaValidation';
+import type {
+  ValidationStepData,
+  ValidationReviewData,
+  ValidationStepArtifactData,
+} from '@/hooks/useIdeaValidation';
 import type { MessageKey } from '@/lib/i18n/messages';
 
 const STEP_TITLES: Record<string, { ru: string; en: string }> = {
@@ -53,6 +57,7 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
     run,
     steps,
     reviews,
+    stepArtifacts,
     loading,
     starting,
     startValidation,
@@ -283,6 +288,7 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
             key={step.id}
             step={step}
             reviews={reviews.filter((r) => r.stepId === step.id)}
+            artifact={stepArtifacts.find((a) => a.id === step.artifactId)}
             locale={locale}
             t={t}
             expanded={expandedStep === step.id}
@@ -369,6 +375,7 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
 interface StepRowProps {
   step: ValidationStepData;
   reviews: ValidationReviewData[];
+  artifact?: ValidationStepArtifactData;
   locale: string;
   t: (key: MessageKey, params?: Record<string, string | number>) => string;
   expanded: boolean;
@@ -381,6 +388,7 @@ interface StepRowProps {
 function StepRow({
   step,
   reviews,
+  artifact,
   locale,
   t,
   expanded,
@@ -400,6 +408,8 @@ function StepRow({
     step.status === 'rejected' ||
     step.status === 'escalated';
   const hasReviews = reviews.length > 0;
+  const isAwaitingHuman = step.status === 'awaiting_human';
+  const checklist = HUMAN_REVIEW_CHECKLISTS[step.stepTag] ?? [];
 
   return (
     <div className="py-2.5 first:pt-0 last:pb-0">
@@ -434,7 +444,7 @@ function StepRow({
         <div className="ml-10 mt-2 space-y-2">
           {hasActions && (
             <div className="flex gap-2">
-              {step.status === 'awaiting_human' && (
+              {isAwaitingHuman && (
                 <button
                   onClick={onApprove}
                   className="flex items-center gap-1 rounded-md bg-emerald-600 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-700"
@@ -460,6 +470,35 @@ function StepRow({
                     {t('validation.skip')}
                   </button>
                 </>
+              )}
+            </div>
+          )}
+
+          {isAwaitingHuman && (
+            <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
+              <p className="text-xs font-semibold text-amber-900">
+                {t('validation.reviewChecklistTitle')}
+              </p>
+              <ul className="mt-1 space-y-1">
+                {checklist.map((item) => (
+                  <li key={item} className="text-xs text-amber-800">
+                    - {item}
+                  </li>
+                ))}
+              </ul>
+
+              <p className="mt-3 text-xs font-semibold text-amber-900">
+                {t('validation.reviewArtifactTitle')}
+              </p>
+              {artifact ? (
+                <div className="mt-1 rounded-md border border-amber-200 bg-white p-2">
+                  <p className="text-xs font-medium text-[var(--foreground)]">{artifact.title}</p>
+                  <p className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap text-xs text-[var(--muted)]">
+                    {artifact.content}
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-1 text-xs text-amber-800">{t('validation.reviewArtifactMissing')}</p>
               )}
             </div>
           )}
@@ -527,3 +566,30 @@ function ReviewCard({ review, t }: ReviewCardProps) {
     </div>
   );
 }
+
+const HUMAN_REVIEW_CHECKLISTS: Record<string, string[]> = {
+  segment_persona: [
+    'Минимум 2 сегмента описаны',
+    'Для каждого сегмента есть размер (люди или $)',
+    'Есть минимум 3 боли с источниками',
+    'Перечислены каналы привлечения',
+  ],
+  tam_sam_som: [
+    'Присутствуют TAM, SAM и SOM',
+    'Есть top-down и bottom-up оценки',
+    'Указан CAGR с источником',
+    'Источники свежие (до 2 лет)',
+  ],
+  unit_economics: [
+    'Заполнены CAC, LTV, LTV/CAC',
+    'Есть P&L на 12 месяцев',
+    'Бенчмарки подтверждены источниками',
+    'Допущения описаны и реалистичны',
+  ],
+  barriers_risks: [
+    'Проверены регуляторные, патентные, лицензионные и тех-барьеры',
+    'Для каждого риска указан уровень и обоснование',
+    'Есть план митигации по каждому риску',
+    'Killer-риски выделены явно',
+  ],
+};

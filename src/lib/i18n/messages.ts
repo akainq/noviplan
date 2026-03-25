@@ -213,6 +213,9 @@ export type MessageKey =
   | 'validation.retryFeedbackPlaceholder'
   | 'validation.retrySend'
   | 'validation.retrySending'
+  | 'validation.reviewChecklistTitle'
+  | 'validation.reviewArtifactTitle'
+  | 'validation.reviewArtifactMissing'
   | 'projectArtifacts.title'
   | 'projectArtifacts.empty'
   | 'projectArtifacts.new'
@@ -524,6 +527,9 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.retryFeedbackPlaceholder': 'Что нужно исправить в следующей попытке...',
     'validation.retrySend': 'Отправить на доработку',
     'validation.retrySending': 'Отправка...',
+    'validation.reviewChecklistTitle': 'Что проверить перед подтверждением',
+    'validation.reviewArtifactTitle': 'Артефакт для проверки',
+    'validation.reviewArtifactMissing': 'Артефакт ещё не найден. Обновите страницу или подождите.',
     'projectArtifacts.title': 'Артефакты проекта',
     'projectArtifacts.empty': 'Нет артефактов',
     'projectArtifacts.new': 'Новый артефакт',
@@ -834,6 +840,9 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.retryFeedbackPlaceholder': 'What should be fixed in the next attempt...',
     'validation.retrySend': 'Send for rework',
     'validation.retrySending': 'Sending...',
+    'validation.reviewChecklistTitle': 'What to verify before approval',
+    'validation.reviewArtifactTitle': 'Artifact to review',
+    'validation.reviewArtifactMissing': 'Artifact not found yet. Refresh or wait a bit.',
     'projectArtifacts.title': 'Project artifacts',
     'projectArtifacts.empty': 'No artifacts',
     'projectArtifacts.new': 'New artifact',
