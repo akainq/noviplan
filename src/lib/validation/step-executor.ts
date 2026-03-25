@@ -11,6 +11,10 @@ import { createToolAdapter } from '@/lib/agents/tool-adapter';
 import { buildClaudeToolsArray } from '@/lib/agents/claude-tool-defs';
 import { getStepDefinition } from './step-definitions';
 import type { CriticVerdict } from '@/lib/validators';
+import {
+  buildExternalSourcesGuidance,
+  resolveStepClaudeToolIds,
+} from './tool-mapping';
 
 export interface ExecuteStepResult {
   artifactId: string;
@@ -58,16 +62,17 @@ export async function executeStep(
     workspaceId: runWithIdea.workspaceId,
   });
 
-  const claudeTools = buildClaudeToolsArray(
-    stepDef.tools.filter((t) => t.startsWith('claude:')),
-  );
+  const executorToolIds = resolveStepClaudeToolIds(stepDef, 'executor');
+  const claudeTools = buildClaudeToolsArray(executorToolIds);
+  const externalSourcesGuidance = buildExternalSourcesGuidance(stepDef);
 
-  const systemPrompt = buildExecutorSystemPrompt(stepDef.title);
+  const systemPrompt = buildExecutorSystemPrompt(stepDef.title, externalSourcesGuidance);
   const userMessage = buildExecutorUserMessage({
     ideaTitle: runWithIdea.title,
     ideaDescription: runWithIdea.description,
     ideaGoal: runWithIdea.goalText,
     executorPrompt: stepDef.executorPrompt,
+    externalSourcesGuidance,
     dependencyContext,
     previousFeedback,
     userFeedback: userFeedback ?? null,
@@ -118,11 +123,17 @@ export async function executeStep(
   return { artifactId: created.id, artifactContent: result };
 }
 
-function buildExecutorSystemPrompt(stepTitle: string): string {
+function buildExecutorSystemPrompt(
+  stepTitle: string,
+  externalSourcesGuidance: string,
+): string {
   return [
     `You are an expert business analyst performing the "${stepTitle}" step of a hypothesis validation pipeline.`,
     'Your task is to produce a thorough, data-driven analysis based on the provided instructions.',
     'Use web search to find real data, statistics, and sources.',
+    externalSourcesGuidance
+      ? 'Prioritize triangulation: verify key numbers from at least two independent sources where possible.'
+      : '',
     'Always cite your sources with URLs.',
     'Write your output in Russian.',
     'Save your analysis as an artifact using the createIdeaArtifact tool.',
@@ -134,6 +145,7 @@ interface UserMessageParams {
   ideaDescription: string | null;
   ideaGoal: string | null;
   executorPrompt: string;
+  externalSourcesGuidance: string;
   dependencyContext: string | null;
   previousFeedback?: CriticVerdict | null;
   userFeedback?: string | null;
@@ -153,6 +165,11 @@ function buildExecutorUserMessage(params: UserMessageParams): string {
   }
 
   parts.push(`\n## Задание\n${params.executorPrompt}`);
+  if (params.externalSourcesGuidance) {
+    parts.push(
+      `\n## Обязательные источники/каналы проверки для этого шага\n${params.externalSourcesGuidance}`,
+    );
+  }
 
   if (params.dependencyContext) {
     parts.push(`\n## Контекст из предыдущих шагов\n${params.dependencyContext}`);

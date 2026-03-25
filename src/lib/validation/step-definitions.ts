@@ -8,6 +8,32 @@ export type StepTag =
 
 export type StepType = 'human_agent' | 'pure_agent';
 
+export type ValidationToolRole = 'executor' | 'critic';
+
+export type ValidationExternalToolHint =
+  | 'deep_research'
+  | 'web_search_api'
+  | 'web_fetch'
+  | 'linkedin_sales_nav'
+  | 'statista'
+  | 'similarweb'
+  | 'google_trends'
+  | 'crunchbase'
+  | 'public_reports'
+  | 'firecrawl'
+  | 'app_store_reviews'
+  | 'g2_trustpilot'
+  | 'producthunt'
+  | 'pitchbook'
+  | 'unit_economics_calculator'
+  | 'keyword_research'
+  | 'reddit'
+  | 'twitter'
+  | 'youtube_data'
+  | 'google_patents'
+  | 'legal_databases'
+  | 'license_registries';
+
 export interface ChecklistItem {
   id: string;
   description: string;
@@ -22,7 +48,9 @@ export interface StepDefinition {
   executorPrompt: string;
   criticPrompt: string;
   checklist: ChecklistItem[];
-  tools: string[];
+  executorTools: string[];
+  criticTools: string[];
+  externalToolHints: ValidationExternalToolHint[];
   outputArtifactType: 'research' | 'document' | 'analysis' | 'brief' | 'other';
 }
 
@@ -50,7 +78,16 @@ export const STEP_DEFINITIONS: StepDefinition[] = [
       { id: 'channels_listed', description: 'Каналы привлечения перечислены' },
       { id: 'no_unsubstantiated', description: 'Нет голословных утверждений — каждый факт со ссылкой' },
     ],
-    tools: ['claude:web_search'],
+    executorTools: ['claude:web_search', 'claude:web_fetch'],
+    criticTools: ['claude:web_search'],
+    externalToolHints: [
+      'deep_research',
+      'web_search_api',
+      'linkedin_sales_nav',
+      'statista',
+      'similarweb',
+      'public_reports',
+    ],
     outputArtifactType: 'research',
   },
   {
@@ -77,7 +114,15 @@ export const STEP_DEFINITIONS: StepDefinition[] = [
       { id: 'sources_fresh', description: 'Даты отчётов не старше 2 лет' },
       { id: 'som_realistic', description: 'SOM обоснован реалистично' },
     ],
-    tools: ['claude:web_search'],
+    executorTools: ['claude:web_search', 'claude:web_fetch'],
+    criticTools: ['claude:web_search', 'claude:web_fetch'],
+    externalToolHints: [
+      'deep_research',
+      'statista',
+      'google_trends',
+      'crunchbase',
+      'public_reports',
+    ],
     outputArtifactType: 'analysis',
   },
   {
@@ -105,7 +150,17 @@ export const STEP_DEFINITIONS: StepDefinition[] = [
       { id: 'empty_niches_2', description: 'Найдены ≥2 пустые ниши' },
       { id: 'matrix_complete', description: 'Матрица заполнена без пропусков' },
     ],
-    tools: ['claude:web_search'],
+    executorTools: ['claude:web_search', 'claude:web_fetch'],
+    criticTools: ['claude:web_search', 'claude:web_fetch'],
+    externalToolHints: [
+      'deep_research',
+      'similarweb',
+      'firecrawl',
+      'app_store_reviews',
+      'g2_trustpilot',
+      'producthunt',
+      'web_search_api',
+    ],
     outputArtifactType: 'analysis',
   },
   {
@@ -132,7 +187,15 @@ export const STEP_DEFINITIONS: StepDefinition[] = [
       { id: 'assumptions_sourced', description: 'Указаны допущения и их источники' },
       { id: 'check_realistic', description: 'Чек реалистичен для сегмента' },
     ],
-    tools: ['claude:web_search'],
+    executorTools: ['claude:web_search', 'claude:web_fetch'],
+    criticTools: ['claude:web_search', 'claude:web_fetch'],
+    externalToolHints: [
+      'deep_research',
+      'crunchbase',
+      'pitchbook',
+      'public_reports',
+      'unit_economics_calculator',
+    ],
     outputArtifactType: 'analysis',
   },
   {
@@ -159,7 +222,17 @@ export const STEP_DEFINITIONS: StepDefinition[] = [
       { id: 'competitor_queries_compared', description: 'Сравнение с конкурентными запросами' },
       { id: 'data_fresh', description: 'Данные не старше 6 мес' },
     ],
-    tools: ['claude:web_search'],
+    executorTools: ['claude:web_search', 'claude:web_fetch'],
+    criticTools: ['claude:web_search'],
+    externalToolHints: [
+      'google_trends',
+      'keyword_research',
+      'reddit',
+      'twitter',
+      'firecrawl',
+      'youtube_data',
+      'web_search_api',
+    ],
     outputArtifactType: 'research',
   },
   {
@@ -187,7 +260,15 @@ export const STEP_DEFINITIONS: StepDefinition[] = [
       { id: 'killer_risks_flagged', description: 'Killer-риски (если есть) явно выделены' },
       { id: 'legal_sourced', description: 'Правовые требования со ссылками' },
     ],
-    tools: ['claude:web_search'],
+    executorTools: ['claude:web_search', 'claude:web_fetch'],
+    criticTools: ['claude:web_search', 'claude:web_fetch'],
+    externalToolHints: [
+      'deep_research',
+      'google_patents',
+      'legal_databases',
+      'web_search_api',
+      'license_registries',
+    ],
     outputArtifactType: 'analysis',
   },
 ];

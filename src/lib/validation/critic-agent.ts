@@ -3,8 +3,13 @@ import { validationReviews, validationSteps } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { runClaudeAgent } from '@/lib/agents/claude-engine';
 import { createToolAdapter } from '@/lib/agents/tool-adapter';
+import { buildClaudeToolsArray } from '@/lib/agents/claude-tool-defs';
 import { criticVerdictSchema, type CriticVerdict } from '@/lib/validators';
 import { getStepDefinition, type ChecklistItem } from './step-definitions';
+import {
+  buildExternalSourcesGuidance,
+  resolveStepClaudeToolIds,
+} from './tool-mapping';
 
 const ACCEPT_THRESHOLD = 0.8;
 
@@ -40,11 +45,16 @@ export async function evaluateStep(
     workspaceId,
   });
 
-  const systemPrompt = buildCriticSystemPrompt(stepDef.checklist);
+  const criticToolIds = resolveStepClaudeToolIds(stepDef, 'critic');
+  const claudeTools = buildClaudeToolsArray(criticToolIds);
+  const externalSourcesGuidance = buildExternalSourcesGuidance(stepDef);
+
+  const systemPrompt = buildCriticSystemPrompt(stepDef.checklist, externalSourcesGuidance);
   const userMessage = buildCriticUserMessage({
     stepTitle: stepDef.title,
     criticPrompt: stepDef.criticPrompt,
     checklist: stepDef.checklist,
+    externalSourcesGuidance,
     artifactContent,
     attemptNumber: step.retryCount + 1,
     previousReview,
@@ -53,7 +63,7 @@ export async function evaluateStep(
   const rawResult = await runClaudeAgent({
     systemPrompt,
     userMessage,
-    claudeTools: [],
+    claudeTools,
     internalFunctions: [],
     toolAdapter,
   });
@@ -76,7 +86,10 @@ export async function evaluateStep(
   return { verdict, hasCriticalIssue };
 }
 
-function buildCriticSystemPrompt(checklist: ChecklistItem[]): string {
+function buildCriticSystemPrompt(
+  checklist: ChecklistItem[],
+  externalSourcesGuidance: string,
+): string {
   const checklistStr = checklist.map((c) => `- ${c.id}: ${c.description}`).join('\n');
 
   return [
@@ -86,6 +99,13 @@ function buildCriticSystemPrompt(checklist: ChecklistItem[]): string {
     '',
     'CHECKLIST CRITERIA:',
     checklistStr,
+    '',
+    externalSourcesGuidance
+      ? 'EXTERNAL VERIFICATION MODE: For high-impact factual claims, run targeted web verification before scoring.'
+      : 'EXTERNAL VERIFICATION MODE: Use only provided artifact content and internal consistency checks.',
+    externalSourcesGuidance
+      ? 'When verification is used, reflect conflicts and missing confirmations in issues/suggestions.'
+      : '',
     '',
     'SCORING:',
     `- Score 0.0 to 1.0. ACCEPT threshold: >= ${ACCEPT_THRESHOLD}`,
@@ -120,6 +140,7 @@ interface CriticUserMessageParams {
   stepTitle: string;
   criticPrompt: string;
   checklist: ChecklistItem[];
+  externalSourcesGuidance: string;
   artifactContent: string;
   attemptNumber: number;
   previousReview?: CriticVerdict | null;
@@ -129,6 +150,9 @@ function buildCriticUserMessage(params: CriticUserMessageParams): string {
   const parts: string[] = [
     `# Проверка шага: ${params.stepTitle}`,
     `\n## Инструкция проверки\n${params.criticPrompt}`,
+    params.externalSourcesGuidance
+      ? `\n## Источники для внешней верификации\n${params.externalSourcesGuidance}`
+      : '',
     `\n## Артефакт для проверки\n${params.artifactContent}`,
   ];
 
