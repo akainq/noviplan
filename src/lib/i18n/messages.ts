@@ -171,6 +171,39 @@ export type MessageKey =
   | 'ideas.promoteNext'
   | 'ideas.promoteBack'
   | 'ideas.promoteToArtifact'
+  | 'validation.title'
+  | 'validation.start'
+  | 'validation.starting'
+  | 'validation.noRun'
+  | 'validation.noRunDesc'
+  | 'validation.status.pending'
+  | 'validation.status.running'
+  | 'validation.status.paused'
+  | 'validation.status.completed'
+  | 'validation.status.failed'
+  | 'validation.status.awaiting_human'
+  | 'validation.status.reviewing'
+  | 'validation.status.accepted'
+  | 'validation.status.rejected'
+  | 'validation.status.escalated'
+  | 'validation.status.skipped'
+  | 'validation.approve'
+  | 'validation.skip'
+  | 'validation.retry'
+  | 'validation.goNoGo'
+  | 'validation.go'
+  | 'validation.noGo'
+  | 'validation.decisionNote'
+  | 'validation.decisionNotePlaceholder'
+  | 'validation.summary'
+  | 'validation.critic'
+  | 'validation.score'
+  | 'validation.attempt'
+  | 'validation.verdict.ACCEPT'
+  | 'validation.verdict.REVISE'
+  | 'validation.verdict.REJECT'
+  | 'validation.escalated'
+  | 'validation.paused'
   | 'projectArtifacts.title'
   | 'projectArtifacts.empty'
   | 'projectArtifacts.new'
@@ -440,6 +473,39 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.promoteNext': 'Далее',
     'ideas.promoteBack': 'Назад',
     'ideas.promoteToArtifact': 'В артефакт',
+    'validation.title': 'Валидация гипотезы',
+    'validation.start': 'Запустить валидацию',
+    'validation.starting': 'Запуск...',
+    'validation.noRun': 'Валидация не запущена',
+    'validation.noRunDesc': 'Запустите автоматическую проверку гипотезы по 6 критериям',
+    'validation.status.pending': 'Ожидает',
+    'validation.status.running': 'Выполняется',
+    'validation.status.paused': 'На паузе',
+    'validation.status.completed': 'Завершено',
+    'validation.status.failed': 'Ошибка',
+    'validation.status.awaiting_human': 'Ожидает проверки',
+    'validation.status.reviewing': 'Критик проверяет',
+    'validation.status.accepted': 'Принят',
+    'validation.status.rejected': 'Отклонён',
+    'validation.status.escalated': 'Эскалация',
+    'validation.status.skipped': 'Пропущен',
+    'validation.approve': 'Подтвердить',
+    'validation.skip': 'Пропустить',
+    'validation.retry': 'Повторить',
+    'validation.goNoGo': 'Принять решение',
+    'validation.go': 'Go — запускаем',
+    'validation.noGo': 'No-Go — не запускаем',
+    'validation.decisionNote': 'Комментарий к решению',
+    'validation.decisionNotePlaceholder': 'Почему вы приняли это решение...',
+    'validation.summary': 'Executive Summary',
+    'validation.critic': 'Оценка критика',
+    'validation.score': 'Оценка',
+    'validation.attempt': 'Попытка',
+    'validation.verdict.ACCEPT': 'Принят',
+    'validation.verdict.REVISE': 'На доработку',
+    'validation.verdict.REJECT': 'Отклонён',
+    'validation.escalated': 'Шаг требует внимания — найдены критические проблемы',
+    'validation.paused': 'Пайплайн на паузе — есть отклонённые шаги',
     'projectArtifacts.title': 'Артефакты проекта',
     'projectArtifacts.empty': 'Нет артефактов',
     'projectArtifacts.new': 'Новый артефакт',
@@ -708,6 +774,39 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.promoteNext': 'Next',
     'ideas.promoteBack': 'Back',
     'ideas.promoteToArtifact': 'To artifact',
+    'validation.title': 'Hypothesis validation',
+    'validation.start': 'Start validation',
+    'validation.starting': 'Starting...',
+    'validation.noRun': 'No validation run',
+    'validation.noRunDesc': 'Run an automated hypothesis check across 6 criteria',
+    'validation.status.pending': 'Pending',
+    'validation.status.running': 'Running',
+    'validation.status.paused': 'Paused',
+    'validation.status.completed': 'Completed',
+    'validation.status.failed': 'Failed',
+    'validation.status.awaiting_human': 'Awaiting review',
+    'validation.status.reviewing': 'Critic reviewing',
+    'validation.status.accepted': 'Accepted',
+    'validation.status.rejected': 'Rejected',
+    'validation.status.escalated': 'Escalated',
+    'validation.status.skipped': 'Skipped',
+    'validation.approve': 'Approve',
+    'validation.skip': 'Skip',
+    'validation.retry': 'Retry',
+    'validation.goNoGo': 'Make decision',
+    'validation.go': 'Go — proceed',
+    'validation.noGo': 'No-Go — stop',
+    'validation.decisionNote': 'Decision note',
+    'validation.decisionNotePlaceholder': 'Why did you make this decision...',
+    'validation.summary': 'Executive Summary',
+    'validation.critic': 'Critic review',
+    'validation.score': 'Score',
+    'validation.attempt': 'Attempt',
+    'validation.verdict.ACCEPT': 'Accepted',
+    'validation.verdict.REVISE': 'Needs revision',
+    'validation.verdict.REJECT': 'Rejected',
+    'validation.escalated': 'Step requires attention — critical issues found',
+    'validation.paused': 'Pipeline paused — rejected steps need attention',
     'projectArtifacts.title': 'Project artifacts',
     'projectArtifacts.empty': 'No artifacts',
     'projectArtifacts.new': 'New artifact',

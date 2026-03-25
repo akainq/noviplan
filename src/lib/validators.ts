@@ -274,6 +274,40 @@ export const updateAgentConfigSchema = z.object({
   acpToken: z.string().optional().nullable(),
 });
 
+// Validation Pipeline
+export const criticIssueSchema = z.object({
+  field: z.string(),
+  severity: z.enum(['minor', 'major', 'critical']),
+  description: z.string(),
+  location: z.string(),
+});
+
+export const criticVerdictSchema = z.object({
+  verdict: z.enum(['ACCEPT', 'REVISE', 'REJECT']),
+  score: z.number().min(0).max(1),
+  checklist: z.record(z.string(), z.boolean()),
+  issues: z.array(criticIssueSchema).default([]),
+  suggestions: z.array(z.string()).default([]),
+  retry_context: z.object({
+    attempt: z.number().int().min(1),
+    max_attempts: z.literal(2),
+    prev_score: z.number().nullable(),
+    focus_only: z.array(z.string()).default([]),
+  }),
+});
+
+export type CriticVerdict = z.infer<typeof criticVerdictSchema>;
+export type CriticIssue = z.infer<typeof criticIssueSchema>;
+
+export const startValidationSchema = z.object({
+  goalOverride: z.string().optional(),
+});
+
+export const validationDecisionSchema = z.object({
+  decision: z.enum(['go', 'no_go']),
+  decisionNote: z.string().optional(),
+});
+
 // Project Artifacts
 export const createProjectArtifactSchema = z.object({
   title: z.string().min(1).max(500),

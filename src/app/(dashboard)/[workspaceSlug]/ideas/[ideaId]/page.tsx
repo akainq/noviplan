@@ -9,6 +9,7 @@ import { AgentActionsPanel } from '@/components/idea/AgentActionsPanel';
 import { IdeaTaskBoard } from '@/components/idea/IdeaTaskBoard';
 import { IdeaArtifactList } from '@/components/idea/IdeaArtifactList';
 import { IdeaComments } from '@/components/idea/IdeaComments';
+import { ValidationPanel } from '@/components/idea/ValidationPanel';
 import { CreateIdeaTaskModal } from '@/components/idea/CreateIdeaTaskModal';
 import { CreateArtifactModal } from '@/components/idea/CreateArtifactModal';
 import { DecideModal } from '@/components/idea/DecideModal';
@@ -167,6 +168,8 @@ export default function IdeaDetailPage() {
 
       <div className="space-y-6">
         <IdeaPassport idea={idea} onUpdate={handleUpdate} />
+
+        <ValidationPanel ideaId={ideaId} />
 
         <AgentActionsPanel
           ideaId={ideaId}

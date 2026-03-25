@@ -56,3 +56,10 @@ export const projectArtifactsRelations = activeSchema.projectArtifactsRelations 
 
 export const agentConfigs = activeSchema.agentConfigs as typeof pgSchema.agentConfigs;
 export const agentConfigsRelations = activeSchema.agentConfigsRelations as typeof pgSchema.agentConfigsRelations;
+
+export const validationRuns = activeSchema.validationRuns as typeof pgSchema.validationRuns;
+export const validationRunsRelations = activeSchema.validationRunsRelations as typeof pgSchema.validationRunsRelations;
+export const validationSteps = activeSchema.validationSteps as typeof pgSchema.validationSteps;
+export const validationStepsRelations = activeSchema.validationStepsRelations as typeof pgSchema.validationStepsRelations;
+export const validationReviews = activeSchema.validationReviews as typeof pgSchema.validationReviews;
+export const validationReviewsRelations = activeSchema.validationReviewsRelations as typeof pgSchema.validationReviewsRelations;

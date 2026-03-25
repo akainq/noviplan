@@ -1,0 +1,416 @@
+'use client';
+
+import { useState } from 'react';
+import {
+  FlaskConical,
+  Play,
+  Loader2,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
+  Clock,
+  SkipForward,
+  RefreshCw,
+  ThumbsUp,
+  Eye,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react';
+import { useLocale } from '@/components/i18n/LocaleProvider';
+import { cn } from '@/lib/utils';
+import { useIdeaValidation } from '@/hooks/useIdeaValidation';
+import type { ValidationStepData, ValidationReviewData } from '@/hooks/useIdeaValidation';
+import type { MessageKey } from '@/lib/i18n/messages';
+
+const STEP_TITLES: Record<string, { ru: string; en: string }> = {
+  segment_persona: { ru: 'Сегмент и персона', en: 'Segment & Persona' },
+  tam_sam_som: { ru: 'TAM / SAM / SOM', en: 'TAM / SAM / SOM' },
+  competitors: { ru: 'Конкуренты', en: 'Competitors' },
+  unit_economics: { ru: 'Юнит-экономика', en: 'Unit Economics' },
+  demand_signals: { ru: 'Сигналы спроса', en: 'Demand Signals' },
+  barriers_risks: { ru: 'Барьеры и риски', en: 'Barriers & Risks' },
+};
+
+const STATUS_CONFIG: Record<string, { icon: typeof CheckCircle2; color: string; bg: string }> = {
+  pending: { icon: Clock, color: 'text-[var(--muted)]', bg: 'bg-[var(--sidebar-bg)]' },
+  running: { icon: Loader2, color: 'text-blue-600', bg: 'bg-blue-50' },
+  awaiting_human: { icon: Eye, color: 'text-amber-600', bg: 'bg-amber-50' },
+  reviewing: { icon: FlaskConical, color: 'text-purple-600', bg: 'bg-purple-50' },
+  accepted: { icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+  rejected: { icon: XCircle, color: 'text-red-600', bg: 'bg-red-50' },
+  escalated: { icon: AlertTriangle, color: 'text-orange-600', bg: 'bg-orange-50' },
+  skipped: { icon: SkipForward, color: 'text-[var(--muted)]', bg: 'bg-[var(--sidebar-bg)]' },
+};
+
+interface ValidationPanelProps {
+  ideaId: string;
+}
+
+export function ValidationPanel({ ideaId }: ValidationPanelProps) {
+  const { t, locale } = useLocale();
+  const {
+    run,
+    steps,
+    reviews,
+    loading,
+    starting,
+    startValidation,
+    approveStep,
+    skipStep,
+    retryStep,
+    makeDecision,
+  } = useIdeaValidation({ ideaId });
+
+  const [expandedStep, setExpandedStep] = useState<string | null>(null);
+  const [decisionNote, setDecisionNote] = useState('');
+  const [decidingAs, setDecidingAs] = useState<'go' | 'no_go' | null>(null);
+
+  if (loading) {
+    return (
+      <div className="rounded-lg border border-[var(--border)] p-4">
+        <div className="flex items-center gap-2 text-[var(--muted)]">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {t('common.loading')}
+        </div>
+      </div>
+    );
+  }
+
+  if (!run) {
+    return (
+      <div className="rounded-lg border border-dashed border-[var(--border)] p-6">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <FlaskConical className="h-8 w-8 text-[var(--muted)]" />
+          <div>
+            <p className="text-sm font-medium text-[var(--foreground)]">
+              {t('validation.noRun')}
+            </p>
+            <p className="mt-1 text-xs text-[var(--muted)]">
+              {t('validation.noRunDesc')}
+            </p>
+          </div>
+          <button
+            onClick={startValidation}
+            disabled={starting}
+            className="mt-2 flex items-center gap-2 rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+          >
+            {starting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {t('validation.starting')}
+              </>
+            ) : (
+              <>
+                <Play className="h-4 w-4" />
+                {t('validation.start')}
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const sortedSteps = [...steps].sort((a, b) => a.stepNumber - b.stepNumber);
+  const runStatusKey = `validation.status.${run.status}` as MessageKey;
+  const isCompleted = run.status === 'completed';
+  const isPaused = run.status === 'paused';
+  const hasDecision = run.goNoGoDecision !== null && run.goNoGoDecision !== undefined;
+
+  const completedCount = steps.filter(
+    (s) => s.status === 'accepted' || s.status === 'skipped',
+  ).length;
+  const progress = steps.length > 0 ? (completedCount / steps.length) * 100 : 0;
+
+  return (
+    <div className="rounded-lg border border-[var(--border)]">
+      <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
+        <div className="flex items-center gap-2">
+          <FlaskConical className="h-4 w-4 text-[var(--accent)]" />
+          <h3 className="text-sm font-semibold text-[var(--foreground)]">
+            {t('validation.title')}
+          </h3>
+        </div>
+        <span
+          className={cn(
+            'rounded-full px-2 py-0.5 text-xs font-medium',
+            run.status === 'running' && 'bg-blue-100 text-blue-700',
+            run.status === 'completed' && 'bg-emerald-100 text-emerald-700',
+            run.status === 'paused' && 'bg-amber-100 text-amber-700',
+            run.status === 'failed' && 'bg-red-100 text-red-700',
+            run.status === 'pending' && 'bg-gray-100 text-gray-700',
+          )}
+        >
+          {t(runStatusKey)}
+        </span>
+      </div>
+
+      <div className="mx-4 mt-3">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--sidebar-bg)]">
+          <div
+            className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+        <p className="mt-1 text-xs text-[var(--muted)]">
+          {completedCount} / {steps.length}
+        </p>
+      </div>
+
+      {isPaused && (
+        <div className="mx-4 mt-2 flex items-center gap-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-700">
+          <AlertTriangle className="h-3.5 w-3.5" />
+          {t('validation.paused')}
+        </div>
+      )}
+
+      <div className="divide-y divide-[var(--border)] p-4 pt-3">
+        {sortedSteps.map((step) => (
+          <StepRow
+            key={step.id}
+            step={step}
+            reviews={reviews.filter((r) => r.stepId === step.id)}
+            locale={locale}
+            t={t}
+            expanded={expandedStep === step.id}
+            onToggle={() =>
+              setExpandedStep((prev) => (prev === step.id ? null : step.id))
+            }
+            onApprove={() => approveStep(step.id)}
+            onSkip={() => skipStep(step.id)}
+            onRetry={() => retryStep(step.id)}
+          />
+        ))}
+      </div>
+
+      {isCompleted && !hasDecision && (
+        <div className="border-t border-[var(--border)] p-4">
+          <h4 className="mb-3 text-sm font-semibold text-[var(--foreground)]">
+            {t('validation.goNoGo')}
+          </h4>
+          <textarea
+            value={decisionNote}
+            onChange={(e) => setDecisionNote(e.target.value)}
+            placeholder={t('validation.decisionNotePlaceholder')}
+            className="mb-3 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)]"
+            rows={2}
+          />
+          <div className="flex gap-2">
+            <button
+              onClick={async () => {
+                setDecidingAs('go');
+                await makeDecision('go', decisionNote || undefined);
+                setDecidingAs(null);
+              }}
+              disabled={decidingAs !== null}
+              className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+            >
+              {decidingAs === 'go' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <ThumbsUp className="h-3.5 w-3.5" />
+              )}
+              {t('validation.go')}
+            </button>
+            <button
+              onClick={async () => {
+                setDecidingAs('no_go');
+                await makeDecision('no_go', decisionNote || undefined);
+                setDecidingAs(null);
+              }}
+              disabled={decidingAs !== null}
+              className="flex items-center gap-1.5 rounded-md border border-[var(--border)] px-4 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--hover-bg)] disabled:opacity-50"
+            >
+              {decidingAs === 'no_go' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <XCircle className="h-3.5 w-3.5" />
+              )}
+              {t('validation.noGo')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {hasDecision && (
+        <div
+          className={cn(
+            'border-t border-[var(--border)] p-4',
+            run.goNoGoDecision === 'go' ? 'bg-emerald-50' : 'bg-red-50',
+          )}
+        >
+          <p className="text-sm font-medium">
+            {run.goNoGoDecision === 'go'
+              ? t('validation.go')
+              : t('validation.noGo')}
+          </p>
+          {run.decisionNote && (
+            <p className="mt-1 text-xs text-[var(--muted)]">{run.decisionNote}</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface StepRowProps {
+  step: ValidationStepData;
+  reviews: ValidationReviewData[];
+  locale: string;
+  t: (key: MessageKey, params?: Record<string, string | number>) => string;
+  expanded: boolean;
+  onToggle: () => void;
+  onApprove: () => void;
+  onSkip: () => void;
+  onRetry: () => void;
+}
+
+function StepRow({
+  step,
+  reviews,
+  locale,
+  t,
+  expanded,
+  onToggle,
+  onApprove,
+  onSkip,
+  onRetry,
+}: StepRowProps) {
+  const config = STATUS_CONFIG[step.status] ?? STATUS_CONFIG.pending;
+  const Icon = config.icon;
+  const stepTitle =
+    STEP_TITLES[step.stepTag]?.[locale === 'en' ? 'en' : 'ru'] ?? step.stepTag;
+  const statusKey = `validation.status.${step.status}` as MessageKey;
+  const isAnimated = step.status === 'running' || step.status === 'reviewing';
+  const hasActions =
+    step.status === 'awaiting_human' ||
+    step.status === 'rejected' ||
+    step.status === 'escalated';
+  const hasReviews = reviews.length > 0;
+
+  return (
+    <div className="py-2.5 first:pt-0 last:pb-0">
+      <button
+        onClick={onToggle}
+        className="flex w-full items-center gap-3 text-left"
+      >
+        <div className={cn('flex h-7 w-7 items-center justify-center rounded-full', config.bg)}>
+          <Icon
+            className={cn('h-3.5 w-3.5', config.color, isAnimated && 'animate-spin')}
+          />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium text-[var(--foreground)] truncate">
+            {step.stepNumber}. {stepTitle}
+          </p>
+          <p className="text-xs text-[var(--muted)]">
+            {t(statusKey)}
+            {step.retryCount > 0 && ` · ${t('validation.attempt')} ${step.retryCount + 1}`}
+          </p>
+        </div>
+        {(hasActions || hasReviews) && (
+          expanded ? (
+            <ChevronUp className="h-4 w-4 text-[var(--muted)]" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-[var(--muted)]" />
+          )
+        )}
+      </button>
+
+      {expanded && (
+        <div className="ml-10 mt-2 space-y-2">
+          {hasActions && (
+            <div className="flex gap-2">
+              {step.status === 'awaiting_human' && (
+                <button
+                  onClick={onApprove}
+                  className="flex items-center gap-1 rounded-md bg-emerald-600 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-700"
+                >
+                  <CheckCircle2 className="h-3 w-3" />
+                  {t('validation.approve')}
+                </button>
+              )}
+              {(step.status === 'rejected' || step.status === 'escalated') && (
+                <>
+                  <button
+                    onClick={onRetry}
+                    className="flex items-center gap-1 rounded-md bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700"
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                    {t('validation.retry')}
+                  </button>
+                  <button
+                    onClick={onSkip}
+                    className="flex items-center gap-1 rounded-md border border-[var(--border)] px-3 py-1 text-xs text-[var(--foreground)] hover:bg-[var(--hover-bg)]"
+                  >
+                    <SkipForward className="h-3 w-3" />
+                    {t('validation.skip')}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
+          {hasReviews &&
+            reviews
+              .sort((a, b) => a.attemptNumber - b.attemptNumber)
+              .map((review) => (
+                <ReviewCard key={review.id} review={review} t={t} />
+              ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface ReviewCardProps {
+  review: ValidationReviewData;
+  t: (key: MessageKey, params?: Record<string, string | number>) => string;
+}
+
+function ReviewCard({ review, t }: ReviewCardProps) {
+  const verdictKey = `validation.verdict.${review.verdict}` as MessageKey;
+
+  return (
+    <div className="rounded-md border border-[var(--border)] bg-[var(--sidebar-bg)] p-3">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-medium text-[var(--muted)]">
+          {t('validation.critic')} · {t('validation.attempt')} {review.attemptNumber}
+        </span>
+        <div className="flex items-center gap-2">
+          <span
+            className={cn(
+              'rounded-full px-2 py-0.5 text-xs font-medium',
+              review.verdict === 'ACCEPT' && 'bg-emerald-100 text-emerald-700',
+              review.verdict === 'REVISE' && 'bg-amber-100 text-amber-700',
+              review.verdict === 'REJECT' && 'bg-red-100 text-red-700',
+            )}
+          >
+            {t(verdictKey)}
+          </span>
+          <span className="text-xs text-[var(--muted)]">
+            {t('validation.score')}: {(review.score * 100).toFixed(0)}%
+          </span>
+        </div>
+      </div>
+
+      {review.issues.length > 0 && (
+        <ul className="mt-2 space-y-1">
+          {review.issues.map((issue, i) => (
+            <li key={i} className="flex items-start gap-1.5 text-xs">
+              <span
+                className={cn(
+                  'mt-0.5 inline-block h-1.5 w-1.5 rounded-full flex-shrink-0',
+                  issue.severity === 'critical' && 'bg-red-500',
+                  issue.severity === 'major' && 'bg-amber-500',
+                  issue.severity === 'minor' && 'bg-gray-400',
+                )}
+              />
+              <span className="text-[var(--muted)]">{issue.description}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

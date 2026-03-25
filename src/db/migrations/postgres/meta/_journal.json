@@ -36,6 +36,13 @@
       "when": 1774373118932,
       "tag": "0004_shiny_revanche",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1774447331920,
+      "tag": "0005_salty_patch",
+      "breakpoints": true
     }
   ]
 }
