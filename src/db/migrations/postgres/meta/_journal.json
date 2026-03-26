@@ -50,6 +50,13 @@
       "when": 1774450946732,
       "tag": "0006_mute_skin",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1774453000000,
+      "tag": "0007_roadmap_seed",
+      "breakpoints": true
     }
   ]
 }

@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server';
 import { db } from '@/db';
-import { ideas, projects, columns, projectArtifacts } from '@/db/schema';
+import { ideas, projects, columns, projectArtifacts, projectRoadmaps } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { decideIdeaSchema } from '@/lib/validators';
 import { requireAuth, requireWorkspaceMember, jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
+import { startRoadmapGeneration } from '@/lib/roadmaps';
 
 type Params = { params: Promise<{ ideaId: string }> };
 
@@ -67,6 +68,16 @@ export async function POST(req: NextRequest, { params }: Params) {
         );
       }
 
+      await db
+        .insert(projectRoadmaps)
+        .values({
+          projectId: project.id,
+          workspaceId: idea.workspaceId,
+          sourceIdeaId: idea.id,
+          status: 'generating',
+        })
+        .onConflictDoNothing({ target: projectRoadmaps.projectId });
+
       const [updated] = await db
         .update(ideas)
         .set({
@@ -77,6 +88,12 @@ export async function POST(req: NextRequest, { params }: Params) {
         })
         .where(eq(ideas.id, ideaId))
         .returning();
+
+      startRoadmapGeneration({
+        projectId: project.id,
+        workspaceId: idea.workspaceId,
+        ideaId: idea.id,
+      });
 
       return jsonOk({ idea: updated, project });
     }

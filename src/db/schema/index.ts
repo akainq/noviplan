@@ -53,6 +53,8 @@ export const ideaCommentsRelations = activeSchema.ideaCommentsRelations as typeo
 
 export const projectArtifacts = activeSchema.projectArtifacts as typeof pgSchema.projectArtifacts;
 export const projectArtifactsRelations = activeSchema.projectArtifactsRelations as typeof pgSchema.projectArtifactsRelations;
+export const projectRoadmaps = activeSchema.projectRoadmaps as typeof pgSchema.projectRoadmaps;
+export const projectRoadmapsRelations = activeSchema.projectRoadmapsRelations as typeof pgSchema.projectRoadmapsRelations;
 
 export const agentConfigs = activeSchema.agentConfigs as typeof pgSchema.agentConfigs;
 export const agentConfigsRelations = activeSchema.agentConfigsRelations as typeof pgSchema.agentConfigsRelations;

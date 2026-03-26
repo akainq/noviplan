@@ -24,6 +24,7 @@ import {
   Lightbulb,
   Bot,
   BookOpen,
+  Route,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState, useRef, useEffect } from 'react';
@@ -383,6 +384,7 @@ export function Sidebar({
                         <NavItem href={`${projectBase}/backlog`} icon={ListTodo} label={t('sidebar.backlog')} pathname={pathname} />
                         <NavItem href={`${projectBase}/sprints`} icon={Gauge} label={t('sidebar.sprints')} pathname={pathname} />
                         <NavItem href={`${projectBase}/artifacts`} icon={FileText} label={t('sidebar.artifacts')} pathname={pathname} />
+                        <NavItem href={`${projectBase}/roadmap`} icon={Route} label={t('sidebar.roadmap')} pathname={pathname} />
                         <NavItem href={`${projectBase}/diagram`} icon={GanttChart} label={t('sidebar.diagram')} pathname={pathname} />
                         <NavItem href={`${projectBase}/settings`} icon={Settings} label={t('sidebar.settings')} pathname={pathname} />
                       </div>

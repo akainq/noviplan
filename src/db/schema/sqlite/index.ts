@@ -12,6 +12,7 @@ export * from './invites';
 export * from './mcp-tokens';
 export * from './ideas';
 export * from './project-artifacts';
+export * from './project-roadmaps';
 export * from './agent-configs';
 export * from './validation';
 export * from './workspace-env-vars';

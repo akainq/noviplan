@@ -41,6 +41,7 @@ export type MessageKey =
   | 'sidebar.board'
   | 'sidebar.backlog'
   | 'sidebar.sprints'
+  | 'sidebar.roadmap'
   | 'sidebar.diagram'
   | 'sidebar.settings'
   | 'sidebar.inviteTeam'
@@ -365,6 +366,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'sidebar.board': 'Доска',
     'sidebar.backlog': 'Бэклог',
     'sidebar.sprints': 'Спринты',
+    'sidebar.roadmap': 'Роудмап',
     'sidebar.diagram': 'Диаграмма',
     'sidebar.settings': 'Настройки',
     'sidebar.inviteTeam': 'Пригласить в команду',
@@ -693,6 +695,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'sidebar.board': 'Board',
     'sidebar.backlog': 'Backlog',
     'sidebar.sprints': 'Sprints',
+    'sidebar.roadmap': 'Roadmap',
     'sidebar.diagram': 'Timeline',
     'sidebar.settings': 'Settings',
     'sidebar.inviteTeam': 'Invite to team',
