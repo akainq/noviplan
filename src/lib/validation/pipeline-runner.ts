@@ -17,6 +17,7 @@ import type { CriticVerdict } from '@/lib/validators';
 const HUMAN_REVIEW_TIMEOUT_HOURS = 24;
 
 const runningPipelines = new Set<string>();
+type StepFailureReason = 'technical_error' | 'quality_reject' | 'awaiting_human';
 
 export function isPipelineRunning(runId: string): boolean {
   return runningPipelines.has(runId);
@@ -175,7 +176,7 @@ async function processStep(
   userFeedback?: string | null,
 ): Promise<void> {
   try {
-    await setStepStatus(stepId, 'running');
+    await setStepStatus(stepId, 'running', true);
 
     const { artifactContent } = await executeStep(
       stepId,
@@ -201,6 +202,8 @@ async function processStep(
         .update(validationSteps)
         .set({
           status: 'awaiting_human',
+          failureReason: 'awaiting_human',
+          failureMessage: 'Требуется подтверждение человеком перед проверкой критиком',
           humanReviewDeadline: deadline,
           updatedAt: new Date(),
         })
@@ -211,6 +214,11 @@ async function processStep(
     await runCriticAndHandle(runId, stepId, artifactContent, userId);
   } catch (error) {
     console.error(`[pipeline-runner] Error in step ${stepId}:`, error);
+    await setStepFailure(
+      stepId,
+      'technical_error',
+      error instanceof Error ? error.message.slice(0, 800) : String(error).slice(0, 800),
+    );
     await setStepStatus(stepId, 'rejected');
     await pausePipeline(runId);
   }
@@ -252,7 +260,7 @@ export async function onHumanReviewTimeout(
 }
 
 export async function skipStep(runId: string, stepId: string): Promise<void> {
-  await setStepStatus(stepId, 'skipped');
+  await setStepStatus(stepId, 'skipped', true);
   await tryUnlockDependents(runId, stepId);
 }
 
@@ -298,7 +306,13 @@ export async function retryRejectedStep(
 
   await db
     .update(validationSteps)
-    .set({ retryCount: 0, status: 'pending', updatedAt: new Date() })
+    .set({
+      retryCount: 0,
+      status: 'pending',
+      failureReason: null,
+      failureMessage: null,
+      updatedAt: new Date(),
+    })
     .where(eq(validationSteps.id, stepId));
 
   await db
@@ -360,6 +374,8 @@ export async function regenerateStep(
       retryCount: 0,
       status: 'pending',
       artifactId: null,
+      failureReason: null,
+      failureMessage: null,
       humanReviewDeadline: null,
       updatedAt: new Date(),
     })
@@ -379,7 +395,7 @@ async function runCriticAndHandle(
   artifactContent: string,
   userId: string,
 ): Promise<void> {
-  await setStepStatus(stepId, 'reviewing');
+  await setStepStatus(stepId, 'reviewing', true);
 
   const [runData] = await db
     .select({ ideaId: validationRuns.ideaId })
@@ -406,13 +422,19 @@ async function runCriticAndHandle(
   );
 
   if (hasCriticalIssue) {
+    const criticalIssue = verdict.issues.find((i) => i.severity === 'critical');
+    await setStepFailure(
+      stepId,
+      'quality_reject',
+      criticalIssue?.description ?? 'Критик обнаружил критические проблемы качества',
+    );
     await setStepStatus(stepId, 'escalated');
     await pausePipeline(runId);
     return;
   }
 
   if (verdict.verdict === 'ACCEPT') {
-    await setStepStatus(stepId, 'accepted');
+    await setStepStatus(stepId, 'accepted', true);
     await tryUnlockDependents(runId, stepId);
     return;
   }
@@ -435,6 +457,12 @@ async function runCriticAndHandle(
     return;
   }
 
+  const majorIssue = verdict.issues[0];
+  await setStepFailure(
+    stepId,
+    'quality_reject',
+    majorIssue?.description ?? 'Шаг отклонен критиком, требуется доработка контекста',
+  );
   await setStepStatus(stepId, 'rejected');
   await pausePipeline(runId);
 }
@@ -499,10 +527,41 @@ async function runContextPackerAndComplete(runId: string, userId: string): Promi
 async function setStepStatus(
   stepId: string,
   status: 'pending' | 'running' | 'awaiting_human' | 'reviewing' | 'accepted' | 'rejected' | 'escalated' | 'skipped',
+  clearFailure = false,
+): Promise<void> {
+  const updatePayload: {
+    status: typeof status;
+    updatedAt: Date;
+    failureReason?: null;
+    failureMessage?: null;
+  } = {
+    status,
+    updatedAt: new Date(),
+  };
+
+  if (clearFailure) {
+    updatePayload.failureReason = null;
+    updatePayload.failureMessage = null;
+  }
+
+  await db
+    .update(validationSteps)
+    .set(updatePayload)
+    .where(eq(validationSteps.id, stepId));
+}
+
+async function setStepFailure(
+  stepId: string,
+  reason: StepFailureReason,
+  message: string,
 ): Promise<void> {
   await db
     .update(validationSteps)
-    .set({ status, updatedAt: new Date() })
+    .set({
+      failureReason: reason,
+      failureMessage: message,
+      updatedAt: new Date(),
+    })
     .where(eq(validationSteps.id, stepId));
 }
 

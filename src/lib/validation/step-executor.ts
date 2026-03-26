@@ -1,11 +1,12 @@
 import { db } from '@/db';
 import {
   validationSteps,
+  validationStepArtifacts,
   validationRuns,
   ideaArtifacts,
   ideas,
 } from '@/db/schema';
-import { eq, and, inArray } from 'drizzle-orm';
+import { eq, and, inArray, desc } from 'drizzle-orm';
 import { runClaudeAgent } from '@/lib/agents/claude-engine';
 import { createToolAdapter } from '@/lib/agents/tool-adapter';
 import { buildClaudeToolsArray } from '@/lib/agents/claude-tool-defs';
@@ -87,23 +88,10 @@ export async function executeStep(
     toolAdapter,
   });
 
-  const [latestArtifactForStep] = await db
-    .select({ id: ideaArtifacts.id, content: ideaArtifacts.content })
-    .from(ideaArtifacts)
-    .where(
-      and(
-        eq(ideaArtifacts.ideaId, runWithIdea.ideaId),
-        eq(ideaArtifacts.ideaTaskId, stepId),
-      ),
-    )
-    .limit(1);
+  const latestArtifactForStep = await getLatestLinkedArtifact(stepId);
 
   if (latestArtifactForStep) {
-    await db
-      .update(validationSteps)
-      .set({ artifactId: latestArtifactForStep.id, updatedAt: new Date() })
-      .where(eq(validationSteps.id, stepId));
-
+    await linkStepArtifact(stepId, latestArtifactForStep.id);
     return {
       artifactId: latestArtifactForStep.id,
       artifactContent: latestArtifactForStep.content,
@@ -114,7 +102,7 @@ export async function executeStep(
     .insert(ideaArtifacts)
     .values({
       ideaId: runWithIdea.ideaId,
-      ideaTaskId: stepId,
+      ideaTaskId: null,
       title: stepDef.title,
       content: result,
       artifactType: stepDef.outputArtifactType,
@@ -123,10 +111,7 @@ export async function executeStep(
     })
     .returning({ id: ideaArtifacts.id });
 
-  await db
-    .update(validationSteps)
-    .set({ artifactId: created.id, updatedAt: new Date() })
-    .where(eq(validationSteps.id, stepId));
+  await linkStepArtifact(stepId, created.id);
 
   return { artifactId: created.id, artifactContent: result };
 }
@@ -230,7 +215,7 @@ async function buildDependencyContext(
     .select({
       stepNumber: validationSteps.stepNumber,
       stepTag: validationSteps.stepTag,
-      artifactId: validationSteps.artifactId,
+      stepId: validationSteps.id,
     })
     .from(validationSteps)
     .where(
@@ -240,11 +225,30 @@ async function buildDependencyContext(
       ),
     );
 
-  const artifactIds = depSteps
-    .map((s) => s.artifactId)
-    .filter((id): id is string => id !== null);
+  const depStepIds = depSteps.map((s) => s.stepId);
 
-  if (artifactIds.length === 0) return null;
+  if (depStepIds.length === 0) return null;
+
+  const links = await db
+    .select({
+      stepId: validationStepArtifacts.stepId,
+      artifactId: validationStepArtifacts.artifactId,
+      createdAt: validationStepArtifacts.createdAt,
+    })
+    .from(validationStepArtifacts)
+    .where(inArray(validationStepArtifacts.stepId, depStepIds))
+    .orderBy(desc(validationStepArtifacts.createdAt));
+
+  if (links.length === 0) return null;
+
+  const latestLinkByStep = new Map<string, { artifactId: string }>();
+  for (const link of links) {
+    if (!latestLinkByStep.has(link.stepId)) {
+      latestLinkByStep.set(link.stepId, { artifactId: link.artifactId });
+    }
+  }
+
+  const artifactIds = [...latestLinkByStep.values()].map((l) => l.artifactId);
 
   const artifacts = await db
     .select({
@@ -258,9 +262,37 @@ async function buildDependencyContext(
   if (artifacts.length === 0) return null;
 
   const sections = artifacts.map((a) => {
-    const step = depSteps.find((s) => s.artifactId === a.id);
+    const step = depSteps.find((s) => latestLinkByStep.get(s.stepId)?.artifactId === a.id);
     return `### Шаг ${step?.stepNumber}: ${a.title}\n${a.content}`;
   });
 
   return sections.join('\n\n---\n\n');
+}
+
+async function getLatestLinkedArtifact(stepId: string): Promise<{ id: string; content: string } | null> {
+  const [linkedArtifact] = await db
+    .select({
+      id: ideaArtifacts.id,
+      content: ideaArtifacts.content,
+    })
+    .from(validationStepArtifacts)
+    .innerJoin(ideaArtifacts, eq(validationStepArtifacts.artifactId, ideaArtifacts.id))
+    .where(eq(validationStepArtifacts.stepId, stepId))
+    .orderBy(desc(validationStepArtifacts.createdAt))
+    .limit(1);
+
+  return linkedArtifact ?? null;
+}
+
+async function linkStepArtifact(stepId: string, artifactId: string): Promise<void> {
+  await db.insert(validationStepArtifacts).values({
+    stepId,
+    artifactId,
+  });
+
+  // Keep legacy field populated for backward compatibility.
+  await db
+    .update(validationSteps)
+    .set({ artifactId, updatedAt: new Date() })
+    .where(eq(validationSteps.id, stepId));
 }

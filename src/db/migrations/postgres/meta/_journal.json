@@ -57,6 +57,13 @@
       "when": 1774453000000,
       "tag": "0007_roadmap_seed",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1774549500000,
+      "tag": "0008_validation_step_artifacts",
+      "breakpoints": true
     }
   ]
 }

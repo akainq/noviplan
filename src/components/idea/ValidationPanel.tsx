@@ -20,6 +20,7 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
     steps,
     reviews,
     stepArtifacts,
+    stepReports,
     loading,
     starting,
     restarting,
@@ -36,6 +37,9 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
   const [decisionNote, setDecisionNote] = useState('');
   const [decidingAs, setDecidingAs] = useState<'go' | 'no_go' | null>(null);
   const [feedbackByStep, setFeedbackByStep] = useState<Record<string, string>>({});
+  const [retryBlocksByStep, setRetryBlocksByStep] = useState<
+    Record<string, Array<{ criterion: string; fact: string; source: string }>>
+  >({});
   const [retryingStepId, setRetryingStepId] = useState<string | null>(null);
 
   const sortedSteps = useMemo(() => [...steps].sort((a, b) => a.stepNumber - b.stepNumber), [steps]);
@@ -95,9 +99,12 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
   const selectedStep =
     sortedSteps.find((step) => step.id === selectedStepId) ?? sortedSteps[0] ?? null;
   const selectedReviews = reviews.filter((review) => review.stepId === selectedStep?.id);
-  const selectedArtifact = selectedStep
-    ? stepArtifacts.find((artifact) => artifact.id === selectedStep.artifactId) ?? null
-    : null;
+  const selectedReport = selectedStep ? stepReports.find((report) => report.step.id === selectedStep.id) : null;
+  const selectedArtifact = selectedReport?.artifact
+    ? selectedReport.artifact
+    : selectedStep
+      ? stepArtifacts.find((artifact) => artifact.id === selectedStep.artifactId) ?? null
+      : null;
 
   return (
     <div className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--bg)]">
@@ -128,16 +135,20 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
               artifact={selectedArtifact}
               locale={locale}
               feedback={feedbackByStep[selectedStep.id] ?? ''}
+              retryBlocks={retryBlocksByStep[selectedStep.id] ?? []}
               retrying={retryingStepId === selectedStep.id}
               t={t}
               onFeedbackChange={(value) =>
                 setFeedbackByStep((prev) => ({ ...prev, [selectedStep.id]: value }))
               }
+              onRetryBlocksChange={(blocks) =>
+                setRetryBlocksByStep((prev) => ({ ...prev, [selectedStep.id]: blocks }))
+              }
               onApprove={() => approveStep(selectedStep.id)}
               onSkip={() => skipStep(selectedStep.id)}
-              onRetry={async (feedback) => {
+              onRetry={async (params) => {
                 setRetryingStepId(selectedStep.id);
-                await retryStep(selectedStep.id, feedback);
+                await retryStep(selectedStep.id, params.userFeedback, params.retryBlocks);
                 setRetryingStepId(null);
               }}
               onRegenerate={async (feedback?: string) => {

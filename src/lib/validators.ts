@@ -322,6 +322,16 @@ export const validationDecisionSchema = z.object({
 
 export const validationRetrySchema = z.object({
   userFeedback: z.string().max(10_000).optional(),
+  retryBlocks: z
+    .array(
+      z.object({
+        criterion: z.string().min(1).max(200),
+        fact: z.string().min(1).max(3_000),
+        source: z.string().min(1).max(1_500),
+      }),
+    )
+    .max(20)
+    .optional(),
 });
 
 export const validationRestartSchema = z.object({

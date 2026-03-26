@@ -11,11 +11,21 @@ interface ContextInputProps {
   stepTag: string;
   review: ValidationReviewData | null;
   value: string;
+  retryBlocks: Array<{ criterion: string; fact: string; source: string }>;
   onChange: (value: string) => void;
+  onRetryBlocksChange: (blocks: Array<{ criterion: string; fact: string; source: string }>) => void;
   t: (key: MessageKey, params?: Record<string, string | number>) => string;
 }
 
-export function ContextInput({ stepTag, review, value, onChange, t }: ContextInputProps) {
+export function ContextInput({
+  stepTag,
+  review,
+  value,
+  retryBlocks,
+  onChange,
+  onRetryBlocksChange,
+  t,
+}: ContextInputProps) {
   const definition = getStepDefinitionByTag(stepTag as StepTag);
   const prompts = useMemo(() => {
     if (!definition || !review) {
@@ -32,6 +42,21 @@ export function ContextInput({ stepTag, review, value, onChange, t }: ContextInp
       return;
     }
     onChange(value ? `${value}\n\n${prompt}` : prompt);
+  };
+
+  const addRetryBlock = () => {
+    onRetryBlocksChange([...retryBlocks, { criterion: '', fact: '', source: '' }]);
+  };
+
+  const updateRetryBlock = (
+    index: number,
+    patch: Partial<{ criterion: string; fact: string; source: string }>,
+  ) => {
+    onRetryBlocksChange(retryBlocks.map((block, i) => (i === index ? { ...block, ...patch } : block)));
+  };
+
+  const removeRetryBlock = (index: number) => {
+    onRetryBlocksChange(retryBlocks.filter((_, i) => i !== index));
   };
 
   return (
@@ -62,6 +87,58 @@ export function ContextInput({ stepTag, review, value, onChange, t }: ContextInp
         rows={10}
         className="mt-3 min-h-56 w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm leading-6 text-[var(--foreground)] placeholder:text-[var(--muted)]"
       />
+
+      <div className="mt-3 space-y-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
+            {t('validation.context.blocksTitle')}
+          </p>
+          <button
+            type="button"
+            onClick={addRetryBlock}
+            className="rounded-md border border-[var(--border)] px-2 py-1 text-[11px] text-[var(--foreground)] hover:bg-[var(--hover-bg)]"
+          >
+            {t('validation.context.addBlock')}
+          </button>
+        </div>
+
+        {retryBlocks.length === 0 && (
+          <p className="text-xs text-[var(--muted)]">{t('validation.context.blocksEmpty')}</p>
+        )}
+
+        {retryBlocks.map((block, index) => (
+          <div key={index} className="space-y-1 rounded-md border border-[var(--border)] p-2">
+            <input
+              value={block.criterion}
+              onChange={(event) => updateRetryBlock(index, { criterion: event.target.value })}
+              placeholder={t('validation.context.blockCriterion')}
+              className="w-full rounded-md border border-[var(--border)] bg-[var(--sidebar-bg)] px-2 py-1 text-xs text-[var(--foreground)]"
+            />
+            <textarea
+              value={block.fact}
+              onChange={(event) => updateRetryBlock(index, { fact: event.target.value })}
+              placeholder={t('validation.context.blockFact')}
+              rows={2}
+              className="w-full rounded-md border border-[var(--border)] bg-[var(--sidebar-bg)] px-2 py-1 text-xs text-[var(--foreground)]"
+            />
+            <input
+              value={block.source}
+              onChange={(event) => updateRetryBlock(index, { source: event.target.value })}
+              placeholder={t('validation.context.blockSource')}
+              className="w-full rounded-md border border-[var(--border)] bg-[var(--sidebar-bg)] px-2 py-1 text-xs text-[var(--foreground)]"
+            />
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => removeRetryBlock(index)}
+                className="rounded-md px-2 py-1 text-[11px] text-red-700 hover:bg-red-50"
+              >
+                {t('validation.context.removeBlock')}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
 
       <p className="mt-2 text-[11px] text-[var(--muted)]">
         {t('validation.context.hint')}{' '}

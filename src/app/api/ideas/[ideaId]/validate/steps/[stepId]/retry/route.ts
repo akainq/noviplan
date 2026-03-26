@@ -42,7 +42,12 @@ export async function POST(req: NextRequest, { params }: Params) {
     const parsed = validationRetrySchema.safeParse(body);
     if (!parsed.success) return jsonError('Некорректные данные', 400);
 
-    retryRejectedStep(run.id, stepId, session.user.id, parsed.data.userFeedback).catch((err) => {
+    const retryContextText = formatRetryFeedback(
+      parsed.data.userFeedback ?? null,
+      parsed.data.retryBlocks ?? [],
+    );
+
+    retryRejectedStep(run.id, stepId, session.user.id, retryContextText).catch((err) => {
       console.error(`[validate/retry] Error retrying step ${stepId}:`, err);
     });
 
@@ -50,4 +55,29 @@ export async function POST(req: NextRequest, { params }: Params) {
   } catch (error) {
     return handleApiError(error);
   }
+}
+
+function formatRetryFeedback(
+  userFeedback: string | null,
+  retryBlocks: Array<{ criterion: string; fact: string; source: string }>,
+): string | null {
+  const parts: string[] = [];
+  if (userFeedback && userFeedback.trim().length > 0) {
+    parts.push(userFeedback.trim());
+  }
+
+  if (retryBlocks.length > 0) {
+    parts.push('Структурированный контекст для retry:');
+    for (const block of retryBlocks) {
+      parts.push(
+        `- Критерий: ${block.criterion}\n  Факт: ${block.fact}\n  Источник: ${block.source}`,
+      );
+    }
+  }
+
+  if (parts.length === 0) {
+    return null;
+  }
+
+  return parts.join('\n\n');
 }

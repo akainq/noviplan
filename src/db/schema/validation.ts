@@ -54,6 +54,12 @@ export const validationVerdictEnum = pgEnum('validation_verdict', [
   'REJECT',
 ]);
 
+export const validationFailureReasonEnum = pgEnum('validation_failure_reason', [
+  'technical_error',
+  'quality_reject',
+  'awaiting_human',
+]);
+
 // ---------------------------------------------------------------------------
 // validation_runs
 // ---------------------------------------------------------------------------
@@ -128,6 +134,8 @@ export const validationSteps = pgTable(
     artifactId: uuid('artifact_id').references(() => ideaArtifacts.id, {
       onDelete: 'set null',
     }),
+    failureReason: validationFailureReasonEnum('failure_reason'),
+    failureMessage: text('failure_message'),
     retryCount: integer('retry_count').default(0).notNull(),
     maxRetries: integer('max_retries').default(2).notNull(),
     humanReviewDeadline: timestamp('human_review_deadline'),
@@ -148,7 +156,41 @@ export const validationStepsRelations = relations(validationSteps, ({ one, many 
     fields: [validationSteps.artifactId],
     references: [ideaArtifacts.id],
   }),
+  artifactLinks: many(validationStepArtifacts),
   reviews: many(validationReviews),
+}));
+
+// ---------------------------------------------------------------------------
+// validation_step_artifacts
+// ---------------------------------------------------------------------------
+
+export const validationStepArtifacts = pgTable(
+  'validation_step_artifacts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    stepId: uuid('step_id')
+      .notNull()
+      .references(() => validationSteps.id, { onDelete: 'cascade' }),
+    artifactId: uuid('artifact_id')
+      .notNull()
+      .references(() => ideaArtifacts.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_validation_step_artifacts_step').on(table.stepId),
+    index('idx_validation_step_artifacts_artifact').on(table.artifactId),
+  ],
+);
+
+export const validationStepArtifactsRelations = relations(validationStepArtifacts, ({ one }) => ({
+  step: one(validationSteps, {
+    fields: [validationStepArtifacts.stepId],
+    references: [validationSteps.id],
+  }),
+  artifact: one(ideaArtifacts, {
+    fields: [validationStepArtifacts.artifactId],
+    references: [ideaArtifacts.id],
+  }),
 }));
 
 // ---------------------------------------------------------------------------

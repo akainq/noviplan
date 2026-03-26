@@ -28,6 +28,11 @@ const validationStepStatusValues = [
 ] as const;
 
 const validationVerdictValues = ['ACCEPT', 'REVISE', 'REJECT'] as const;
+const validationFailureReasonValues = [
+  'technical_error',
+  'quality_reject',
+  'awaiting_human',
+] as const;
 
 // ---------------------------------------------------------------------------
 // validation_runs
@@ -112,6 +117,8 @@ export const validationSteps = sqliteTable(
     artifactId: text('artifact_id').references(() => ideaArtifacts.id, {
       onDelete: 'set null',
     }),
+    failureReason: text('failure_reason', { enum: validationFailureReasonValues }),
+    failureMessage: text('failure_message'),
     retryCount: integer('retry_count').default(0).notNull(),
     maxRetries: integer('max_retries').default(2).notNull(),
     humanReviewDeadline: sqliteTimestamp('human_review_deadline'),
@@ -132,7 +139,41 @@ export const validationStepsRelations = relations(validationSteps, ({ one, many 
     fields: [validationSteps.artifactId],
     references: [ideaArtifacts.id],
   }),
+  artifactLinks: many(validationStepArtifacts),
   reviews: many(validationReviews),
+}));
+
+// ---------------------------------------------------------------------------
+// validation_step_artifacts
+// ---------------------------------------------------------------------------
+
+export const validationStepArtifacts = sqliteTable(
+  'validation_step_artifacts',
+  {
+    id: sqliteUuid('id').primaryKey().notNull(),
+    stepId: text('step_id')
+      .notNull()
+      .references(() => validationSteps.id, { onDelete: 'cascade' }),
+    artifactId: text('artifact_id')
+      .notNull()
+      .references(() => ideaArtifacts.id, { onDelete: 'cascade' }),
+    createdAt: sqliteTimestamp('created_at').notNull(),
+  },
+  (table) => [
+    index('idx_validation_step_artifacts_step').on(table.stepId),
+    index('idx_validation_step_artifacts_artifact').on(table.artifactId),
+  ],
+);
+
+export const validationStepArtifactsRelations = relations(validationStepArtifacts, ({ one }) => ({
+  step: one(validationSteps, {
+    fields: [validationStepArtifacts.stepId],
+    references: [validationSteps.id],
+  }),
+  artifact: one(ideaArtifacts, {
+    fields: [validationStepArtifacts.artifactId],
+    references: [ideaArtifacts.id],
+  }),
 }));
 
 // ---------------------------------------------------------------------------

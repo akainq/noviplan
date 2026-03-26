@@ -257,6 +257,10 @@ export type MessageKey =
   | 'validation.detail.artifactExpand'
   | 'validation.detail.artifactCollapse'
   | 'validation.detail.artifactHint'
+  | 'validation.reason.technicalErrorTitle'
+  | 'validation.reason.technicalErrorHint'
+  | 'validation.reason.qualityRejectTitle'
+  | 'validation.reason.qualityRejectHint'
   | 'validation.issue.critical'
   | 'validation.issue.major'
   | 'validation.issue.minor'
@@ -264,6 +268,13 @@ export type MessageKey =
   | 'validation.context.title'
   | 'validation.context.subtitle'
   | 'validation.context.commentTitle'
+  | 'validation.context.blocksTitle'
+  | 'validation.context.addBlock'
+  | 'validation.context.blocksEmpty'
+  | 'validation.context.blockCriterion'
+  | 'validation.context.blockFact'
+  | 'validation.context.blockSource'
+  | 'validation.context.removeBlock'
   | 'validation.context.placeholder'
   | 'validation.context.hint'
   | 'validation.context.allFields'
@@ -624,6 +635,12 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.detail.artifactExpand': 'Развернуть текст',
     'validation.detail.artifactCollapse': 'Свернуть текст',
     'validation.detail.artifactHint': 'Полный текст артефакта, удобный для чтения и проверки',
+    'validation.reason.technicalErrorTitle': 'Остановка из-за технической ошибки',
+    'validation.reason.technicalErrorHint':
+      'Шаг не прошел до критика: проверьте доступность инструментов/API и перезапустите.',
+    'validation.reason.qualityRejectTitle': 'Остановка из-за недостаточности контекста',
+    'validation.reason.qualityRejectHint':
+      'Критик отклонил результат по чеклисту: добавьте доказательные факты и источники.',
     'validation.issue.critical': 'critical',
     'validation.issue.major': 'major',
     'validation.issue.minor': 'minor',
@@ -631,6 +648,13 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.context.title': 'Контекст для retry',
     'validation.context.subtitle': 'Добавьте данные, которые агент не может надёжно получить из открытых источников.',
     'validation.context.commentTitle': 'Комментарии и уточнения',
+    'validation.context.blocksTitle': 'Структурированный retry (критерий -> факт -> источник)',
+    'validation.context.addBlock': 'Добавить блок',
+    'validation.context.blocksEmpty': 'Добавьте хотя бы один блок для точной доработки.',
+    'validation.context.blockCriterion': 'Критерий (например: segment_sizes)',
+    'validation.context.blockFact': 'Факт/данные',
+    'validation.context.blockSource': 'Источник (URL, отчет, интервью)',
+    'validation.context.removeBlock': 'Удалить блок',
     'validation.context.placeholder': 'Опишите конкретные факты, уточнения по рынку, источники или ограничения...',
     'validation.context.hint': 'Будет передано как human_context. focus_only:',
     'validation.context.allFields': 'все поля шага',
@@ -990,6 +1014,12 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.detail.artifactExpand': 'Expand text',
     'validation.detail.artifactCollapse': 'Collapse text',
     'validation.detail.artifactHint': 'Full artifact text for comfortable reading and review',
+    'validation.reason.technicalErrorTitle': 'Stopped due to technical error',
+    'validation.reason.technicalErrorHint':
+      'Step failed before critic review. Check tool/API availability and rerun.',
+    'validation.reason.qualityRejectTitle': 'Stopped due to insufficient context',
+    'validation.reason.qualityRejectHint':
+      'Critic rejected the output against checklist. Add evidence-based facts and sources.',
     'validation.issue.critical': 'critical',
     'validation.issue.major': 'major',
     'validation.issue.minor': 'minor',
@@ -997,6 +1027,13 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.context.title': 'Context for retry',
     'validation.context.subtitle': 'Add facts that the agent cannot reliably infer from public sources.',
     'validation.context.commentTitle': 'Comments and clarifications',
+    'validation.context.blocksTitle': 'Structured retry (criterion -> fact -> source)',
+    'validation.context.addBlock': 'Add block',
+    'validation.context.blocksEmpty': 'Add at least one block for precise rework guidance.',
+    'validation.context.blockCriterion': 'Criterion (e.g. segment_sizes)',
+    'validation.context.blockFact': 'Fact/data',
+    'validation.context.blockSource': 'Source (URL, report, interview)',
+    'validation.context.removeBlock': 'Remove block',
     'validation.context.placeholder': 'Describe specific facts, market constraints, insider context, or source guidance...',
     'validation.context.hint': 'Will be passed as human_context. focus_only:',
     'validation.context.allFields': 'all step fields',

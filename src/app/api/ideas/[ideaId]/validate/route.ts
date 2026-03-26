@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { db } from '@/db';
-import { ideas, validationRuns, validationSteps, validationReviews, ideaArtifacts } from '@/db/schema';
+import { ideas, validationRuns, validationSteps, validationReviews, ideaArtifacts, validationStepArtifacts } from '@/db/schema';
 import { eq, desc, inArray } from 'drizzle-orm';
 import { requireAuth, requireWorkspaceMember, jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
 import { startValidationSchema } from '@/lib/validators';
@@ -80,8 +80,6 @@ export async function GET(_req: NextRequest, { params }: Params) {
       .from(validationSteps)
       .where(eq(validationSteps.runId, latestRun.id));
 
-    const stepIds = steps.map((s) => s.id);
-
     let reviews: Array<typeof validationReviews.$inferSelect> = [];
     if (stepIds.length > 0) {
       reviews = await db
@@ -90,9 +88,32 @@ export async function GET(_req: NextRequest, { params }: Params) {
         .where(inArray(validationReviews.stepId, stepIds));
     }
 
-    const artifactIds = steps
-      .map((s) => s.artifactId)
-      .filter((id): id is string => !!id);
+    let stepArtifactLinks: Array<{
+      stepId: string;
+      artifactId: string;
+      createdAt: Date;
+    }> = [];
+
+    if (stepIds.length > 0) {
+      stepArtifactLinks = await db
+        .select({
+          stepId: validationStepArtifacts.stepId,
+          artifactId: validationStepArtifacts.artifactId,
+          createdAt: validationStepArtifacts.createdAt,
+        })
+        .from(validationStepArtifacts)
+        .where(inArray(validationStepArtifacts.stepId, stepIds))
+        .orderBy(desc(validationStepArtifacts.createdAt));
+    }
+
+    const latestArtifactByStepId = new Map<string, string>();
+    for (const link of stepArtifactLinks) {
+      if (!latestArtifactByStepId.has(link.stepId)) {
+        latestArtifactByStepId.set(link.stepId, link.artifactId);
+      }
+    }
+
+    const artifactIds = [...new Set([...latestArtifactByStepId.values()])];
 
     let stepArtifacts: Array<{
       id: string;
@@ -128,7 +149,9 @@ export async function GET(_req: NextRequest, { params }: Params) {
     const stepReports = steps.map((step) => ({
       step,
       latestReview: latestReviewByStepId.get(step.id) ?? null,
-      artifact: step.artifactId ? artifactById.get(step.artifactId) ?? null : null,
+      artifact: latestArtifactByStepId.get(step.id)
+        ? artifactById.get(latestArtifactByStepId.get(step.id)!) ?? null
+        : null,
     }));
 
     return jsonOk({

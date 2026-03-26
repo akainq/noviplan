@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { FileText, PauseCircle, Sparkles } from 'lucide-react';
+import { AlertTriangle, FileText, PauseCircle, Sparkles, Wrench } from 'lucide-react';
 import type {
   ValidationReviewData,
   ValidationStepArtifactData,
@@ -21,12 +21,17 @@ interface StepDetailPanelProps {
   artifact: ValidationStepArtifactData | null;
   locale: string;
   feedback: string;
+  retryBlocks: Array<{ criterion: string; fact: string; source: string }>;
   retrying: boolean;
   t: (key: MessageKey, params?: Record<string, string | number>) => string;
   onFeedbackChange: (value: string) => void;
+  onRetryBlocksChange: (blocks: Array<{ criterion: string; fact: string; source: string }>) => void;
   onApprove: () => void;
   onSkip: () => void;
-  onRetry: (feedback?: string) => Promise<void>;
+  onRetry: (params: {
+    userFeedback?: string;
+    retryBlocks?: Array<{ criterion: string; fact: string; source: string }>;
+  }) => Promise<void>;
   onRegenerate: (feedback?: string) => Promise<void>;
 }
 
@@ -36,9 +41,11 @@ export function StepDetailPanel({
   artifact,
   locale,
   feedback,
+  retryBlocks,
   retrying,
   t,
   onFeedbackChange,
+  onRetryBlocksChange,
   onApprove,
   onSkip,
   onRetry,
@@ -58,6 +65,9 @@ export function StepDetailPanel({
     step.status === 'escalated' ||
     step.status === 'skipped';
   const canAddRetryContext = step.status === 'rejected' || step.status === 'escalated';
+  const hasStructuredBlocks = retryBlocks.some(
+    (block) => block.criterion.trim() && block.fact.trim() && block.source.trim(),
+  );
 
   return (
     <div className="flex h-full flex-col">
@@ -82,6 +92,35 @@ export function StepDetailPanel({
             <VerdictBanner review={latestReview} fallbackStatus={step.status} t={t} />
           </div>
         ) : null}
+
+        {(step.failureReason === 'technical_error' || step.failureReason === 'quality_reject') && (
+          <div className="mb-5 rounded-xl border border-[var(--border)] bg-[var(--sidebar-bg)] p-3">
+            <div className="flex items-start gap-2">
+              {step.failureReason === 'technical_error' ? (
+                <Wrench className="mt-0.5 h-4 w-4 text-red-700" />
+              ) : (
+                <AlertTriangle className="mt-0.5 h-4 w-4 text-amber-700" />
+              )}
+              <div>
+                <p className="text-xs font-semibold text-[var(--foreground)]">
+                  {step.failureReason === 'technical_error'
+                    ? t('validation.reason.technicalErrorTitle')
+                    : t('validation.reason.qualityRejectTitle')}
+                </p>
+                <p className="mt-1 text-xs text-[var(--muted)]">
+                  {step.failureReason === 'technical_error'
+                    ? t('validation.reason.technicalErrorHint')
+                    : t('validation.reason.qualityRejectHint')}
+                </p>
+                {step.failureMessage && (
+                  <p className="mt-2 rounded-md bg-[var(--bg)] p-2 text-xs text-[var(--foreground)]">
+                    {step.failureMessage}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {isWaiting && (
           <div className="rounded-xl border border-[var(--border)] bg-[var(--sidebar-bg)] px-4 py-5 text-center">
@@ -188,7 +227,9 @@ export function StepDetailPanel({
                   stepTag={step.stepTag}
                   review={latestReview}
                   value={feedback}
+                  retryBlocks={retryBlocks}
                   onChange={onFeedbackChange}
+                  onRetryBlocksChange={onRetryBlocksChange}
                   t={t}
                 />
               </div>
@@ -201,11 +242,16 @@ export function StepDetailPanel({
         <StepActionBar
           step={step}
           retrying={retrying}
-          hasFeedback={Boolean(feedback.trim())}
+          hasFeedback={Boolean(feedback.trim()) || hasStructuredBlocks}
           canRegenerate={canRegenerate}
           onApprove={onApprove}
           onSkip={onSkip}
-          onRetry={(withFeedback) => onRetry(withFeedback ? feedback.trim() || undefined : undefined)}
+          onRetry={(withFeedback) =>
+            onRetry({
+              userFeedback: withFeedback ? feedback.trim() || undefined : undefined,
+              retryBlocks: hasStructuredBlocks ? retryBlocks : undefined,
+            })
+          }
           onRegenerate={() => onRegenerate(feedback.trim() || undefined)}
           t={t}
         />

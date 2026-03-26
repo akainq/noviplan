@@ -65,6 +65,9 @@ export const validationSteps = activeSchema.validationSteps as typeof pgSchema.v
 export const validationStepsRelations = activeSchema.validationStepsRelations as typeof pgSchema.validationStepsRelations;
 export const validationReviews = activeSchema.validationReviews as typeof pgSchema.validationReviews;
 export const validationReviewsRelations = activeSchema.validationReviewsRelations as typeof pgSchema.validationReviewsRelations;
+export const validationStepArtifacts = activeSchema.validationStepArtifacts as typeof pgSchema.validationStepArtifacts;
+export const validationStepArtifactsRelations =
+  activeSchema.validationStepArtifactsRelations as typeof pgSchema.validationStepArtifactsRelations;
 
 export const workspaceEnvVars = activeSchema.workspaceEnvVars as typeof pgSchema.workspaceEnvVars;
 export const workspaceEnvVarsRelations = activeSchema.workspaceEnvVarsRelations as typeof pgSchema.workspaceEnvVarsRelations;

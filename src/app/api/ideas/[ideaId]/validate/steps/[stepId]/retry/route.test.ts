@@ -86,6 +86,41 @@ describe('POST /api/ideas/[ideaId]/validate/steps/[stepId]/retry', () => {
     );
   });
 
+  it('passes structured retry blocks in formatted payload', async () => {
+    limitMock
+      .mockResolvedValueOnce([{ id: 'idea-1', workspaceId: 'ws-1' }])
+      .mockResolvedValueOnce([{ id: 'step-1', status: 'rejected', runId: 'run-1' }])
+      .mockResolvedValueOnce([{ id: 'run-1', ideaId: 'idea-1' }]);
+
+    const res = await POST(
+      createReq({
+        userFeedback: 'Доработай по данным',
+        retryBlocks: [
+          {
+            criterion: 'segment_sizes',
+            fact: '12k лабораторий в EU',
+            source: 'Eurostat 2025',
+          },
+        ],
+      }),
+      { params: Promise.resolve({ ideaId: 'idea-1', stepId: 'step-1' }) },
+    );
+
+    expect(res.status).toBe(200);
+    expect(retryRejectedStepMock).toHaveBeenCalledWith(
+      'run-1',
+      'step-1',
+      'user-1',
+      expect.stringContaining('Критерий: segment_sizes'),
+    );
+    expect(retryRejectedStepMock).toHaveBeenCalledWith(
+      'run-1',
+      'step-1',
+      'user-1',
+      expect.stringContaining('Источник: Eurostat 2025'),
+    );
+  });
+
   it('returns 400 for insufficient/invalid payload data', async () => {
     limitMock
       .mockResolvedValueOnce([{ id: 'idea-1', workspaceId: 'ws-1' }])
@@ -94,6 +129,29 @@ describe('POST /api/ideas/[ideaId]/validate/steps/[stepId]/retry', () => {
 
     const res = await POST(
       createReq({ userFeedback: 'x'.repeat(10001) }),
+      { params: Promise.resolve({ ideaId: 'idea-1', stepId: 'step-1' }) },
+    );
+
+    expect(res.status).toBe(400);
+    expect(retryRejectedStepMock).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 when structured block misses required source', async () => {
+    limitMock
+      .mockResolvedValueOnce([{ id: 'idea-1', workspaceId: 'ws-1' }])
+      .mockResolvedValueOnce([{ id: 'step-1', status: 'rejected', runId: 'run-1' }])
+      .mockResolvedValueOnce([{ id: 'run-1', ideaId: 'idea-1' }]);
+
+    const res = await POST(
+      createReq({
+        retryBlocks: [
+          {
+            criterion: 'segment_sizes',
+            fact: 'market is 12k labs',
+            source: '',
+          },
+        ],
+      }),
       { params: Promise.resolve({ ideaId: 'idea-1', stepId: 'step-1' }) },
     );
 

@@ -25,6 +25,8 @@ export interface ValidationStepData {
   status: string;
   dependsOn: number[];
   artifactId?: string | null;
+  failureReason?: 'technical_error' | 'quality_reject' | 'awaiting_human' | null;
+  failureMessage?: string | null;
   retryCount: number;
   maxRetries: number;
   humanReviewDeadline?: string | null;
@@ -173,11 +175,15 @@ export function useIdeaValidation({ ideaId }: UseIdeaValidationOptions) {
   );
 
   const retryStep = useCallback(
-    async (stepId: string, userFeedback?: string) => {
+    async (
+      stepId: string,
+      userFeedback?: string,
+      retryBlocks?: Array<{ criterion: string; fact: string; source: string }>,
+    ) => {
       await fetch(`/api/ideas/${ideaId}/validate/steps/${stepId}/retry`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userFeedback }),
+        body: JSON.stringify({ userFeedback, retryBlocks }),
       });
       await fetchValidation();
     },
