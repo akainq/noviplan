@@ -6,7 +6,7 @@ import {
   ideaArtifacts,
   ideaComments,
 } from '@/db/schema';
-import { eq, and, lte } from 'drizzle-orm';
+import { eq, and, lte, inArray } from 'drizzle-orm';
 import { createValidationRun } from './dispatcher';
 import { executeStep } from './step-executor';
 import { evaluateStep } from './critic-agent';
