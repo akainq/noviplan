@@ -95,6 +95,8 @@ export type MessageKey =
   | 'ideas.tasks'
   | 'ideas.artifacts'
   | 'ideas.comments'
+  | 'ideas.tabOverview'
+  | 'ideas.tabValidation'
   | 'ideas.newTask'
   | 'ideas.newArtifact'
   | 'ideas.executorHuman'
@@ -230,6 +232,7 @@ export type MessageKey =
   | 'validation.runHistoryTitle'
   | 'validation.runIdLabel'
   | 'validation.updatedAtLabel'
+  | 'validation.moreDetails'
   | 'projectArtifacts.title'
   | 'projectArtifacts.empty'
   | 'projectArtifacts.new'
@@ -423,6 +426,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.tasks': 'Задачи',
     'ideas.artifacts': 'Артефакты',
     'ideas.comments': 'Комментарии',
+    'ideas.tabOverview': 'Обзор',
+    'ideas.tabValidation': 'Валидация',
     'ideas.newTask': 'Новая задача',
     'ideas.newArtifact': 'Новый артефакт',
     'ideas.executorHuman': 'Человек',
@@ -560,6 +565,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.runHistoryTitle': 'История запусков',
     'validation.runIdLabel': 'Запуск',
     'validation.updatedAtLabel': 'Обновлён',
+    'validation.moreDetails': 'Дополнительные детали',
     'projectArtifacts.title': 'Артефакты проекта',
     'projectArtifacts.empty': 'Нет артефактов',
     'projectArtifacts.new': 'Новый артефакт',
@@ -752,6 +758,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'ideas.tasks': 'Tasks',
     'ideas.artifacts': 'Artifacts',
     'ideas.comments': 'Comments',
+    'ideas.tabOverview': 'Overview',
+    'ideas.tabValidation': 'Validation',
     'ideas.newTask': 'New task',
     'ideas.newArtifact': 'New artifact',
     'ideas.executorHuman': 'Human',
@@ -889,6 +897,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.runHistoryTitle': 'Run history',
     'validation.runIdLabel': 'Run',
     'validation.updatedAtLabel': 'Updated',
+    'validation.moreDetails': 'Additional details',
     'projectArtifacts.title': 'Project artifacts',
     'projectArtifacts.empty': 'No artifacts',
     'projectArtifacts.new': 'New artifact',

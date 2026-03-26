@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Rocket, Ban, PauseCircle, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { IdeaPassport } from '@/components/idea/IdeaPassport';
@@ -10,6 +10,7 @@ import { IdeaTaskBoard } from '@/components/idea/IdeaTaskBoard';
 import { IdeaArtifactList } from '@/components/idea/IdeaArtifactList';
 import { IdeaComments } from '@/components/idea/IdeaComments';
 import { ValidationPanel } from '@/components/idea/ValidationPanel';
+import { IdeaTabBar, type IdeaTabItem } from '@/components/idea/IdeaTabBar';
 import { CreateIdeaTaskModal } from '@/components/idea/CreateIdeaTaskModal';
 import { CreateArtifactModal } from '@/components/idea/CreateArtifactModal';
 import { DecideModal } from '@/components/idea/DecideModal';
@@ -21,10 +22,13 @@ import { useLocale } from '@/components/i18n/LocaleProvider';
 import type { IdeaData } from '@/hooks/useIdeas';
 import { IdeaArtifactModal } from '@/components/idea/IdeaArtifactModal';
 
+type IdeaTabId = 'overview' | 'validation' | 'tasks' | 'artifacts' | 'comments';
+
 export default function IdeaDetailPage() {
   const { t } = useLocale();
   const { workspaceSlug, ideaId } = useParams<{ workspaceSlug: string; ideaId: string }>();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [idea, setIdea] = useState<IdeaData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -32,6 +36,8 @@ export default function IdeaDetailPage() {
   const [createArtifactOpen, setCreateArtifactOpen] = useState(false);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   const [activeArtifactId, setActiveArtifactId] = useState<string | null>(null);
+  const [commentsCount, setCommentsCount] = useState(0);
+  const [validationNeedsAttention, setValidationNeedsAttention] = useState(false);
   const [promoteWizardOpen, setPromoteWizardOpen] = useState(false);
   const [decideModal, setDecideModal] = useState<{ open: boolean; decision: 'promote' | 'reject' | 'pause' }>({
     open: false,
@@ -42,6 +48,39 @@ export default function IdeaDetailPage() {
   const { artifacts, fetchArtifacts, createArtifact, updateArtifact } = useIdeaArtifacts({ ideaId });
   const activeTask = tasks.find((task) => task.id === activeTaskId) ?? null;
   const activeArtifact = artifacts.find((artifact) => artifact.id === activeArtifactId) ?? null;
+  const tabs = useMemo<IdeaTabItem[]>(
+    () => [
+      { id: 'overview', label: t('ideas.tabOverview') },
+      { id: 'validation', label: t('ideas.tabValidation'), pulse: validationNeedsAttention },
+      { id: 'tasks', label: t('ideas.tasks'), count: tasks.length },
+      { id: 'artifacts', label: t('ideas.artifacts'), count: artifacts.length },
+      { id: 'comments', label: t('ideas.comments'), count: commentsCount },
+    ],
+    [artifacts.length, commentsCount, t, tasks.length, validationNeedsAttention],
+  );
+
+  const activeTab: IdeaTabId = (() => {
+    const tab = searchParams.get('tab');
+    if (
+      tab === 'overview' ||
+      tab === 'validation' ||
+      tab === 'tasks' ||
+      tab === 'artifacts' ||
+      tab === 'comments'
+    ) {
+      return tab;
+    }
+    return 'overview';
+  })();
+
+  const setTabWithUrl = useCallback(
+    (nextTab: IdeaTabId) => {
+      const nextParams = new URLSearchParams(searchParams.toString());
+      nextParams.set('tab', nextTab);
+      router.replace(`/${workspaceSlug}/ideas/${ideaId}?${nextParams.toString()}`);
+    },
+    [ideaId, router, searchParams, workspaceSlug],
+  );
 
   const prevHadRunning = useRef(false);
   useEffect(() => {
@@ -65,8 +104,57 @@ export default function IdeaDetailPage() {
   }, [ideaId]);
 
   useEffect(() => {
-    fetchIdea();
+    const timer = setTimeout(() => {
+      void fetchIdea();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [fetchIdea]);
+
+  const fetchCommentsCount = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/ideas/${ideaId}/comments`);
+      if (!res.ok) return;
+      const comments = (await res.json()) as unknown[];
+      setCommentsCount(comments.length);
+    } catch {}
+  }, [ideaId]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void fetchCommentsCount();
+    }, 0);
+    const interval = setInterval(fetchCommentsCount, 8000);
+    return () => {
+      clearTimeout(timer);
+      clearInterval(interval);
+    };
+  }, [fetchCommentsCount]);
+
+  const fetchValidationAttention = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/ideas/${ideaId}/validate`);
+      if (!res.ok) return;
+      const data = (await res.json()) as { steps?: Array<{ status?: string | null }> };
+      const needsAttention = (data.steps ?? []).some(
+        (step) =>
+          step.status === 'awaiting_human' ||
+          step.status === 'rejected' ||
+          step.status === 'escalated',
+      );
+      setValidationNeedsAttention(needsAttention);
+    } catch {}
+  }, [ideaId]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void fetchValidationAttention();
+    }, 0);
+    const interval = setInterval(fetchValidationAttention, 6000);
+    return () => {
+      clearTimeout(timer);
+      clearInterval(interval);
+    };
+  }, [fetchValidationAttention]);
 
   async function handleUpdate(data: Record<string, unknown>) {
     const res = await fetch(`/api/ideas/${ideaId}`, {
@@ -166,32 +254,58 @@ export default function IdeaDetailPage() {
         </div>
       )}
 
-      <div className="space-y-6">
+      <div className="space-y-5">
         <IdeaPassport idea={idea} onUpdate={handleUpdate} />
 
-        <ValidationPanel ideaId={ideaId} />
-
-        <AgentActionsPanel
-          ideaId={ideaId}
-          tasks={tasks}
-          onCreateAgentTask={createTask}
-          onTaskClick={(task) => setActiveTaskId(task.id)}
+        <IdeaTabBar
+          tabs={tabs}
+          activeTab={activeTab}
+          onChange={(tabId) => {
+            if (
+              tabId === 'overview' ||
+              tabId === 'validation' ||
+              tabId === 'tasks' ||
+              tabId === 'artifacts' ||
+              tabId === 'comments'
+            ) {
+              setTabWithUrl(tabId);
+            }
+          }}
         />
 
-        <IdeaTaskBoard
-          tasks={tasks}
-          onTaskMove={moveTask}
-          onTaskClick={(task) => setActiveTaskId(task.id)}
-          onAddTask={() => setCreateTaskOpen(true)}
-        />
+        <div className="transition-opacity duration-200">
+          {activeTab === 'overview' && (
+            <div className="space-y-6">
+              <AgentActionsPanel
+                ideaId={ideaId}
+                tasks={tasks}
+                onCreateAgentTask={createTask}
+                onTaskClick={(task) => setActiveTaskId(task.id)}
+              />
+            </div>
+          )}
 
-        <IdeaArtifactList
-          artifacts={artifacts}
-          onAddArtifact={() => setCreateArtifactOpen(true)}
-          onArtifactClick={(artifact) => setActiveArtifactId(artifact.id)}
-        />
+          {activeTab === 'validation' && <ValidationPanel ideaId={ideaId} />}
 
-        <IdeaComments ideaId={ideaId} />
+          {activeTab === 'tasks' && (
+            <IdeaTaskBoard
+              tasks={tasks}
+              onTaskMove={moveTask}
+              onTaskClick={(task) => setActiveTaskId(task.id)}
+              onAddTask={() => setCreateTaskOpen(true)}
+            />
+          )}
+
+          {activeTab === 'artifacts' && (
+            <IdeaArtifactList
+              artifacts={artifacts}
+              onAddArtifact={() => setCreateArtifactOpen(true)}
+              onArtifactClick={(artifact) => setActiveArtifactId(artifact.id)}
+            />
+          )}
+
+          {activeTab === 'comments' && <IdeaComments ideaId={ideaId} />}
+        </div>
       </div>
 
       <CreateIdeaTaskModal

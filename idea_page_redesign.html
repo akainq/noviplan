@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#FDFCFA;--bg2:#F7F5F0;--bg3:#EFECE5;
+  --text:#1A1814;--text2:#6B6560;--text3:#9C9690;
+  --border:#E8E4DD;--border2:#D6D0C8;
+  --accent:#E8913A;--accent-bg:#FEF3E7;--accent-text:#B56A1A;
+  --green:#2E9E6A;--green-bg:#E8F5EE;--green-text:#1A7A4C;
+  --red:#D64545;--red-bg:#FDE8E8;--red-text:#A62E2E;
+  --blue:#3B7DD8;--blue-bg:#E8F0FB;--blue-text:#2A5CA0;
+  --purple:#7C5CBF;--purple-bg:#F0EBF8;--purple-text:#5A3E96;
+  --yellow:#D4A017;--yellow-bg:#FDF6E3;--yellow-text:#9E7610;
+  --radius:10px;--radius-lg:14px;
+  --font:'DM Sans',system-ui,sans-serif;
+  --mono:'JetBrains Mono',monospace;
+  --shadow:0 1px 3px rgba(26,24,20,0.06),0 1px 2px rgba(26,24,20,0.04);
+  --shadow-md:0 4px 12px rgba(26,24,20,0.08),0 2px 4px rgba(26,24,20,0.04);
+}
+
+body{font-family:var(--font);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+
+/* === LAYOUT === */
+.layout{display:flex;height:100vh;overflow:hidden}
+
+/* === SIDEBAR === */
+.sidebar{width:240px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-logo{padding:16px 16px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.sidebar-logo .avatar{width:32px;height:32px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:#fff}
+.sidebar-logo .team-name{font-size:13px;font-weight:600}
+.sidebar-logo .team-user{font-size:11px;color:var(--text3)}
+
+.sidebar-nav{padding:8px;flex:1;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;font-size:13px;color:var(--text2);cursor:pointer;transition:all 0.12s;text-decoration:none}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--accent-bg);color:var(--accent-text);font-weight:500}
+.nav-item svg{width:16px;height:16px;flex-shrink:0;opacity:0.6}
+.nav-item.active svg{opacity:1}
+.nav-sep{height:1px;background:var(--border);margin:8px 0}
+.nav-label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;padding:12px 10px 4px}
+.nav-sub{padding-left:18px;font-size:12px}
+
+/* === MAIN === */
+.main-content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* === TOP BAR === */
+.topbar{padding:12px 28px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;background:var(--bg);flex-shrink:0}
+.breadcrumb{font-size:12px;color:var(--text3)}
+.breadcrumb a{color:var(--text3);text-decoration:none}
+.breadcrumb a:hover{color:var(--text)}
+.topbar-actions{margin-left:auto;display:flex;gap:8px}
+.btn{padding:6px 14px;border-radius:8px;font-size:12px;font-weight:500;font-family:var(--font);cursor:pointer;transition:all 0.12s;border:1px solid var(--border);background:var(--bg);color:var(--text2);display:inline-flex;align-items:center;gap:5px}
+.btn:hover{border-color:var(--border2);background:var(--bg2)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:#D47E28}
+.btn-danger{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+.btn-danger:hover{background:#fdd;border-color:#c33}
+
+/* === IDEA HEADER === */
+.idea-header{padding:20px 28px 0;flex-shrink:0}
+.idea-title{font-size:22px;font-weight:700;line-height:1.3;margin:0 0 10px;letter-spacing:-0.3px}
+.idea-meta{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:0 0 16px}
+.meta-tag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:500}
+.meta-tag.status-research{background:var(--yellow-bg);color:var(--yellow-text)}
+.meta-tag.priority-mid{background:var(--blue-bg);color:var(--blue-text)}
+.meta-tag.author{background:var(--bg2);color:var(--text2)}
+.meta-tag .dot{width:6px;height:6px;border-radius:50%}
+
+/* === TABS === */
+.tab-bar{display:flex;gap:0;border-bottom:1px solid var(--border);padding:0 28px;flex-shrink:0;background:var(--bg)}
+.tab{padding:10px 18px;font-size:13px;font-weight:500;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.15s;position:relative}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent-text);border-bottom-color:var(--accent)}
+.tab .count{font-size:10px;font-weight:600;background:var(--bg3);color:var(--text3);padding:1px 5px;border-radius:4px;margin-left:4px}
+.tab.active .count{background:var(--accent-bg);color:var(--accent-text)}
+.tab .pulse{width:6px;height:6px;border-radius:50%;background:var(--accent);position:absolute;top:8px;right:8px}
+
+/* === TAB CONTENT === */
+.tab-content{flex:1;overflow-y:auto;padding:24px 28px 40px}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* === OVERVIEW TAB === */
+.goal-block{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin:0 0 20px}
+.goal-label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin:0 0 8px}
+.goal-text{font-size:14px;line-height:1.65;color:var(--text)}
+.signals-block{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin:0 0 20px}
+.signal-item{font-size:13px;line-height:1.6;color:var(--text2);padding:3px 0}
+.signal-item::before{content:"—";margin-right:8px;color:var(--text3)}
+
+/* === VALIDATION TAB === */
+.val-header{display:flex;align-items:center;justify-content:space-between;margin:0 0 20px}
+.val-title{font-size:15px;font-weight:600}
+.val-progress{display:flex;align-items:center;gap:10px}
+.progress-bar{width:140px;height:6px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:var(--green);border-radius:3px;transition:width 0.4s}
+.progress-label{font-size:12px;color:var(--text3);font-weight:500}
+.val-run{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text3)}
+.val-run code{font-family:var(--mono);font-size:11px;background:var(--bg3);padding:1px 6px;border-radius:4px}
+
+.pipeline-steps{display:flex;flex-direction:column;gap:0}
+
+.step-connector{width:2px;height:16px;background:var(--border);margin-left:19px}
+.step-connector.done{background:var(--green)}
+
+.step-card{display:flex;gap:14px;padding:14px 16px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);transition:all 0.15s;cursor:pointer;position:relative}
+.step-card:hover{border-color:var(--border2);box-shadow:var(--shadow)}
+.step-card.expanded{box-shadow:var(--shadow-md);border-color:var(--border2)}
+
+.step-indicator{display:flex;flex-direction:column;align-items:center;flex-shrink:0;padding-top:2px}
+.step-dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;background:var(--bg);flex-shrink:0;transition:all 0.2s}
+.step-dot.done{background:var(--green);border-color:var(--green)}
+.step-dot.done::after{content:"✓";font-size:11px;color:#fff;font-weight:700}
+.step-dot.running{border-color:var(--blue);background:var(--blue-bg);animation:pulse-ring 1.5s infinite}
+.step-dot.running::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue)}
+.step-dot.rejected{background:var(--red-bg);border-color:var(--red)}
+.step-dot.rejected::after{content:"✕";font-size:11px;color:var(--red);font-weight:700}
+.step-dot.revise{background:var(--yellow-bg);border-color:var(--yellow)}
+.step-dot.revise::after{content:"↻";font-size:12px;color:var(--yellow-text)}
+.step-dot.waiting{border-color:var(--border)}
+
+@keyframes pulse-ring{0%,100%{box-shadow:0 0 0 0 rgba(59,125,216,0.3)}50%{box-shadow:0 0 0 6px rgba(59,125,216,0)}}
+
+.step-body{flex:1;min-width:0}
+.step-top{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.step-num{font-size:11px;font-weight:600;color:var(--text3);font-family:var(--mono)}
+.step-name{font-size:14px;font-weight:600;color:var(--text)}
+.step-tag{font-size:10px;font-weight:600;padding:2px 7px;border-radius:5px}
+.step-tag.agent{background:var(--blue-bg);color:var(--blue-text)}
+.step-tag.human-agent{background:var(--yellow-bg);color:var(--yellow-text)}
+.step-status{margin-left:auto;font-size:11px;font-weight:500;padding:3px 8px;border-radius:5px;flex-shrink:0}
+.step-status.s-done{background:var(--green-bg);color:var(--green-text)}
+.step-status.s-running{background:var(--blue-bg);color:var(--blue-text)}
+.step-status.s-rejected{background:var(--red-bg);color:var(--red-text)}
+.step-status.s-revise{background:var(--yellow-bg);color:var(--yellow-text)}
+.step-status.s-waiting{background:var(--bg2);color:var(--text3)}
+.step-status.s-paused{background:var(--accent-bg);color:var(--accent-text)}
+
+.step-subtitle{font-size:12px;color:var(--text3);margin:0 0 2px}
+.step-attempt{font-size:11px;color:var(--text3);font-family:var(--mono)}
+
+/* Expanded step content */
+.step-expanded{display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.step-card.expanded .step-expanded{display:block}
+
+.critic-feedback{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin:0 0 12px}
+.critic-label{font-size:11px;font-weight:600;color:var(--purple-text);text-transform:uppercase;letter-spacing:0.5px;margin:0 0 8px;display:flex;align-items:center;gap:5px}
+.critic-label::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--purple)}
+
+.issue-list{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
+.issue-item{display:flex;gap:8px;align-items:flex-start;font-size:12px;padding:8px 10px;background:var(--bg);border-radius:8px;border:1px solid var(--border)}
+.issue-severity{font-size:10px;font-weight:600;padding:2px 6px;border-radius:4px;flex-shrink:0;margin-top:1px}
+.issue-severity.critical{background:var(--red-bg);color:var(--red-text)}
+.issue-severity.major{background:var(--yellow-bg);color:var(--yellow-text)}
+.issue-severity.minor{background:var(--bg3);color:var(--text3)}
+.issue-text{color:var(--text2);line-height:1.5}
+.issue-location{font-family:var(--mono);font-size:10px;color:var(--text3);margin-top:3px}
+
+.suggestions{margin:0 0 12px}
+.suggestion-item{font-size:12px;color:var(--green-text);padding:4px 0;display:flex;align-items:flex-start;gap:6px}
+.suggestion-item::before{content:"→";color:var(--green);font-weight:600;flex-shrink:0}
+
+.step-actions{display:flex;gap:8px;flex-wrap:wrap}
+.step-actions .btn{font-size:12px;padding:6px 12px}
+
+.score-bar{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.score-track{flex:1;height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;max-width:160px}
+.score-fill{height:100%;border-radius:3px;transition:width 0.3s}
+.score-label{font-size:12px;font-weight:600;font-family:var(--mono)}
+
+/* Human comment area */
+.human-input{margin-top:10px}
+.human-input textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-family:var(--font);font-size:12px;resize:vertical;min-height:60px;background:var(--bg);color:var(--text);transition:border-color 0.15s}
+.human-input textarea:focus{outline:none;border-color:var(--accent)}
+.human-input textarea::placeholder{color:var(--text3)}
+.human-input-hint{font-size:11px;color:var(--text3);margin:6px 0 0}
+
+/* === KANBAN PLACEHOLDER === */
+.kanban-placeholder{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.kanban-col{background:var(--bg2);border-radius:var(--radius-lg);padding:14px}
+.kanban-col-title{font-size:12px;font-weight:600;color:var(--text2);margin:0 0 10px;display:flex;align-items:center;gap:6px}
+.kanban-col-title .kcount{font-size:10px;background:var(--bg3);padding:1px 5px;border-radius:4px;color:var(--text3)}
+.kanban-card{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin:0 0 8px;font-size:12px}
+.kanban-card .kc-title{font-weight:500;margin:0 0 4px}
+.kanban-card .kc-tag{font-size:10px;padding:1px 5px;border-radius:4px;background:var(--blue-bg);color:var(--blue-text);font-weight:500}
+
+/* Artifacts placeholder */
+.artifact-item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);margin:0 0 8px;cursor:pointer;transition:all 0.12s}
+.artifact-item:hover{border-color:var(--border2);box-shadow:var(--shadow)}
+.artifact-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.artifact-info{flex:1}
+.artifact-name{font-size:13px;font-weight:600}
+.artifact-detail{font-size:11px;color:var(--text3)}
+.artifact-status{font-size:10px;font-weight:600;padding:3px 7px;border-radius:5px}
+
+/* Comments placeholder */
+.comment{display:flex;gap:10px;margin:0 0 16px}
+.comment-avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#fff;flex-shrink:0}
+.comment-body{flex:1}
+.comment-header{font-size:12px;margin:0 0 3px}
+.comment-header strong{font-weight:600;color:var(--text)}
+.comment-header span{color:var(--text3);margin-left:6px}
+.comment-text{font-size:13px;color:var(--text2);line-height:1.55}
+
+/* Empty state */
+.empty-state{text-align:center;padding:48px 20px;color:var(--text3)}
+.empty-state-icon{font-size:32px;margin:0 0 12px;opacity:0.3}
+.empty-state-text{font-size:13px}
+
+/* Animations */
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.tab-panel.active{animation:fadeIn 0.2s ease}
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="avatar">R</div>
+      <div>
+        <div class="team-name">RnD Team</div>
+        <div class="team-user">Lisa</div>
+      </div>
+    </div>
+    <div class="sidebar-nav">
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M6 6h4M6 10h4"/></svg>
+        Обзор
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="4" height="10" rx="1"/><rect x="10" y="3" width="4" height="7" rx="1"/></svg>
+        Задачи
+      </a>
+      <a class="nav-item active" href="#">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M3 14c0-2.8 2.2-5 5-5s5 2.2 5 5"/></svg>
+        Идеи
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 8h4"/></svg>
+        Агенты
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2v12M12 2v12M2 6h12M2 10h12"/></svg>
+        Библиотека скиллов
+      </a>
+      <a class="nav-item" href="#">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v4l2.5 1.5"/><circle cx="8" cy="8" r="6"/></svg>
+        ENV Keys
+      </a>
+      <div class="nav-sep"></div>
+      <div class="nav-label">Проекты</div>
+      <a class="nav-item nav-sub" href="#">Rnd Tracker</a>
+      <a class="nav-item nav-sub" href="#">TrendPulse — Аналитическая...</a>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main-content">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="breadcrumb"><a href="#">← Идеи</a></div>
+      <div class="topbar-actions">
+        <button class="btn btn-danger">Отклонить</button>
+        <button class="btn">На паузу</button>
+        <button class="btn btn-primary">→ Перевести в проект</button>
+      </div>
+    </div>
+
+    <!-- IDEA HEADER -->
+    <div class="idea-header">
+      <h1 class="idea-title">Orbita Mini Launch / Платформа доступных микрозапусков</h1>
+      <div class="idea-meta">
+        <span class="meta-tag status-research"><span class="dot" style="background:var(--yellow)"></span> Исследование</span>
+        <span class="meta-tag priority-mid">Приоритет: Средний</span>
+        <span class="meta-tag author">Автор: Lisa</span>
+      </div>
+    </div>
+
+    <!-- TAB BAR -->
+    <div class="tab-bar">
+      <div class="tab" data-tab="overview">Обзор</div>
+      <div class="tab active" data-tab="validation">Валидация <span class="pulse"></span></div>
+      <div class="tab" data-tab="tasks">Задачи <span class="count">4</span></div>
+      <div class="tab" data-tab="artifacts">Артефакты <span class="count">1</span></div>
+      <div class="tab" data-tab="comments">Комментарии <span class="count">5</span></div>
+    </div>
+
+    <!-- TAB CONTENT -->
+    <div class="tab-content">
+
+      <!-- ==================== OVERVIEW ==================== -->
+      <div class="tab-panel" data-panel="overview">
+        <div class="goal-block">
+          <div class="goal-label">Цель</div>
+          <div class="goal-text">Определить, можно ли начать проект через безопасный R&D: цифровое моделирование и наземные испытательные стенды без перехода к созданию реального летательного изделия на раннем этапе.</div>
+        </div>
+        <div class="signals-block">
+          <div class="goal-label">Гипотезы</div>
+          <div class="signal-item">Университеты и частные лаборатории ищут более доступные форматы экспериментов</div>
+          <div class="signal-item">Спрос на инженерное обучение и практические STEM-продукты растёт</div>
+          <div class="signal-item">B2B-клиентам нужны более дешёвые pre-prototyping инструменты</div>
+          <div class="signal-item">На старте можно зайти через software, simulation и test tools</div>
+        </div>
+      </div>
+
+      <!-- ==================== VALIDATION ==================== -->
+      <div class="tab-panel active" data-panel="validation">
+
+        <div class="val-header">
+          <div>
+            <div class="val-title">Валидация гипотезы</div>
+            <div class="val-run">Запуск: <code>e2c47ae4</code> · 26.03.2026, 13:30</div>
+          </div>
+          <div class="val-progress">
+            <div class="progress-bar"><div class="progress-fill" style="width:16%"></div></div>
+            <span class="progress-label">1 / 6</span>
+            <button class="btn" style="margin-left:8px">↻ Перезапустить</button>
+          </div>
+        </div>
+
+        <div class="pipeline-steps">
+
+          <!-- STEP 2: Сегмент и персона — REVISE -->
+          <div class="step-card expanded" onclick="toggleStep(this)">
+            <div class="step-indicator"><div class="step-dot revise"></div></div>
+            <div class="step-body">
+              <div class="step-top">
+                <span class="step-num">#2</span>
+                <span class="step-name">Сегмент и персона</span>
+                <span class="step-tag human-agent">Человек + агент</span>
+                <span class="step-status s-revise">Требует доработки</span>
+              </div>
+              <div class="step-subtitle">Попытка 1 из 2 · Обновлён 26.03.2026, 13:30</div>
+
+              <div class="step-expanded">
+                <div class="critic-feedback">
+                  <div class="critic-label">Замечания критика</div>
+
+                  <div class="score-bar">
+                    <span style="font-size:12px;color:var(--text2)">Score:</span>
+                    <div class="score-track"><div class="score-fill" style="width:40%;background:var(--red)"></div></div>
+                    <span class="score-label" style="color:var(--red)">0.4</span>
+                    <span style="font-size:11px;color:var(--text3)">/ порог 0.8</span>
+                  </div>
+
+                  <div class="issue-list">
+                    <div class="issue-item">
+                      <span class="issue-severity critical">critical</span>
+                      <div>
+                        <div class="issue-text">Сегмент "университеты" указан без объёма — нет данных о количестве потенциальных клиентов и бюджетах</div>
+                        <div class="issue-location">artifact.segments[0].market_size</div>
+                      </div>
+                    </div>
+                    <div class="issue-item">
+                      <span class="issue-severity major">major</span>
+                      <div>
+                        <div class="issue-text">Боли B2B-сегмента не подтверждены источниками — только предположения без ссылок</div>
+                        <div class="issue-location">artifact.pains[1], artifact.pains[2]</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="suggestions">
+                    <div class="suggestion-item">Искать размер сегмента через Statista — "university research equipment market"</div>
+                    <div class="suggestion-item">Подтвердить боли через Reddit API: r/aerospace, r/rocketry</div>
+                  </div>
+                </div>
+
+                <div class="human-input">
+                  <textarea placeholder="Добавьте комментарий для агента — уточнения, контекст, что именно исправить..."></textarea>
+                  <div class="human-input-hint">Комментарий будет передан агенту как дополнительный контекст при retry</div>
+                </div>
+
+                <div class="step-actions" style="margin-top:10px">
+                  <button class="btn btn-primary">↻ Отправить на доработку</button>
+                  <button class="btn">Пропустить шаг</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-connector"></div>
+
+          <!-- STEP 3: TAM/SAM/SOM — WAITING -->
+          <div class="step-card" onclick="toggleStep(this)">
+            <div class="step-indicator"><div class="step-dot waiting"></div></div>
+            <div class="step-body">
+              <div class="step-top">
+                <span class="step-num">#3</span>
+                <span class="step-name">TAM / SAM / SOM</span>
+                <span class="step-tag human-agent">Человек + агент</span>
+                <span class="step-status s-waiting">Ожидает</span>
+              </div>
+              <div class="step-subtitle">Заблокирован — зависит от шага #2</div>
+              <div class="step-expanded">
+                <div style="padding:12px 0;font-size:12px;color:var(--text3)">Шаг запустится автоматически после ACCEPT шага #2. Контекст персоны и сегмента нужен для корректной оценки рынка.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-connector"></div>
+
+          <!-- STEP 4: Конкуренты — REJECTED -->
+          <div class="step-card" onclick="toggleStep(this)">
+            <div class="step-indicator"><div class="step-dot rejected"></div></div>
+            <div class="step-body">
+              <div class="step-top">
+                <span class="step-num">#4</span>
+                <span class="step-name">Конкуренты</span>
+                <span class="step-tag agent">Агентская задача</span>
+                <span class="step-status s-rejected">Отклонён</span>
+              </div>
+              <div class="step-subtitle">Попытка 1 · Исчерпаны попытки</div>
+              <div class="step-expanded">
+                <div class="critic-feedback">
+                  <div class="critic-label">Причина отклонения</div>
+                  <div class="issue-list">
+                    <div class="issue-item">
+                      <span class="issue-severity critical">critical</span>
+                      <div>
+                        <div class="issue-text">Найдено только 2 прямых конкурента (порог: ≥5). Рынок микрозапусков слишком нишевый — агент не нашёл достаточно данных</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="step-actions">
+                  <button class="btn btn-primary">↻ Повторить вручную</button>
+                  <button class="btn">Пропустить</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-connector"></div>
+
+          <!-- STEP 5: Юнит-экономика — WAITING -->
+          <div class="step-card" onclick="toggleStep(this)">
+            <div class="step-indicator"><div class="step-dot waiting"></div></div>
+            <div class="step-body">
+              <div class="step-top">
+                <span class="step-num">#5</span>
+                <span class="step-name">Юнит-экономика</span>
+                <span class="step-tag human-agent">Человек + агент</span>
+                <span class="step-status s-waiting">Ожидает</span>
+              </div>
+              <div class="step-subtitle">Заблокирован — зависит от шагов #3, #4</div>
+            </div>
+          </div>
+
+          <div class="step-connector"></div>
+
+          <!-- STEP 6: Сигналы спроса — DONE -->
+          <div class="step-card" onclick="toggleStep(this)">
+            <div class="step-indicator"><div class="step-dot done"></div></div>
+            <div class="step-body">
+              <div class="step-top">
+                <span class="step-num">#6</span>
+                <span class="step-name">Сигналы спроса</span>
+                <span class="step-tag agent">Агентская задача</span>
+                <span class="step-status s-done">Принят</span>
+              </div>
+              <div class="step-subtitle">Попытка 1 · Score: 0.9 · ACCEPT</div>
+              <div class="step-expanded">
+                <div class="critic-feedback" style="border-color:var(--green);border-left:3px solid var(--green)">
+                  <div class="critic-label" style="color:var(--green-text)">Результат критика — ACCEPT</div>
+                  <div class="score-bar">
+                    <span style="font-size:12px;color:var(--text2)">Score:</span>
+                    <div class="score-track"><div class="score-fill" style="width:90%;background:var(--green)"></div></div>
+                    <span class="score-label" style="color:var(--green)">0.9</span>
+                  </div>
+                  <div style="font-size:12px;color:var(--text2);line-height:1.5">Найдено 14 ключевых запросов, тренд растущий. Reddit-обсуждения свежие (последние 6 мес). Сезонность учтена. Все критерии чеклиста выполнены.</div>
+                </div>
+                <div style="font-size:12px;color:var(--text3);margin-top:6px">Артефакт: <a href="#" style="color:var(--blue);text-decoration:none">demand_signals_v1.json</a></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-connector done"></div>
+
+          <!-- STEP 7: Барьеры — WAITING -->
+          <div class="step-card" onclick="toggleStep(this)">
+            <div class="step-indicator"><div class="step-dot waiting"></div></div>
+            <div class="step-body">
+              <div class="step-top">
+                <span class="step-num">#7</span>
+                <span class="step-name">Барьеры и риски</span>
+                <span class="step-tag human-agent">Человек + агент</span>
+                <span class="step-status s-waiting">Ожидает</span>
+              </div>
+              <div class="step-subtitle">Заблокирован — зависит от шагов #3, #4</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ==================== TASKS ==================== -->
+      <div class="tab-panel" data-panel="tasks">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin:0 0 16px">
+          <div style="font-size:15px;font-weight:600">Задачи</div>
+          <button class="btn">+ Новая задача</button>
+        </div>
+        <div class="kanban-placeholder">
+          <div class="kanban-col">
+            <div class="kanban-col-title"><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--text3)"></span> К выполнению <span class="kcount">3</span></div>
+            <div class="kanban-card">
+              <div class="kc-title">Revision: Brainstorm: Идея о постройке ракеты</div>
+              <span class="kc-tag">Агент</span>
+            </div>
+            <div class="kanban-card">
+              <div class="kc-title">Revision: Brainstorm: Идея о постройке ракеты</div>
+              <span class="kc-tag">Агент</span>
+            </div>
+            <div class="kanban-card">
+              <div class="kc-title">Revision: Brainstorm: Идея о постройке ракеты</div>
+              <span class="kc-tag">Агент</span>
+            </div>
+          </div>
+          <div class="kanban-col">
+            <div class="kanban-col-title"><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--blue)"></span> В работе <span class="kcount">0</span></div>
+            <div class="empty-state" style="padding:24px"><div class="empty-state-text">Пока пусто</div></div>
+          </div>
+          <div class="kanban-col">
+            <div class="kanban-col-title"><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--accent)"></span> На проверке <span class="kcount">0</span></div>
+            <div class="empty-state" style="padding:24px"><div class="empty-state-text">Пока пусто</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== ARTIFACTS ==================== -->
+      <div class="tab-panel" data-panel="artifacts">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin:0 0 16px">
+          <div style="font-size:15px;font-weight:600">Артефакты</div>
+          <button class="btn">+ Новый артефакт</button>
+        </div>
+        <div class="artifact-item">
+          <div class="artifact-icon" style="background:var(--green-bg)">📄</div>
+          <div class="artifact-info">
+            <div class="artifact-name">demand_signals_v1.json</div>
+            <div class="artifact-detail">Шаг #6 · Сигналы спроса · 26 мар 2026</div>
+          </div>
+          <span class="artifact-status" style="background:var(--green-bg);color:var(--green-text)">ACCEPT</span>
+        </div>
+        <div class="artifact-item">
+          <div class="artifact-icon" style="background:var(--yellow-bg)">📄</div>
+          <div class="artifact-info">
+            <div class="artifact-name">persona_segments_v1.json</div>
+            <div class="artifact-detail">Шаг #2 · Сегмент и персона · 26 мар 2026</div>
+          </div>
+          <span class="artifact-status" style="background:var(--yellow-bg);color:var(--yellow-text)">REVISE</span>
+        </div>
+        <div class="artifact-item">
+          <div class="artifact-icon" style="background:var(--accent-bg)">📄</div>
+          <div class="artifact-info">
+            <div class="artifact-name">Brainstorm: Идея о постройке ракеты</div>
+            <div class="artifact-detail">Мозговой штурм · Lisa · 24 мар 2026</div>
+          </div>
+          <span class="artifact-status" style="background:var(--bg2);color:var(--text3)">Документ</span>
+        </div>
+      </div>
+
+      <!-- ==================== COMMENTS ==================== -->
+      <div class="tab-panel" data-panel="comments">
+        <div style="font-size:15px;font-weight:600;margin:0 0 16px">Комментарии</div>
+        <div class="comment">
+          <div class="comment-avatar" style="background:var(--accent)">L</div>
+          <div class="comment-body">
+            <div class="comment-header"><strong>Lisa</strong> <span>2 дн. назад</span></div>
+            <div class="comment-text">Agent completed brainstorm analysis for "Идея о постройке ракеты". User instruction: "важно что у ракеты на борту должны быть фичи повышающие качество жизни космонафта"</div>
+          </div>
+        </div>
+        <div class="comment">
+          <div class="comment-avatar" style="background:var(--accent)">L</div>
+          <div class="comment-body">
+            <div class="comment-header"><strong>Lisa</strong> <span>2 дн. назад</span></div>
+            <div class="comment-text">не то что надо</div>
+          </div>
+        </div>
+        <div class="comment">
+          <div class="comment-avatar" style="background:var(--accent)">L</div>
+          <div class="comment-body">
+            <div class="comment-header"><strong>Lisa</strong> <span>1 дн. назад</span></div>
+            <div class="comment-text">ответь на вопросы сам</div>
+          </div>
+        </div>
+        <div style="margin-top:16px">
+          <textarea style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-family:var(--font);font-size:13px;resize:vertical;min-height:60px;background:var(--bg);color:var(--text)" placeholder="Написать комментарий..."></textarea>
+          <div style="margin-top:8px;text-align:right"><button class="btn btn-primary">Отправить</button></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// Tab switching
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    const panel = document.querySelector(`[data-panel="${tab.dataset.tab}"]`);
+    if(panel) panel.classList.add('active');
+  });
+});
+
+// Step expand/collapse
+function toggleStep(el) {
+  const wasExpanded = el.classList.contains('expanded');
+  // collapse all
+  document.querySelectorAll('.step-card').forEach(c => c.classList.remove('expanded'));
+  if(!wasExpanded) el.classList.add('expanded');
+}
+</script>
+</body>
+</html>
