@@ -56,6 +56,53 @@ const EXTERNAL_HINT_LABELS_RU: Record<ValidationExternalToolHint, string> = {
   license_registries: 'Реестры лицензий',
 };
 
+const EXTERNAL_HINT_ACTION_GUIDE_RU: Record<ValidationExternalToolHint, string> = {
+  deep_research:
+    'Сначала собери обзор рынка и ключевые цифры, затем проверь каждую ключевую метрику по второму независимому источнику.',
+  web_search_api:
+    'Используй для быстрого поиска первоисточников, всегда сохраняй URL и дату публикации.',
+  web_fetch:
+    'Открывай найденные страницы и извлекай точные значения, а не пересказ из сниппета поиска.',
+  linkedin_sales_nav:
+    'Используй для оценки ICP: тип компаний, роли ЛПР, размер команды и потенциальный объем аккаунтов.',
+  statista:
+    'Ищи объемы рынков, CAGR и отраслевые срезы. Указывай год и единицы измерения.',
+  similarweb:
+    'Проверяй трафик конкурентов: визиты, тренд, источники трафика, геораспределение.',
+  google_trends:
+    'Снимай динамику интереса минимум за 24 месяца и отмечай сезонность и резкие аномалии.',
+  crunchbase:
+    'Используй для проверки активности конкурентов: раунды, рост, фокус сегментов.',
+  public_reports:
+    'Ищи публичные отчеты регуляторов, отраслевых ассоциаций и research-компаний для базовых оценок рынка.',
+  firecrawl:
+    'Собирай структурированные данные с сайтов конкурентов (pricing/features/use-cases) для сравнения.',
+  app_store_reviews:
+    'Извлекай повторяющиеся жалобы и запросы функций из отзывов пользователей.',
+  g2_trustpilot:
+    'Используй для валидации боли клиента и причин выбора/отказа от конкурентов.',
+  producthunt:
+    'Проверяй спрос на похожие решения по комментариям и динамике обсуждений.',
+  pitchbook:
+    'Подтверждай инвестиционные сигналы и структуру рыночных сегментов.',
+  unit_economics_calculator:
+    'Проверяй расчет CAC/LTV/churn и проводи быстрый sanity-check чувствительности.',
+  keyword_research:
+    'Собери коммерческие и информационные запросы и раздели их по интенту.',
+  reddit:
+    'Ищи свежие обсуждения боли, фиксируй конкретные формулировки проблем пользователей.',
+  twitter:
+    'Отслеживай свежие сигналы интереса, кейсы использования и жалобы пользователей.',
+  youtube_data:
+    'Используй как дополнительный сигнал интереса: темы видео, комментарии, динамика контента.',
+  google_patents:
+    'Проверяй патентные семьи и совпадения по ключевым технологическим компонентам.',
+  legal_databases:
+    'Подтверждай регуляторные требования по официальным правовым источникам.',
+  license_registries:
+    'Проверяй наличие обязательных лицензий/сертификаций и требования к их получению.',
+};
+
 function unique(items: string[]): string[] {
   return Array.from(new Set(items));
 }
@@ -81,7 +128,17 @@ export function resolveStepClaudeToolIds(
 export function buildExternalSourcesGuidance(stepDef: StepDefinition): string {
   if (stepDef.externalToolHints.length === 0) return '';
 
-  const labels = unique(stepDef.externalToolHints.map((hint) => EXTERNAL_HINT_LABELS_RU[hint]));
-  return labels.map((label) => `- ${label}`).join('\n');
+  const lines: string[] = [
+    'Используй источники ниже как обязательные каналы верификации и укажи ссылку на каждый использованный источник:',
+  ];
+
+  for (const hint of unique(stepDef.externalToolHints)) {
+    lines.push(`- ${EXTERNAL_HINT_LABELS_RU[hint]}: ${EXTERNAL_HINT_ACTION_GUIDE_RU[hint]}`);
+  }
+
+  lines.push(
+    '- Для каждой ключевой метрики фиксируй: значение, период, единицу измерения, URL, дату публикации.',
+  );
+  return lines.join('\n');
 }
 

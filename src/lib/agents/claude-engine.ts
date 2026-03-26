@@ -196,6 +196,7 @@ export interface ClaudeAgentOptions {
   workspaceEnv?: Record<string, string>;
   model?: string;
   maxIterations?: number;
+,00000  maxTokens?: number;
 }
 
 export async function runClaudeAgent(opts: ClaudeAgentOptions): Promise<string> {
@@ -208,6 +209,7 @@ export async function runClaudeAgent(opts: ClaudeAgentOptions): Promise<string> 
     workspaceEnv,
     model = DEFAULT_MODEL,
     maxIterations = MAX_ITERATIONS,
+    maxTokens = 8192,
   } = opts;
 
   const anthropic = getClient();
@@ -243,7 +245,7 @@ export async function runClaudeAgent(opts: ClaudeAgentOptions): Promise<string> 
 
     const response = await callWithRetry(anthropic, {
       model,
-      max_tokens: 8192,
+      max_tokens: maxTokens,
       system: systemPrompt,
       tools: allTools,
       messages,

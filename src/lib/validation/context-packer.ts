@@ -6,18 +6,19 @@ import { createToolAdapter } from '@/lib/agents/tool-adapter';
 import { getStepDefinition } from './step-definitions';
 
 const PACKER_SYSTEM_PROMPT = [
-  'You are an executive analyst creating a one-page validation summary for a go/no-go decision.',
-  'You receive artifacts from multiple validation steps.',
-  'Your job:',
-  '1. Extract 2-3 key metrics/findings from EACH step',
-  '2. Highlight red flags and green lights',
-  '3. Provide a clear recommendation (but the human makes the final call)',
-  '4. Keep it concise — a busy founder should read it in 3 minutes',
+  'Ты executive-аналитик и формируешь одностраничное summary для решения go/no-go.',
+  'Ты получаешь артефакты из шагов валидации и должен связать выводы с гипотезами идеи.',
+  'Твоя задача:',
+  '1. Выделить 2-3 ключевые метрики/факта из КАЖДОГО шага',
+  '2. Явно отметить green lights и red flags',
+  '3. Для основной и альтернативных гипотез указать статус: подтверждена/частично/не подтверждена',
+  '4. Дать рекомендацию по следующему действию (go/no-go/нужен дополнительный discovery)',
+  '5. Сохранить компактность: чтение за 3 минуты',
   '',
-  'Format: markdown with clear sections for each step.',
-  'Include a "TL;DR" section at the top with the overall assessment.',
-  'Write everything in Russian.',
-  'Do NOT use the createIdeaArtifact tool — just return the summary text directly.',
+  'Формат: markdown.',
+  'Обязательные разделы: TL;DR, Статус гипотез, Доказательства по шагам, Ключевые риски, Рекомендация.',
+  'Пиши на русском.',
+  'Не используй createIdeaArtifact, просто верни текст.',
 ].join('\n');
 
 export interface PackerResult {
@@ -108,9 +109,10 @@ export async function packContext(
     `# Идея: ${idea.title}`,
     idea.description ? `\nОписание: ${idea.description}` : '',
     idea.goalText ? `\nGoal: ${idea.goalText}` : '',
+    idea.description ? `\n## Извлеченные гипотезы\n${formatHypothesesFromDescription(idea.description)}` : '',
     `\n# Артефакты валидации\n\n${artifactSections}`,
     skippedNote,
-    '\n---\nСоздай одностраничное executive summary для принятия go/no-go решения.',
+    '\n---\nСобери executive summary и обязательно отрази статус основной и альтернативных гипотез.',
   ]
     .filter(Boolean)
     .join('\n');
@@ -128,6 +130,7 @@ export async function packContext(
     claudeTools: [],
     internalFunctions: [],
     toolAdapter,
+    maxTokens: 8192,
   });
 
   const [summaryArtifact] = await db
@@ -151,4 +154,45 @@ export async function packContext(
     summaryContent,
     summaryArtifactId: summaryArtifact.id,
   };
+}
+
+function formatHypothesesFromDescription(description: string): string {
+  const lines = description
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  let core: string | null = null;
+  const alternatives: string[] = [];
+  let inAlternatives = false;
+
+  for (const line of lines) {
+    const lower = line.toLowerCase();
+    if (lower.includes('основная гипотез')) {
+      const normalized = line.replace(/^[^:]*:\s*/u, '').trim();
+      core = normalized.length > 0 && normalized !== line ? normalized : core;
+      inAlternatives = false;
+      continue;
+    }
+    if (lower.includes('альтернативные гипотез')) {
+      inAlternatives = true;
+      continue;
+    }
+    if (inAlternatives) {
+      const cleaned = line.replace(/^(☐|\[?\d+\]?[\.\)]|-)\s*/u, '').trim();
+      if (cleaned.length > 0) alternatives.push(cleaned);
+    }
+  }
+
+  const parts: string[] = [];
+  if (core) parts.push(`- Основная: ${core}`);
+  if (alternatives.length > 0) {
+    for (const item of Array.from(new Set(alternatives)).slice(0, 6)) {
+      parts.push(`- Альтернативная: ${item}`);
+    }
+  }
+  if (parts.length === 0) {
+    return '- Гипотезы не распознаны, используй формулировки из описания идеи.';
+  }
+  return parts.join('\n');
 }

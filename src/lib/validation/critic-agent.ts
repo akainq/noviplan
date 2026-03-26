@@ -1,5 +1,5 @@
 import { db } from '@/db';
-import { validationReviews, validationSteps } from '@/db/schema';
+import { ideas, validationReviews, validationSteps } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { runClaudeAgent } from '@/lib/agents/claude-engine';
 import { createToolAdapter } from '@/lib/agents/tool-adapter';
@@ -48,11 +48,28 @@ export async function evaluateStep(
   const criticToolIds = resolveStepClaudeToolIds(stepDef, 'critic');
   const claudeTools = buildClaudeToolsArray(criticToolIds);
   const externalSourcesGuidance = buildExternalSourcesGuidance(stepDef);
+  const [idea] = await db
+    .select({
+      title: ideas.title,
+      description: ideas.description,
+      goalText: ideas.goalText,
+    })
+    .from(ideas)
+    .where(eq(ideas.id, ideaId))
+    .limit(1);
+  const ideaTitle = idea?.title ?? 'продукт';
+  const ideaBaseText = [idea?.title ?? '', idea?.description ?? '', idea?.goalText ?? ''].join('\n');
+  const domainLabel = detectDomain(ideaBaseText);
+  const geographyLabel = detectGeography(ideaBaseText);
 
   const systemPrompt = buildCriticSystemPrompt(stepDef.checklist, externalSourcesGuidance);
   const userMessage = buildCriticUserMessage({
+    ideaTitle,
+    ideaDescription: idea?.description ?? null,
+    ideaGoal: idea?.goalText ?? null,
     stepTitle: stepDef.title,
-    criticPrompt: stepDef.criticPrompt,
+    executorPrompt: interpolatePrompt(stepDef.executorPrompt, ideaTitle, domainLabel, geographyLabel),
+    criticPrompt: interpolatePrompt(stepDef.criticPrompt, ideaTitle, domainLabel, geographyLabel),
     checklist: stepDef.checklist,
     externalSourcesGuidance,
     artifactContent,
@@ -66,6 +83,7 @@ export async function evaluateStep(
     claudeTools,
     internalFunctions: [],
     toolAdapter,
+    maxTokens: 4096,
   });
 
   const verdict = parseVerdict(rawResult, stepDef.checklist, step.retryCount + 1);
@@ -93,30 +111,34 @@ function buildCriticSystemPrompt(
   const checklistStr = checklist.map((c) => `- ${c.id}: ${c.description}`).join('\n');
 
   return [
-    'You are a strict quality reviewer for a hypothesis validation pipeline.',
-    'You evaluate artifacts produced by an executor agent against a predefined checklist.',
-    'You NEVER see the executor\'s prompt — you only judge the output quality.',
+    'Ты строгий ревьюер качества валидационного пайплайна гипотез.',
+    'Ты оцениваешь артефакт исполнителя по заданному чеклисту, релевантности идее и проверяемости фактов.',
+    'Твоя задача не переписывать артефакт, а выдать объективный вердикт с четкими причинами.',
     '',
-    'CHECKLIST CRITERIA:',
+    'КРИТЕРИИ ЧЕКЛИСТА:',
     checklistStr,
     '',
     externalSourcesGuidance
-      ? 'EXTERNAL VERIFICATION MODE: For high-impact factual claims, run targeted web verification before scoring.'
-      : 'EXTERNAL VERIFICATION MODE: Use only provided artifact content and internal consistency checks.',
+      ? 'РЕЖИМ ВНЕШНЕЙ ВЕРИФИКАЦИИ: для ключевых фактов сделай точечную проверку во внешних источниках до выставления score.'
+      : 'РЕЖИМ ВНЕШНЕЙ ВЕРИФИКАЦИИ: если инструменты ограничены, оцени внутреннюю непротиворечивость и проверяемость ссылок в артефакте.',
     externalSourcesGuidance
-      ? 'When verification is used, reflect conflicts and missing confirmations in issues/suggestions.'
+      ? 'Если верификация обнаружила конфликт или недоказанность, явно отрази это в issues/suggestions.'
       : '',
     '',
+    'ПРОВЕРКА РЕЛЕВАНТНОСТИ:',
+    '- Проверь, что артефакт действительно про продукт и рынок исходной идеи, а не про похожую тему.',
+    '- Снимай баллы за подмену объекта анализа или географии.',
+    '',
     'SCORING:',
-    `- Score 0.0 to 1.0. ACCEPT threshold: >= ${ACCEPT_THRESHOLD}`,
-    '- Each checklist item contributes equally to the score',
+    `- Score от 0.0 до 1.0. Порог ACCEPT: >= ${ACCEPT_THRESHOLD}`,
+    '- Каждый пункт чеклиста влияет равномерно',
     '',
-    'SEVERITY LEVELS for issues:',
-    '- minor: formatting, style, small omissions — agent can fix alone',
-    '- major: missing data or sources — agent needs to search more',
-    '- critical: contradictory data, market not found — requires human escalation',
+    'SEVERITY УРОВНИ:',
+    '- minor: стиль/формат/незначительные упущения, исправляется быстро',
+    '- major: недостаток данных, источников, доказательности',
+    '- critical: противоречия, нерелевантность идее, неприемлемые риски',
     '',
-    'You MUST respond with ONLY a valid JSON object matching this exact schema:',
+    'Ты ОБЯЗАН вернуть только валидный JSON по схеме:',
     '{',
     '  "verdict": "ACCEPT" | "REVISE" | "REJECT",',
     '  "score": number (0-1),',
@@ -126,18 +148,22 @@ function buildCriticSystemPrompt(
     '  "retry_context": { "attempt": number, "max_attempts": 2, "prev_score": number|null, "focus_only": [string] }',
     '}',
     '',
-    'Rules:',
-    '- If score >= 0.8 and no critical issues → verdict ACCEPT',
-    '- If score < 0.8 and fixable issues → verdict REVISE',
-    '- If critical contradictions or completely inadequate → verdict REJECT',
-    '- focus_only should list checklist IDs that failed and need fixing',
-    '- Write descriptions in Russian',
-    '- Return ONLY the JSON, no markdown fences, no extra text',
+    'Правила:',
+    '- Если score >= 0.8 и нет critical issues -> ACCEPT',
+    '- Если score < 0.8, но проблемы исправимы -> REVISE',
+    '- Если критические противоречия/нерелевантность/критические риски -> REJECT',
+    '- focus_only должен включать только проваленные критерии чеклиста',
+    '- descriptions и suggestions пиши на русском',
+    '- Верни ТОЛЬКО JSON, без markdown и лишнего текста',
   ].join('\n');
 }
 
 interface CriticUserMessageParams {
+  ideaTitle: string;
+  ideaDescription: string | null;
+  ideaGoal: string | null;
   stepTitle: string;
+  executorPrompt: string;
   criticPrompt: string;
   checklist: ChecklistItem[];
   externalSourcesGuidance: string;
@@ -147,9 +173,20 @@ interface CriticUserMessageParams {
 }
 
 function buildCriticUserMessage(params: CriticUserMessageParams): string {
+  const hypotheses = extractHypotheses(params.ideaDescription);
   const parts: string[] = [
+    `# Идея: ${params.ideaTitle}`,
+    params.ideaDescription ? `\nОписание идеи: ${params.ideaDescription}` : '',
+    params.ideaGoal ? `\nЦель идеи: ${params.ideaGoal}` : '',
+    hypotheses.core ? `\nОсновная гипотеза: ${hypotheses.core}` : '',
+    hypotheses.alternatives.length > 0
+      ? `\nАльтернативные гипотезы:\n${hypotheses.alternatives.map((h) => `- ${h}`).join('\n')}`
+      : '',
     `# Проверка шага: ${params.stepTitle}`,
-    `\n## Инструкция проверки\n${params.criticPrompt}`,
+    `\n## Оригинальная задача исполнителя\n${params.executorPrompt}`,
+    `\n## Инструкция проверки критика\n${params.criticPrompt}`,
+    `\n## Чеклист проверки`,
+    ...params.checklist.map((item) => `- ${item.id}: ${item.description}`),
     params.externalSourcesGuidance
       ? `\n## Источники для внешней верификации\n${params.externalSourcesGuidance}`
       : '',
@@ -179,6 +216,96 @@ function buildCriticUserMessage(params: CriticUserMessageParams): string {
   }
 
   return parts.join('\n');
+}
+
+function extractHypotheses(description: string | null): { core: string | null; alternatives: string[] } {
+  if (!description || description.trim().length === 0) {
+    return { core: null, alternatives: [] };
+  }
+
+  const lines = description
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  let core: string | null = null;
+  const alternatives: string[] = [];
+  let inAlternatives = false;
+
+  for (const line of lines) {
+    const lower = line.toLowerCase();
+    if (lower.includes('основная гипотез')) {
+      const cleaned = line.replace(/^[^:]*:\s*/u, '').trim();
+      core = cleaned.length > 0 && cleaned !== line ? cleaned : core;
+      inAlternatives = false;
+      continue;
+    }
+    if (lower.includes('альтернативные гипотез')) {
+      inAlternatives = true;
+      continue;
+    }
+    if (inAlternatives) {
+      const alt = line.replace(/^(☐|\[?\d+\]?[\.\)]|-)\s*/u, '').trim();
+      if (alt.length > 0) alternatives.push(alt);
+    }
+  }
+
+  return { core, alternatives: Array.from(new Set(alternatives)).slice(0, 6) };
+}
+
+function interpolatePrompt(
+  template: string,
+  ideaTitle: string,
+  domainLabel: string,
+  geographyLabel: string,
+): string {
+  const replacements: Array<[string, string]> = [
+    ['[X]', ideaTitle],
+    ['[продукт]', ideaTitle],
+    ['[продукт/тему]', ideaTitle],
+    ['[Y]', domainLabel],
+    ['[ниша]', domainLabel],
+    ['[тип бизнеса]', domainLabel],
+    ['[география]', geographyLabel],
+    ['[рынок/география]', geographyLabel],
+  ];
+
+  let output = template;
+  for (const [token, value] of replacements) {
+    output = output.split(token).join(value);
+  }
+  return output;
+}
+
+function detectDomain(text: string): string {
+  const source = text.toLowerCase();
+  if (
+    source.includes('aerospace') ||
+    source.includes('new space') ||
+    source.includes('ракет') ||
+    source.includes('косм')
+  ) {
+    return 'aerospace';
+  }
+  if (source.includes('education') || source.includes('edtech') || source.includes('университет')) {
+    return 'edtech';
+  }
+  if (source.includes('fintech') || source.includes('платеж') || source.includes('банк')) {
+    return 'fintech';
+  }
+  if (source.includes('saas') || source.includes('software') || source.includes('b2b')) {
+    return 'saas';
+  }
+  return 'general_b2b';
+}
+
+function detectGeography(text: string): string {
+  const source = text.toLowerCase();
+  if (source.includes('сша') || source.includes('usa')) return 'США';
+  if (source.includes('eu') || source.includes('европ')) return 'Европа';
+  if (source.includes('росс') || source.includes('рф')) return 'Россия';
+  if (source.includes('снг') || source.includes('cis')) return 'СНГ';
+  return 'Глобально';
 }
 
 function parseVerdict(
