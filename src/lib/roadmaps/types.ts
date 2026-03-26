@@ -21,7 +21,7 @@ export interface RoadmapSignal {
 
 export type RoadmapSignalMap = Record<StepTag, RoadmapSignal | null>;
 
-export interface RoadmapContent {
+export interface RoadmapContent extends Record<string, unknown> {
   version: 1;
   generatedAt: string;
   phases: RoadmapPhase[];
