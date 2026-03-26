@@ -103,7 +103,7 @@ const EXTERNAL_HINT_ACTION_GUIDE_RU: Record<ValidationExternalToolHint, string> 
     'Проверяй наличие обязательных лицензий/сертификаций и требования к их получению.',
 };
 
-function unique(items: string[]): string[] {
+function unique<T extends string>(items: T[]): T[] {
   return Array.from(new Set(items));
 }
 
