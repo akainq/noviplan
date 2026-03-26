@@ -18,6 +18,11 @@ export const agentSourceTypeEnum = pgEnum('agent_source_type', [
   'acp',
 ]);
 
+export const agentLlmProviderEnum = pgEnum('agent_llm_provider', [
+  'anthropic',
+  'google',
+]);
+
 export const agentConfigs = pgTable(
   'agent_configs',
   {
@@ -28,6 +33,8 @@ export const agentConfigs = pgTable(
     name: varchar('name', { length: 255 }).notNull(),
     sourceType: agentSourceTypeEnum('source_type').notNull(),
     skillId: varchar('skill_id', { length: 100 }),
+    llmProvider: agentLlmProviderEnum('llm_provider').notNull().default('anthropic'),
+    llmModel: varchar('llm_model', { length: 120 }),
     systemPrompt: text('system_prompt'),
     functions: jsonb('functions').$type<string[]>(),
     enabled: boolean('enabled').notNull().default(true),

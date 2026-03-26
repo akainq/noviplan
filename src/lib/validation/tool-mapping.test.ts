@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STEP_DEFINITIONS, getStepDefinition } from './step-definitions';
 import {
   buildExternalSourcesGuidance,
+  resolveStepToolIds,
   resolveStepClaudeToolIds,
 } from './tool-mapping';
 
@@ -10,15 +11,21 @@ describe('validation tool mapping', () => {
     for (const step of STEP_DEFINITIONS) {
       const executorTools = resolveStepClaudeToolIds(step, 'executor');
       const criticTools = resolveStepClaudeToolIds(step, 'critic');
+      const executorGoogleTools = resolveStepToolIds(step, 'executor', 'google');
+      const criticGoogleTools = resolveStepToolIds(step, 'critic', 'google');
 
       expect(executorTools.length).toBeGreaterThan(0);
       expect(criticTools.length).toBeGreaterThan(0);
       expect(executorTools.every((id) => id.startsWith('claude:'))).toBe(true);
       expect(criticTools.every((id) => id.startsWith('claude:'))).toBe(true);
+      expect(executorGoogleTools.length).toBeGreaterThan(0);
+      expect(criticGoogleTools.length).toBeGreaterThan(0);
+      expect(executorGoogleTools.every((id) => id.startsWith('gemini:') || id === 'claude:web_search' || id === 'claude:web_fetch')).toBe(true);
+      expect(criticGoogleTools.every((id) => id.startsWith('gemini:') || id === 'claude:web_search')).toBe(true);
     }
   });
 
-  it('enables selective critic tool access by step', () => {
+  it('enables selective critic tool access with search-only policy', () => {
     const step2 = getStepDefinition(2);
     const step3 = getStepDefinition(3);
     const step6 = getStepDefinition(6);
@@ -28,11 +35,11 @@ describe('validation tool mapping', () => {
     expect(step6).toBeDefined();
 
     expect(resolveStepClaudeToolIds(step2!, 'critic')).toEqual(['claude:web_search']);
-    expect(resolveStepClaudeToolIds(step3!, 'critic')).toEqual([
-      'claude:web_search',
-      'claude:web_fetch',
-    ]);
+    expect(resolveStepClaudeToolIds(step3!, 'critic')).toEqual(['claude:web_search']);
     expect(resolveStepClaudeToolIds(step6!, 'critic')).toEqual(['claude:web_search']);
+    expect(resolveStepToolIds(step2!, 'critic', 'google')).toEqual(['claude:web_search']);
+    expect(resolveStepToolIds(step3!, 'critic', 'google')).toEqual(['claude:web_search']);
+    expect(resolveStepToolIds(step6!, 'critic', 'google')).toEqual(['claude:web_search']);
   });
 
   it('builds external source guidance from hints', () => {

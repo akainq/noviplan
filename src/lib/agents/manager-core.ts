@@ -311,11 +311,11 @@ async function reviseExecute(ctx: AgentSkillContext): Promise<string> {
     return `Could not find the target artifact for revision. No changes were made.`;
   }
 
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.GEMINI_API_KEY) {
     return [
       `# Revision requested: ${targetArtifact.title}`,
       '',
-      'Automatic revision requires ANTHROPIC_API_KEY to be configured.',
+      'Automatic revision requires LLM API key (ANTHROPIC_API_KEY or GEMINI_API_KEY).',
       '',
       '## Feedback received',
       taskDescription ?? '(no feedback provided)',

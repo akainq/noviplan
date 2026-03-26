@@ -295,6 +295,10 @@ export type MessageKey =
   | 'agents.tabAcp'
   | 'agents.systemPrompt'
   | 'agents.systemPromptPlaceholder'
+  | 'agents.provider'
+  | 'agents.model'
+  | 'agents.providerAnthropic'
+  | 'agents.providerGoogle'
   | 'agents.functions'
   | 'agents.enabled'
   | 'agents.addGithub'
@@ -329,12 +333,15 @@ export type MessageKey =
   | 'agents.initAllBuiltin'
   | 'agents.claudeTools'
   | 'agents.claudeToolsNote'
+  | 'agents.googleTools'
+  | 'agents.googleToolsNote'
   | 'agents.claudeTool.bash'
   | 'agents.claudeTool.textEditor'
   | 'agents.claudeTool.computerUse'
   | 'agents.claudeTool.codeExecution'
   | 'agents.claudeTool.webSearch'
   | 'agents.claudeTool.webFetch'
+  | 'agents.googleTool.googleSearch'
   | 'sidebar.skillLibrary'
   | 'skills.library'
   | 'skills.libraryDesc'
@@ -675,6 +682,10 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'agents.tabAcp': 'Внешние ACP',
     'agents.systemPrompt': 'Системный промт',
     'agents.systemPromptPlaceholder': 'Опишите как агент должен себя вести...',
+    'agents.provider': 'Провайдер LLM',
+    'agents.model': 'Модель',
+    'agents.providerAnthropic': 'Anthropic (Claude)',
+    'agents.providerGoogle': 'Google (Gemini)',
     'agents.functions': 'Функции',
     'agents.enabled': 'Включен',
     'agents.addGithub': 'Добавить из GitHub',
@@ -706,12 +717,15 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'agents.initAllBuiltin': 'Создать все',
     'agents.claudeTools': 'Инструменты Claude API',
     'agents.claudeToolsNote': 'Требуется ANTHROPIC_API_KEY. Агент будет использовать Claude для выполнения задач.',
+    'agents.googleTools': 'Инструменты Gemini',
+    'agents.googleToolsNote': 'Требуется GEMINI_API_KEY. Сейчас доступен только Google Search grounding.',
     'agents.claudeTool.bash': 'Bash (выполнение команд)',
     'agents.claudeTool.textEditor': 'Текстовый редактор (просмотр и редактирование файлов)',
     'agents.claudeTool.computerUse': 'Управление компьютером (скриншоты, мышь, клавиатура)',
     'agents.claudeTool.codeExecution': 'Выполнение кода (песочница)',
     'agents.claudeTool.webSearch': 'Поиск в интернете',
     'agents.claudeTool.webFetch': 'Загрузка веб-страниц',
+    'agents.googleTool.googleSearch': 'Google Search grounding',
     'agents.builtinDesc': 'Настройте встроенных агентов: системный промт и доступные функции',
     'agents.githubDesc': 'Подключите агентов из GitHub-репозиториев',
     'agents.acpDesc': 'Подключите внешних ACP-совместимых агентов и сервисов',
@@ -743,7 +757,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'tasks.agentLaunch': 'Запустить',
     'tasks.agentFailed': 'Ошибка',
     'tasks.agentDone': 'Готово',
-    'tasks.agentNoKey': 'Требуется ANTHROPIC_API_KEY',
+    'tasks.agentNoKey': 'Требуется ANTHROPIC_API_KEY или GEMINI_API_KEY',
     'tasks.agentSelectCategory': 'Выберите категорию',
     'tasks.askAgent': 'Спросить агента',
     'tasks.agentThinking': 'Агент думает...',
@@ -1054,6 +1068,10 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'agents.tabAcp': 'External ACP',
     'agents.systemPrompt': 'System prompt',
     'agents.systemPromptPlaceholder': 'Describe how the agent should behave...',
+    'agents.provider': 'LLM provider',
+    'agents.model': 'Model',
+    'agents.providerAnthropic': 'Anthropic (Claude)',
+    'agents.providerGoogle': 'Google (Gemini)',
     'agents.functions': 'Functions',
     'agents.enabled': 'Enabled',
     'agents.addGithub': 'Add from GitHub',
@@ -1085,12 +1103,15 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'agents.initAllBuiltin': 'Create all',
     'agents.claudeTools': 'Claude API Tools',
     'agents.claudeToolsNote': 'Requires ANTHROPIC_API_KEY. Agent will use Claude to execute tasks.',
+    'agents.googleTools': 'Gemini Tools',
+    'agents.googleToolsNote': 'Requires GEMINI_API_KEY. Only Google Search grounding is enabled for now.',
     'agents.claudeTool.bash': 'Bash (shell commands)',
     'agents.claudeTool.textEditor': 'Text editor (view and edit files)',
     'agents.claudeTool.computerUse': 'Computer use (screenshots, mouse, keyboard)',
     'agents.claudeTool.codeExecution': 'Code execution (sandbox)',
     'agents.claudeTool.webSearch': 'Web search',
     'agents.claudeTool.webFetch': 'Web page fetch',
+    'agents.googleTool.googleSearch': 'Google Search grounding',
     'agents.builtinDesc': 'Configure built-in agents: system prompt and available functions',
     'agents.githubDesc': 'Connect agents from GitHub repositories',
     'agents.acpDesc': 'Connect external ACP-compatible agents and services',
@@ -1122,7 +1143,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'tasks.agentLaunch': 'Launch',
     'tasks.agentFailed': 'Failed',
     'tasks.agentDone': 'Done',
-    'tasks.agentNoKey': 'ANTHROPIC_API_KEY required',
+    'tasks.agentNoKey': 'ANTHROPIC_API_KEY or GEMINI_API_KEY required',
     'tasks.agentSelectCategory': 'Select category',
     'tasks.askAgent': 'Ask Agent',
     'tasks.agentThinking': 'Agent is thinking...',

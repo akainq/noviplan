@@ -40,7 +40,7 @@ export async function createValidationRun(
     status: 'pending' as const,
     dependsOn: def.dependsOn,
     retryCount: 0,
-    maxRetries: 2,
+    maxRetries: 1,
   }));
 
   const insertedSteps = await db

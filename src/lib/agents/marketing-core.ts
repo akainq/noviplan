@@ -1,7 +1,8 @@
 import { registerSkill, type AgentSkillContext, type AgentSkillId } from './registry';
 import { MARKETING_SKILLS, getMarketingSkill } from './marketing-skills';
-import { runClaudeAgent } from './claude-engine';
-import { buildClaudeToolsArray } from './claude-tool-defs';
+import { hasProviderApiKey, runLlmAgent } from './llm-router';
+import { resolveWorkspaceLlmProvider } from './provider-selection';
+import { resolveProviderTools } from './tool-resolver';
 import { getWorkspaceEnvMap } from '@/lib/workspace-env';
 
 async function executeMarketingSkill(ctx: AgentSkillContext): Promise<string> {
@@ -12,15 +13,16 @@ async function executeMarketingSkill(ctx: AgentSkillContext): Promise<string> {
     return `Error: marketing skill definition not found`;
   }
 
-  if (!process.env.ANTHROPIC_API_KEY) {
+  const provider = await resolveWorkspaceLlmProvider(ctx.workspaceId);
+  if (!hasProviderApiKey(provider)) {
     const result = [
       `# ${def.nameEn}`,
       '',
       def.systemPrompt,
       '',
       '---',
-      '**Note:** ANTHROPIC_API_KEY is not configured. This skill requires Claude AI to produce full results.',
-      'Configure the API key in environment variables to enable AI-powered marketing analysis.',
+      '**Note:** No LLM API key is configured. This skill requires ANTHROPIC_API_KEY or GEMINI_API_KEY to produce full results.',
+      'Configure one of the provider API keys in environment variables to enable AI-powered marketing analysis.',
     ].join('\n');
 
     await ctx.tools.createIdeaArtifact({
@@ -66,13 +68,15 @@ async function executeMarketingSkill(ctx: AgentSkillContext): Promise<string> {
     contextParts.push(existingProjects.map((p) => `- ${p.name} (${p.prefix})`).join('\n'));
   }
 
-  const claudeTools = buildClaudeToolsArray(['claude:web_search']);
+  const providerTools = resolveProviderTools(provider, ['claude:web_search']);
   const workspaceEnv = await getWorkspaceEnvMap(ctx.workspaceId);
 
-  const result = await runClaudeAgent({
+  const result = await runLlmAgent({
+    provider,
     systemPrompt: def.systemPrompt,
     userMessage: contextParts.filter(Boolean).join('\n'),
-    claudeTools,
+    claudeTools: providerTools.claudeTools,
+    useGoogleSearch: providerTools.useGoogleSearch,
     internalFunctions: ['listIdeaArtifacts', 'createIdeaArtifact', 'addIdeaComment'],
     toolAdapter: ctx.tools,
     workspaceEnv,

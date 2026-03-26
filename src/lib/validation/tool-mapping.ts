@@ -3,8 +3,12 @@ import type {
   ValidationExternalToolHint,
   ValidationToolRole,
 } from './step-definitions';
+import type { LlmProvider } from '@/lib/agents/llm-router';
 
-const FALLBACK_CLAUDE_TOOL_IDS = ['claude:web_search'];
+const FALLBACK_PROVIDER_TOOLS: Record<LlmProvider, string[]> = {
+  anthropic: ['claude:web_search'],
+  google: ['gemini:google_search'],
+};
 
 const EXTERNAL_HINT_TO_CLAUDE_TOOL_IDS: Record<ValidationExternalToolHint, string[]> = {
   deep_research: ['claude:web_search', 'claude:web_fetch'],
@@ -29,6 +33,31 @@ const EXTERNAL_HINT_TO_CLAUDE_TOOL_IDS: Record<ValidationExternalToolHint, strin
   google_patents: ['claude:web_search', 'claude:web_fetch'],
   legal_databases: ['claude:web_search', 'claude:web_fetch'],
   license_registries: ['claude:web_search', 'claude:web_fetch'],
+};
+
+const EXTERNAL_HINT_TO_GOOGLE_TOOL_IDS: Record<ValidationExternalToolHint, string[]> = {
+  deep_research: ['gemini:google_search'],
+  web_search_api: ['gemini:google_search'],
+  web_fetch: ['gemini:google_search'],
+  linkedin_sales_nav: ['gemini:google_search'],
+  statista: ['gemini:google_search'],
+  similarweb: ['gemini:google_search'],
+  google_trends: ['gemini:google_search'],
+  crunchbase: ['gemini:google_search'],
+  public_reports: ['gemini:google_search'],
+  firecrawl: ['gemini:google_search'],
+  app_store_reviews: ['gemini:google_search'],
+  g2_trustpilot: ['gemini:google_search'],
+  producthunt: ['gemini:google_search'],
+  pitchbook: ['gemini:google_search'],
+  unit_economics_calculator: ['gemini:google_search'],
+  keyword_research: ['gemini:google_search'],
+  reddit: ['gemini:google_search'],
+  twitter: ['gemini:google_search'],
+  youtube_data: ['gemini:google_search'],
+  google_patents: ['gemini:google_search'],
+  legal_databases: ['gemini:google_search'],
+  license_registries: ['gemini:google_search'],
 };
 
 const EXTERNAL_HINT_LABELS_RU: Record<ValidationExternalToolHint, string> = {
@@ -107,22 +136,44 @@ function unique<T extends string>(items: T[]): T[] {
   return Array.from(new Set(items));
 }
 
+export function resolveStepToolIds(
+  stepDef: StepDefinition,
+  role: ValidationToolRole,
+  provider: LlmProvider,
+): string[] {
+  const roleTools =
+    role === 'executor'
+      ? stepDef.executorTools
+      : stepDef.criticTools.filter((toolId) =>
+          provider === 'google'
+            ? toolId === 'gemini:google_search' || toolId === 'claude:web_search'
+            : toolId === 'claude:web_search',
+        );
+  const hintMap =
+    provider === 'google'
+      ? EXTERNAL_HINT_TO_GOOGLE_TOOL_IDS
+      : EXTERNAL_HINT_TO_CLAUDE_TOOL_IDS;
+  const mappedByHints =
+    role === 'executor'
+      ? stepDef.externalToolHints.flatMap((hint) => hintMap[hint] ?? [])
+      : [];
+
+  const merged = unique([...roleTools, ...mappedByHints]).filter((toolId) => {
+    if (provider === 'google') {
+      return toolId.startsWith('gemini:') || toolId === 'claude:web_search' || toolId === 'claude:web_fetch';
+    }
+    return toolId.startsWith('claude:');
+  });
+
+  if (merged.length > 0) return merged;
+  return [...FALLBACK_PROVIDER_TOOLS[provider]];
+}
+
 export function resolveStepClaudeToolIds(
   stepDef: StepDefinition,
   role: ValidationToolRole,
 ): string[] {
-  const roleTools = role === 'executor' ? stepDef.executorTools : stepDef.criticTools;
-  const mappedByHints =
-    role === 'executor'
-      ? stepDef.externalToolHints.flatMap((hint) => EXTERNAL_HINT_TO_CLAUDE_TOOL_IDS[hint] ?? [])
-      : [];
-
-  const merged = unique([...roleTools, ...mappedByHints]).filter((toolId) =>
-    toolId.startsWith('claude:'),
-  );
-
-  if (merged.length > 0) return merged;
-  return [...FALLBACK_CLAUDE_TOOL_IDS];
+  return resolveStepToolIds(stepDef, role, 'anthropic');
 }
 
 export function buildExternalSourcesGuidance(stepDef: StepDefinition): string {

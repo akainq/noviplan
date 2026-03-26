@@ -1,7 +1,8 @@
 import { db } from '@/db';
 import { validationSteps, ideaArtifacts, validationRuns, ideas } from '@/db/schema';
 import { eq, inArray } from 'drizzle-orm';
-import { runClaudeAgent } from '@/lib/agents/claude-engine';
+import { runLlmAgent } from '@/lib/agents/llm-router';
+import { resolveWorkspaceLlmProvider } from '@/lib/agents/provider-selection';
 import { createToolAdapter } from '@/lib/agents/tool-adapter';
 import { getStepDefinition } from './step-definitions';
 
@@ -85,7 +86,7 @@ export async function packContext(
         const status = step.status === 'skipped' ? ' (пропущен)' : '';
 
         if (!artifact) return `## Шаг ${step.stepNumber}: ${title}${status}\n\n_Артефакт отсутствует_`;
-        return `## Шаг ${step.stepNumber}: ${title}${status}\n\n${artifact.content}`;
+        return `## Шаг ${step.stepNumber}: ${title}${status}\n\n${trimForPrompt(artifact.content, 2500)}`;
       });
 
     artifactSections = sections.join('\n\n---\n\n');
@@ -124,13 +125,16 @@ export async function packContext(
     workspaceId: idea.workspaceId,
   });
 
-  const summaryContent = await runClaudeAgent({
+  const provider = await resolveWorkspaceLlmProvider(idea.workspaceId);
+  const summaryContent = await runLlmAgent({
+    provider,
     systemPrompt: PACKER_SYSTEM_PROMPT,
     userMessage,
     claudeTools: [],
+    useGoogleSearch: false,
     internalFunctions: [],
     toolAdapter,
-    maxTokens: 8192,
+    maxTokens: 3072,
   });
 
   const [summaryArtifact] = await db
@@ -195,4 +199,9 @@ function formatHypothesesFromDescription(description: string): string {
     return '- Гипотезы не распознаны, используй формулировки из описания идеи.';
   }
   return parts.join('\n');
+}
+
+function trimForPrompt(text: string, maxLength: number): string {
+  if (text.length <= maxLength) return text;
+  return `${text.slice(0, maxLength)}\n...[обрезано для компактного summary-контекста]`;
 }

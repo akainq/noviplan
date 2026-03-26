@@ -8,14 +8,15 @@ import {
   ideas,
 } from '@/db/schema';
 import { eq, and, inArray, desc } from 'drizzle-orm';
-import { runClaudeAgent } from '@/lib/agents/claude-engine';
+import { runLlmAgent } from '@/lib/agents/llm-router';
+import { resolveWorkspaceLlmProvider } from '@/lib/agents/provider-selection';
 import { createToolAdapter } from '@/lib/agents/tool-adapter';
-import { buildClaudeToolsArray } from '@/lib/agents/claude-tool-defs';
+import { resolveProviderTools } from '@/lib/agents/tool-resolver';
 import { getStepDefinition, type ChecklistItem, type StepDefinition } from './step-definitions';
 import type { CriticVerdict } from '@/lib/validators';
 import {
   buildExternalSourcesGuidance,
-  resolveStepClaudeToolIds,
+  resolveStepToolIds,
 } from './tool-mapping';
 
 export interface ExecuteStepResult {
@@ -77,8 +78,9 @@ export async function executeStep(
     workspaceId: runWithIdea.workspaceId,
   });
 
-  const executorToolIds = resolveStepClaudeToolIds(stepDef, 'executor');
-  const claudeTools = buildClaudeToolsArray(executorToolIds);
+  const provider = await resolveWorkspaceLlmProvider(runWithIdea.workspaceId);
+  const executorToolIds = resolveStepToolIds(stepDef, 'executor', provider);
+  const providerTools = resolveProviderTools(provider, executorToolIds);
   const externalSourcesGuidance = buildExternalSourcesGuidance(stepDef);
   const ideaContext = await buildIdeaFullContext(runWithIdea.ideaId);
 
@@ -98,11 +100,13 @@ export async function executeStep(
     retryCount: step.retryCount,
   });
 
-  const result = await runClaudeAgent({
+  const result = await runLlmAgent({
+    provider,
     systemPrompt,
     userMessage,
-    claudeTools,
-    internalFunctions: ['createIdeaArtifact', 'listIdeaArtifacts'],
+    claudeTools: providerTools.claudeTools,
+    useGoogleSearch: providerTools.useGoogleSearch,
+    internalFunctions: [],
     toolAdapter,
     maxTokens: getExecutorMaxTokens(stepDef.tag),
   });
@@ -153,7 +157,7 @@ function buildExecutorSystemPrompt(
     `Ты senior-аналитик validation pipeline и выполняешь шаг "${stepDef.title}" (${stepDef.tag}).`,
     `Домен проекта: ${ideaContext.domainLabel}. География по умолчанию: ${ideaContext.geographyLabel}.`,
     'Твоя цель: выдать максимально прикладной, проверяемый и пригодный для решения go/no-go результат.',
-    'Перед началом обязательно вызови listIdeaArtifacts и используй релевантные пользовательские артефакты как входные данные.',
+    'Используй предоставленные в контексте пользовательские артефакты и комментарии как входные данные.',
     'Используй web search/web fetch для подтверждения ключевых фактов и метрик.',
     externalSourcesGuidance
       ? 'Триангуляция обязательна: каждую ключевую числовую метрику подтверждай минимум двумя независимыми источниками, если это возможно.'
@@ -161,7 +165,7 @@ function buildExecutorSystemPrompt(
     'Форматируй ответ по разделам чеклиста: на каждый критерий должен быть отдельный блок с фактами и ссылками.',
     'Если данных недостаточно, явно помечай это как ограничение, а не выдумывай факты.',
     'Пиши на русском языке.',
-    'Сохраняй результат через createIdeaArtifact.',
+    'Верни финальный markdown-артефакт в ответе.',
   ].join(' ');
 }
 
@@ -473,9 +477,9 @@ function trimForPrompt(text: string, maxLength: number): string {
 
 function getExecutorMaxTokens(tag: StepDefinition['tag']): number {
   if (tag === 'tam_sam_som' || tag === 'competitors' || tag === 'demand_signals') {
-    return 16384;
+    return 6144;
   }
-  return 12288;
+  return 4096;
 }
 
 async function buildDependencyContext(
@@ -536,7 +540,7 @@ async function buildDependencyContext(
 
   const sections = artifacts.map((a) => {
     const step = depSteps.find((s) => latestLinkByStep.get(s.stepId)?.artifactId === a.id);
-    return `### Шаг ${step?.stepNumber}: ${a.title}\n${a.content}`;
+    return `### Шаг ${step?.stepNumber}: ${a.title}\n${trimForPrompt(a.content, 2500)}`;
   });
 
   return sections.join('\n\n---\n\n');

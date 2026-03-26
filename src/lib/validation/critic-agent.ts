@@ -1,14 +1,15 @@
 import { db } from '@/db';
 import { ideas, validationReviews, validationSteps } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
-import { runClaudeAgent } from '@/lib/agents/claude-engine';
+import { runLlmAgent } from '@/lib/agents/llm-router';
+import { resolveWorkspaceLlmProvider } from '@/lib/agents/provider-selection';
 import { createToolAdapter } from '@/lib/agents/tool-adapter';
-import { buildClaudeToolsArray } from '@/lib/agents/claude-tool-defs';
+import { resolveProviderTools } from '@/lib/agents/tool-resolver';
 import { criticVerdictSchema, type CriticVerdict } from '@/lib/validators';
 import { getStepDefinition, type ChecklistItem } from './step-definitions';
 import {
   buildExternalSourcesGuidance,
-  resolveStepClaudeToolIds,
+  resolveStepToolIds,
 } from './tool-mapping';
 
 const ACCEPT_THRESHOLD = 0.8;
@@ -45,8 +46,9 @@ export async function evaluateStep(
     workspaceId,
   });
 
-  const criticToolIds = resolveStepClaudeToolIds(stepDef, 'critic');
-  const claudeTools = buildClaudeToolsArray(criticToolIds);
+  const provider = await resolveWorkspaceLlmProvider(workspaceId);
+  const criticToolIds = resolveStepToolIds(stepDef, 'critic', provider);
+  const providerTools = resolveProviderTools(provider, criticToolIds);
   const externalSourcesGuidance = buildExternalSourcesGuidance(stepDef);
   const [idea] = await db
     .select({
@@ -68,7 +70,6 @@ export async function evaluateStep(
     ideaDescription: idea?.description ?? null,
     ideaGoal: idea?.goalText ?? null,
     stepTitle: stepDef.title,
-    executorPrompt: interpolatePrompt(stepDef.executorPrompt, ideaTitle, domainLabel, geographyLabel),
     criticPrompt: interpolatePrompt(stepDef.criticPrompt, ideaTitle, domainLabel, geographyLabel),
     checklist: stepDef.checklist,
     externalSourcesGuidance,
@@ -77,13 +78,15 @@ export async function evaluateStep(
     previousReview,
   });
 
-  const rawResult = await runClaudeAgent({
+  const rawResult = await runLlmAgent({
+    provider,
     systemPrompt,
     userMessage,
-    claudeTools,
+    claudeTools: providerTools.claudeTools,
+    useGoogleSearch: providerTools.useGoogleSearch,
     internalFunctions: [],
     toolAdapter,
-    maxTokens: 4096,
+    maxTokens: 2048,
   });
 
   const verdict = parseVerdict(rawResult, stepDef.checklist, step.retryCount + 1);
@@ -163,7 +166,6 @@ interface CriticUserMessageParams {
   ideaDescription: string | null;
   ideaGoal: string | null;
   stepTitle: string;
-  executorPrompt: string;
   criticPrompt: string;
   checklist: ChecklistItem[];
   externalSourcesGuidance: string;
@@ -183,14 +185,13 @@ function buildCriticUserMessage(params: CriticUserMessageParams): string {
       ? `\nАльтернативные гипотезы:\n${hypotheses.alternatives.map((h) => `- ${h}`).join('\n')}`
       : '',
     `# Проверка шага: ${params.stepTitle}`,
-    `\n## Оригинальная задача исполнителя\n${params.executorPrompt}`,
     `\n## Инструкция проверки критика\n${params.criticPrompt}`,
     `\n## Чеклист проверки`,
     ...params.checklist.map((item) => `- ${item.id}: ${item.description}`),
     params.externalSourcesGuidance
       ? `\n## Источники для внешней верификации\n${params.externalSourcesGuidance}`
       : '',
-    `\n## Артефакт для проверки\n${params.artifactContent}`,
+    `\n## Артефакт для проверки\n${trimForPrompt(params.artifactContent, 8000)}`,
   ];
 
   if (params.previousReview) {
@@ -216,6 +217,11 @@ function buildCriticUserMessage(params: CriticUserMessageParams): string {
   }
 
   return parts.join('\n');
+}
+
+function trimForPrompt(text: string, maxLength: number): string {
+  if (text.length <= maxLength) return text;
+  return `${text.slice(0, maxLength)}\n...[truncated for critic context budget]`;
 }
 
 function extractHypotheses(description: string | null): { core: string | null; alternatives: string[] } {

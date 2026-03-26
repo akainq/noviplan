@@ -5,8 +5,13 @@ import { getSkill } from './registry';
 import { createToolAdapter, loadIdeaForAgent } from './tool-adapter';
 import { registerManagerCoreSkills } from './manager-core';
 import { registerMarketingSkills } from './marketing-core';
-import { isClaudeTool, buildClaudeToolsArray } from './claude-tool-defs';
-import { runClaudeAgent } from './claude-engine';
+import {
+  hasProviderApiKey,
+  resolveProviderFromConfig,
+  runLlmAgent,
+} from './llm-router';
+import { resolveProviderTools } from './tool-resolver';
+import { resolveWorkspaceLlmProvider } from './provider-selection';
 import { getProjectArtifactsContext } from './project-context';
 import { getWorkspaceEnvMap } from '@/lib/workspace-env';
 
@@ -127,10 +132,23 @@ export async function runAgentTask(opts: {
       workspaceId: idea.workspaceId,
     });
 
+    const [agentConfig] = await db
+      .select()
+      .from(agentConfigs)
+      .where(
+        and(
+          eq(agentConfigs.workspaceId, idea.workspaceId),
+          eq(agentConfigs.skillId, skillId),
+        ),
+      )
+      .limit(1);
+
+    const provider = resolveProviderFromConfig(agentConfig?.llmProvider);
+    const configuredModel = agentConfig?.llmModel ?? undefined;
     const isRevise = skillId === 'manager.core.revise' && !!targetArtifactId;
     const workspaceEnv = await getWorkspaceEnvMap(idea.workspaceId);
 
-    if (isRevise && !!process.env.ANTHROPIC_API_KEY) {
+    if (isRevise && hasProviderApiKey(provider)) {
       const revisionCtx = await loadArtifactRevisionContext(ideaId, targetArtifactId);
       if (!revisionCtx) {
         await setIdeaAgentStatus(taskId, ideaId, 'failed', 'Target artifact not found');
@@ -172,13 +190,16 @@ export async function runAgentTask(opts: {
         taskDescription ? `### Additional Instructions\n${taskDescription}` : '',
       ].filter(Boolean).join('\n');
 
-      const result = await runClaudeAgent({
+      const result = await runLlmAgent({
+        provider,
         systemPrompt,
         userMessage,
         claudeTools: [],
+        useGoogleSearch: false,
         internalFunctions: ['updateIdeaArtifact', 'addIdeaComment'],
         toolAdapter,
         workspaceEnv,
+        model: configuredModel,
       });
 
       await setIdeaAgentStatus(taskId, ideaId, 'done', result);
@@ -190,27 +211,18 @@ export async function runAgentTask(opts: {
       return;
     }
 
-    const [agentConfig] = await db
-      .select()
-      .from(agentConfigs)
-      .where(
-        and(
-          eq(agentConfigs.workspaceId, idea.workspaceId),
-          eq(agentConfigs.skillId, skillId),
-        ),
-      )
-      .limit(1);
-
     const functions = agentConfig?.functions ?? [];
-    const claudeToolIds = functions.filter(isClaudeTool);
-    const internalFunctions = functions.filter((f) => !isClaudeTool(f));
-    const hasClaudeTools = claudeToolIds.length > 0 && !!process.env.ANTHROPIC_API_KEY;
+    const internalFunctions = functions.filter((f) => !f.startsWith('claude:') && !f.startsWith('gemini:'));
+    const providerTools = resolveProviderTools(provider, functions);
+    const hasProviderTools =
+      provider === 'google'
+        ? providerTools.useGoogleSearch
+        : providerTools.claudeTools.length > 0;
+    const hasAgentRuntime = hasProviderTools && hasProviderApiKey(provider);
 
     let result: string;
 
-    if (hasClaudeTools) {
-      const claudeApiTools = buildClaudeToolsArray(claudeToolIds);
-
+    if (hasAgentRuntime) {
       const systemPrompt = agentConfig?.systemPrompt
         || `You are "${skill.name}" — ${skill.description}. Help the user with their task.`;
 
@@ -223,13 +235,16 @@ export async function runAgentTask(opts: {
         idea.status ? `\nStatus: ${idea.status}` : '',
       ];
 
-      result = await runClaudeAgent({
+      result = await runLlmAgent({
+        provider,
         systemPrompt,
         userMessage: contextParts.filter(Boolean).join('\n'),
-        claudeTools: claudeApiTools,
+        claudeTools: providerTools.claudeTools,
+        useGoogleSearch: providerTools.useGoogleSearch,
         internalFunctions,
         toolAdapter,
         workspaceEnv,
+        model: configuredModel,
       });
     } else {
       result = await skill.execute({
@@ -323,20 +338,25 @@ export async function runProjectAgentTask(opts: {
       )
       .limit(1);
 
+    const provider = resolveProviderFromConfig(agentConfig?.llmProvider);
+    const configuredModel = agentConfig?.llmModel ?? undefined;
     const functions = agentConfig?.functions ?? [];
-    const claudeToolIds = functions.filter(isClaudeTool);
-    const internalFunctions = functions.filter((f) => !isClaudeTool(f));
-    const hasClaudeTools =
-      (claudeToolIds.length > 0 || skillId.startsWith('marketing.')) &&
-      !!process.env.ANTHROPIC_API_KEY;
+    const internalFunctions = functions.filter((f) => !f.startsWith('claude:') && !f.startsWith('gemini:'));
+    const providerTools = resolveProviderTools(provider, functions);
+    const hasProviderTools =
+      provider === 'google'
+        ? providerTools.useGoogleSearch
+        : providerTools.claudeTools.length > 0;
+    const hasAgentRuntime =
+      (hasProviderTools || skillId.startsWith('marketing.')) &&
+      hasProviderApiKey(provider);
 
     const artifactsContext = await getProjectArtifactsContext(projectId);
     const workspaceEnv = await getWorkspaceEnvMap(project.workspaceId);
 
     let result: string;
 
-    if (hasClaudeTools && !skillId.startsWith('marketing.')) {
-      const claudeApiTools = buildClaudeToolsArray(claudeToolIds);
+    if (hasAgentRuntime && !skillId.startsWith('marketing.')) {
       const basePrompt = agentConfig?.systemPrompt
         || `You are "${skill.name}" — ${skill.description}. Help the user with their task.`;
       const systemPrompt = artifactsContext
@@ -350,13 +370,16 @@ export async function runProjectAgentTask(opts: {
         project.description ? `\nDescription: ${project.description}` : '',
       ];
 
-      result = await runClaudeAgent({
+      result = await runLlmAgent({
+        provider,
         systemPrompt,
         userMessage: contextParts.filter(Boolean).join('\n'),
-        claudeTools: claudeApiTools,
+        claudeTools: providerTools.claudeTools,
+        useGoogleSearch: providerTools.useGoogleSearch,
         internalFunctions,
         toolAdapter,
         workspaceEnv,
+        model: configuredModel,
       });
     } else {
       result = await skill.execute({
@@ -403,16 +426,6 @@ export async function runAgentComment(opts: {
   runningComments.add(taskId);
 
   try {
-    if (!process.env.ANTHROPIC_API_KEY) {
-      await db.insert(comments).values({
-        taskId,
-        authorId: userId,
-        authorType: 'agent',
-        content: 'ANTHROPIC_API_KEY is not configured. Cannot process agent requests.',
-      });
-      return;
-    }
-
     const [task] = await db
       .select({
         id: tasks.id,
@@ -437,6 +450,22 @@ export async function runAgentComment(opts: {
       .from(projects)
       .where(eq(projects.id, projectId))
       .limit(1);
+
+    const provider = project
+      ? await resolveWorkspaceLlmProvider(project.workspaceId)
+      : 'anthropic';
+
+    if (!hasProviderApiKey(provider)) {
+      await db.insert(comments).values({
+        taskId,
+        authorId: userId,
+        authorType: 'agent',
+        content: provider === 'google'
+          ? 'GEMINI_API_KEY is not configured. Cannot process agent requests.'
+          : 'ANTHROPIC_API_KEY is not configured. Cannot process agent requests.',
+      });
+      return;
+    }
 
     const existingComments = await db
       .select({
@@ -476,10 +505,12 @@ export async function runAgentComment(opts: {
       `# User Request\n${userMessage}`,
     ].filter(Boolean).join('\n');
 
-    const result = await runClaudeAgent({
+    const result = await runLlmAgent({
+      provider,
       systemPrompt,
       userMessage: contextParts,
       claudeTools: [],
+      useGoogleSearch: false,
       internalFunctions: [],
       toolAdapter: createToolAdapter({
         ideaId: '',

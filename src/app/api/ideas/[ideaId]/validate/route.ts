@@ -5,6 +5,7 @@ import { eq, desc, inArray } from 'drizzle-orm';
 import { requireAuth, requireWorkspaceMember, jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
 import { startValidationSchema } from '@/lib/validators';
 import { startPipeline, recoverRunIfOrphaned } from '@/lib/validation/pipeline-runner';
+import { hasAnyLlmApiKeyConfigured } from '@/lib/agents/provider-selection';
 
 type Params = { params: Promise<{ ideaId: string }> };
 
@@ -17,8 +18,8 @@ export async function POST(req: NextRequest, { params }: Params) {
     if (!idea) return jsonError('Идея не найдена', 404);
     await requireWorkspaceMember(idea.workspaceId, session.user.id);
 
-    if (!process.env.ANTHROPIC_API_KEY) {
-      return jsonError('ANTHROPIC_API_KEY не настроен', 500);
+    if (!hasAnyLlmApiKeyConfigured()) {
+      return jsonError('Не настроен ни один LLM API ключ (ANTHROPIC_API_KEY или GEMINI_API_KEY)', 500);
     }
 
     const body = await req.json().catch(() => ({}));

@@ -1,9 +1,10 @@
 import { relations } from 'drizzle-orm';
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { workspaces } from './workspaces';
 import { sqliteTimestamp, sqliteUuid, sqliteBoolean } from './helpers';
 
 const agentSourceTypeValues = ['builtin', 'github', 'acp'] as const;
+const agentLlmProviderValues = ['anthropic', 'google'] as const;
 
 export const agentConfigs = sqliteTable(
   'agent_configs',
@@ -15,6 +16,8 @@ export const agentConfigs = sqliteTable(
     name: text('name').notNull(),
     sourceType: text('source_type', { enum: agentSourceTypeValues }).notNull(),
     skillId: text('skill_id'),
+    llmProvider: text('llm_provider', { enum: agentLlmProviderValues }).notNull().default('anthropic'),
+    llmModel: text('llm_model'),
     systemPrompt: text('system_prompt'),
     functions: text('functions'),
     enabled: sqliteBoolean('enabled').notNull().default(true),

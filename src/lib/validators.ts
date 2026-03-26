@@ -245,11 +245,14 @@ export const createIdeaCommentSchema = z.object({
 
 // Agent Configs
 const agentSourceTypeEnum = z.enum(['builtin', 'github', 'acp']);
+const agentLlmProviderEnum = z.enum(['anthropic', 'google']);
 
 export const createAgentConfigSchema = z.object({
   name: z.string().min(1).max(255),
   sourceType: agentSourceTypeEnum,
   skillId: z.string().max(100).optional().nullable(),
+  llmProvider: agentLlmProviderEnum.optional().default('anthropic'),
+  llmModel: z.string().max(120).optional().nullable(),
   systemPrompt: z.string().optional().nullable(),
   functions: z.array(z.string()).optional().nullable(),
   enabled: z.boolean().optional().default(true),
@@ -263,6 +266,8 @@ export const createAgentConfigSchema = z.object({
 
 export const updateAgentConfigSchema = z.object({
   name: z.string().min(1).max(255).optional(),
+  llmProvider: agentLlmProviderEnum.optional(),
+  llmModel: z.string().max(120).optional().nullable(),
   systemPrompt: z.string().optional().nullable(),
   functions: z.array(z.string()).optional().nullable(),
   enabled: z.boolean().optional(),

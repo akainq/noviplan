@@ -18,6 +18,7 @@ import { useLocale } from '@/components/i18n/LocaleProvider';
 import type { MessageKey } from '@/lib/i18n/messages';
 
 type AgentSourceType = 'builtin' | 'github' | 'acp';
+type LlmProvider = 'anthropic' | 'google';
 
 interface AgentConfig {
   id: string;
@@ -25,6 +26,8 @@ interface AgentConfig {
   name: string;
   sourceType: AgentSourceType;
   skillId: string | null;
+  llmProvider: LlmProvider;
+  llmModel: string | null;
   systemPrompt: string | null;
   functions: string[] | null;
   enabled: boolean;
@@ -71,6 +74,31 @@ const CLAUDE_TOOLS_UI: { id: string; i18nKey: MessageKey; beta?: boolean }[] = [
   { id: 'claude:web_search', i18nKey: 'agents.claudeTool.webSearch' },
   { id: 'claude:web_fetch', i18nKey: 'agents.claudeTool.webFetch' },
 ];
+
+const GOOGLE_TOOLS_UI: { id: string; i18nKey: MessageKey; beta?: boolean }[] = [
+  { id: 'gemini:google_search', i18nKey: 'agents.googleTool.googleSearch' },
+];
+
+const LLM_PROVIDER_OPTIONS: { id: LlmProvider; i18nKey: MessageKey }[] = [
+  { id: 'anthropic', i18nKey: 'agents.providerAnthropic' },
+  { id: 'google', i18nKey: 'agents.providerGoogle' },
+];
+
+function unique(items: string[]): string[] {
+  return Array.from(new Set(items));
+}
+
+function sanitizeProviderFunctions(provider: LlmProvider, functions: string[]): string[] {
+  const internal = functions.filter((f) => !f.startsWith('claude:') && !f.startsWith('gemini:'));
+  if (provider === 'google') {
+    const hasSearch = functions.some(
+      (f) => f === 'gemini:google_search' || f === 'claude:web_search' || f === 'claude:web_fetch',
+    );
+    return unique([...internal, ...(hasSearch ? ['gemini:google_search'] : [])]);
+  }
+
+  return unique([...internal, ...functions.filter((f) => f.startsWith('claude:'))]);
+}
 
 export default function AgentsPage() {
   const { t } = useLocale();
@@ -209,6 +237,8 @@ function BuiltinTab({
   const [showForm, setShowForm] = useState(false);
   const [selectedSkillId, setSelectedSkillId] = useState('');
   const [name, setName] = useState('');
+  const [llmProvider, setLlmProvider] = useState<LlmProvider>('anthropic');
+  const [llmModel, setLlmModel] = useState('');
   const [systemPrompt, setSystemPrompt] = useState('');
   const [funcs, setFuncs] = useState<string[]>([...AVAILABLE_FUNCTIONS]);
   const [saving, setSaving] = useState(false);
@@ -221,6 +251,8 @@ function BuiltinTab({
     const first = availableSkills[0];
     setSelectedSkillId(first?.skillId ?? '');
     setName(first ? t(first.nameKey) : '');
+    setLlmProvider('anthropic');
+    setLlmModel('');
     setSystemPrompt('');
     setFuncs([...AVAILABLE_FUNCTIONS]);
     setShowForm(true);
@@ -236,6 +268,11 @@ function BuiltinTab({
     setFuncs((prev) => (prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]));
   }
 
+  function handleProviderChange(nextProvider: LlmProvider) {
+    setLlmProvider(nextProvider);
+    setFuncs((prev) => sanitizeProviderFunctions(nextProvider, prev));
+  }
+
   async function handleAdd() {
     if (!selectedSkillId) return;
     setSaving(true);
@@ -246,8 +283,10 @@ function BuiltinTab({
         name: name || selectedSkillId.split('.').pop(),
         sourceType: 'builtin',
         skillId: selectedSkillId,
+        llmProvider,
+        llmModel: llmModel || null,
         systemPrompt: systemPrompt || null,
-        functions: funcs,
+        functions: sanitizeProviderFunctions(llmProvider, funcs),
         enabled: true,
       }),
     });
@@ -266,6 +305,8 @@ function BuiltinTab({
           name: t(skill.nameKey),
           sourceType: 'builtin',
           skillId: skill.skillId,
+          llmProvider: 'anthropic',
+          llmModel: null,
           enabled: true,
           functions: [...AVAILABLE_FUNCTIONS],
         }),
@@ -307,6 +348,28 @@ function BuiltinTab({
               </select>
             </div>
             <Field label={t('agents.agentName')} value={name} onChange={setName} placeholder={t('agents.agentNamePlaceholder')} />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs font-medium text-[var(--foreground)]">{t('agents.provider')}</label>
+                <select
+                  value={llmProvider}
+                  onChange={(e) => handleProviderChange(e.target.value as LlmProvider)}
+                  className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--sidebar-bg)] px-3 py-1.5 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus:outline-none"
+                >
+                  {LLM_PROVIDER_OPTIONS.map((providerOption) => (
+                    <option key={providerOption.id} value={providerOption.id}>
+                      {t(providerOption.i18nKey)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Field
+                label={t('agents.model')}
+                value={llmModel}
+                onChange={setLlmModel}
+                placeholder={llmProvider === 'google' ? 'gemini-3.1-pro' : 'claude-sonnet-4-20250514'}
+              />
+            </div>
             <div>
               <label className="text-xs font-medium text-[var(--foreground)]">{t('agents.systemPrompt')}</label>
               <textarea
@@ -334,10 +397,14 @@ function BuiltinTab({
               </div>
             </div>
             <div>
-              <label className="text-xs font-medium text-[var(--foreground)]">{t('agents.claudeTools')}</label>
-              <p className="mt-0.5 text-[10px] text-[var(--muted)]">{t('agents.claudeToolsNote')}</p>
+              <label className="text-xs font-medium text-[var(--foreground)]">
+                {llmProvider === 'google' ? t('agents.googleTools') : t('agents.claudeTools')}
+              </label>
+              <p className="mt-0.5 text-[10px] text-[var(--muted)]">
+                {llmProvider === 'google' ? t('agents.googleToolsNote') : t('agents.claudeToolsNote')}
+              </p>
               <div className="mt-1.5 space-y-1">
-                {CLAUDE_TOOLS_UI.map((tool) => (
+                {(llmProvider === 'google' ? GOOGLE_TOOLS_UI : CLAUDE_TOOLS_UI).map((tool) => (
                   <label key={tool.id} className="flex items-center gap-2 text-sm text-[var(--foreground)]">
                     <input
                       type="checkbox"
@@ -400,6 +467,8 @@ function BuiltinCard({
 }) {
   const { t } = useLocale();
   const [prompt, setPrompt] = useState(config.systemPrompt ?? '');
+  const [llmProvider, setLlmProvider] = useState<LlmProvider>(config.llmProvider ?? 'anthropic');
+  const [llmModel, setLlmModel] = useState(config.llmModel ?? '');
   const [funcs, setFuncs] = useState<string[]>(config.functions ?? [...AVAILABLE_FUNCTIONS]);
   const [enabled, setEnabled] = useState(config.enabled);
   const [saving, setSaving] = useState(false);
@@ -412,7 +481,13 @@ function BuiltinCard({
     await fetch(`/api/workspaces/${workspaceId}/agents/${config.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ systemPrompt: prompt || null, functions: funcs, enabled }),
+      body: JSON.stringify({
+        llmProvider,
+        llmModel: llmModel || null,
+        systemPrompt: prompt || null,
+        functions: sanitizeProviderFunctions(llmProvider, funcs),
+        enabled,
+      }),
     });
     setSaving(false);
     onUpdate();
@@ -420,6 +495,11 @@ function BuiltinCard({
 
   function toggleFunc(f: string) {
     setFuncs((prev) => (prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]));
+  }
+
+  function handleProviderChange(nextProvider: LlmProvider) {
+    setLlmProvider(nextProvider);
+    setFuncs((prev) => sanitizeProviderFunctions(nextProvider, prev));
   }
 
   return (
@@ -440,6 +520,33 @@ function BuiltinCard({
             className="accent-[var(--accent)]"
           />
         </label>
+      </div>
+
+      <div className="mt-3">
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs font-medium text-[var(--foreground)]">{t('agents.provider')}</label>
+            <select
+              value={llmProvider}
+              onChange={(e) => handleProviderChange(e.target.value as LlmProvider)}
+              disabled={!isOwner}
+              className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--sidebar-bg)] px-3 py-1.5 text-sm text-[var(--foreground)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-50"
+            >
+              {LLM_PROVIDER_OPTIONS.map((providerOption) => (
+                <option key={providerOption.id} value={providerOption.id}>
+                  {t(providerOption.i18nKey)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Field
+            label={t('agents.model')}
+            value={llmModel}
+            onChange={setLlmModel}
+            placeholder={llmProvider === 'google' ? 'gemini-3.1-pro' : 'claude-sonnet-4-20250514'}
+            disabled={!isOwner}
+          />
+        </div>
       </div>
 
       <div className="mt-3">
@@ -473,10 +580,14 @@ function BuiltinCard({
       </div>
 
       <div className="mt-3">
-        <label className="text-xs font-medium text-[var(--foreground)]">{t('agents.claudeTools')}</label>
-        <p className="mt-0.5 text-[10px] text-[var(--muted)]">{t('agents.claudeToolsNote')}</p>
+        <label className="text-xs font-medium text-[var(--foreground)]">
+          {llmProvider === 'google' ? t('agents.googleTools') : t('agents.claudeTools')}
+        </label>
+        <p className="mt-0.5 text-[10px] text-[var(--muted)]">
+          {llmProvider === 'google' ? t('agents.googleToolsNote') : t('agents.claudeToolsNote')}
+        </p>
         <div className="mt-1.5 space-y-1">
-          {CLAUDE_TOOLS_UI.map((tool) => (
+          {(llmProvider === 'google' ? GOOGLE_TOOLS_UI : CLAUDE_TOOLS_UI).map((tool) => (
             <label key={tool.id} className="flex items-center gap-2 text-sm text-[var(--foreground)]">
               <input
                 type="checkbox"
@@ -891,12 +1002,14 @@ function Field({
   onChange,
   placeholder,
   type = 'text',
+  disabled = false,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
   type?: string;
+  disabled?: boolean;
 }) {
   return (
     <div>
@@ -906,7 +1019,8 @@ function Field({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--sidebar-bg)] px-3 py-1.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
+        disabled={disabled}
+        className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--sidebar-bg)] px-3 py-1.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-50"
       />
     </div>
   );
