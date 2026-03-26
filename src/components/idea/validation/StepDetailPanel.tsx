@@ -1,0 +1,171 @@
+'use client';
+
+import { FileText, PauseCircle, Sparkles } from 'lucide-react';
+import type {
+  ValidationReviewData,
+  ValidationStepArtifactData,
+  ValidationStepData,
+} from '@/hooks/useIdeaValidation';
+import type { MessageKey } from '@/lib/i18n/messages';
+import { STEP_TITLES } from '@/components/idea/validation/StepCard';
+import { VerdictBanner } from '@/components/idea/validation/VerdictBanner';
+import { CriticChecklist } from '@/components/idea/validation/CriticChecklist';
+import { IssueCard } from '@/components/idea/validation/IssueCard';
+import { ContextInput } from '@/components/idea/validation/ContextInput';
+import { StepActionBar } from '@/components/idea/validation/StepActionBar';
+
+interface StepDetailPanelProps {
+  step: ValidationStepData;
+  reviews: ValidationReviewData[];
+  artifact: ValidationStepArtifactData | null;
+  locale: string;
+  feedback: string;
+  retrying: boolean;
+  t: (key: MessageKey, params?: Record<string, string | number>) => string;
+  onFeedbackChange: (value: string) => void;
+  onApprove: () => void;
+  onSkip: () => void;
+  onRetry: (feedback?: string) => Promise<void>;
+}
+
+export function StepDetailPanel({
+  step,
+  reviews,
+  artifact,
+  locale,
+  feedback,
+  retrying,
+  t,
+  onFeedbackChange,
+  onApprove,
+  onSkip,
+  onRetry,
+}: StepDetailPanelProps) {
+  const stepTitle = STEP_TITLES[step.stepTag]?.[locale === 'en' ? 'en' : 'ru'] ?? step.stepTag;
+  const latestReview = reviews.slice().sort((a, b) => b.attemptNumber - a.attemptNumber)[0] ?? null;
+  const isWaiting = step.status === 'pending';
+  const isRunning = step.status === 'running' || step.status === 'reviewing';
+  const isActionable =
+    step.status === 'awaiting_human' || step.status === 'rejected' || step.status === 'escalated';
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex-1 overflow-y-auto px-5 py-5">
+        <div className="mb-5">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+            {t('validation.detail.stepLabel')} #{step.stepNumber}
+          </p>
+          <h3 className="mt-1 text-xl font-semibold text-[var(--foreground)]">{stepTitle}</h3>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span className="rounded-md bg-[var(--sidebar-bg)] px-2 py-1 text-[11px] text-[var(--muted)]">
+              {step.stepType === 'human_agent' ? t('validation.detail.stepTypeHuman') : t('validation.detail.stepTypeAgent')}
+            </span>
+            <span className="rounded-md bg-[var(--sidebar-bg)] px-2 py-1 text-[11px] text-[var(--muted)]">
+              {t('validation.attempt')} {step.retryCount + 1} / {step.maxRetries + 1}
+            </span>
+          </div>
+        </div>
+
+        {latestReview || step.status === 'rejected' || step.status === 'escalated' || step.status === 'accepted' ? (
+          <div className="mb-5">
+            <VerdictBanner review={latestReview} fallbackStatus={step.status} t={t} />
+          </div>
+        ) : null}
+
+        {isWaiting && (
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--sidebar-bg)] px-4 py-5 text-center">
+            <PauseCircle className="mx-auto h-8 w-8 text-[var(--muted)]" />
+            <p className="mt-2 text-sm font-semibold text-[var(--foreground)]">{t('validation.detail.waitingTitle')}</p>
+            <p className="mt-1 text-xs text-[var(--muted)]">{t('validation.detail.waitingDesc')}</p>
+            {step.dependsOn.length > 0 && (
+              <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+                {step.dependsOn.map((dep) => (
+                  <span key={dep} className="rounded-md bg-[var(--bg)] px-2 py-1 text-[11px] text-[var(--muted)]">
+                    {t('validation.detail.dependsOn')} #{dep}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {isRunning && (
+          <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-5 text-center">
+            <Sparkles className="mx-auto h-7 w-7 animate-pulse text-blue-600" />
+            <p className="mt-2 text-sm font-semibold text-blue-800">{t('validation.detail.runningTitle')}</p>
+            <p className="mt-1 text-xs text-blue-700">{t('validation.detail.runningDesc')}</p>
+          </div>
+        )}
+
+        {latestReview && (
+          <>
+            <div className="mb-5">
+              <CriticChecklist stepTag={step.stepTag} review={latestReview} t={t} />
+            </div>
+
+            {latestReview.issues.length > 0 && (
+              <div className="mb-5">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                  {t('validation.detail.issuesTitle')}
+                </p>
+                <div className="space-y-2">
+                  {latestReview.issues.map((issue, index) => (
+                    <IssueCard
+                      key={`${issue.field}-${index}`}
+                      issue={issue}
+                      suggestion={latestReview.suggestions[index]}
+                      t={t}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        <div className="mb-5">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+            {t('validation.detail.artifactTitle')}
+          </p>
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--sidebar-bg)] p-3">
+            {artifact ? (
+              <div className="flex items-start gap-2">
+                <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[var(--muted)]" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-[var(--foreground)]">{artifact.title}</p>
+                  <p className="mt-1 max-h-32 overflow-y-auto whitespace-pre-wrap text-xs text-[var(--muted)]">
+                    {artifact.content}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-[var(--muted)]">{t('validation.reviewArtifactMissing')}</p>
+            )}
+          </div>
+        </div>
+
+        {(step.status === 'rejected' || step.status === 'escalated') && (
+          <ContextInput
+            stepTag={step.stepTag}
+            review={latestReview}
+            value={feedback}
+            onChange={onFeedbackChange}
+            t={t}
+          />
+        )}
+      </div>
+
+      {isActionable && (
+        <StepActionBar
+          step={step}
+          retrying={retrying}
+          hasFeedback={Boolean(feedback.trim())}
+          onApprove={onApprove}
+          onSkip={onSkip}
+          onRetry={(withFeedback) => onRetry(withFeedback ? feedback.trim() || undefined : undefined)}
+          t={t}
+        />
+      )}
+    </div>
+  );
+}

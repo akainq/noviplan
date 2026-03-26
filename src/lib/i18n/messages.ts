@@ -233,6 +233,34 @@ export type MessageKey =
   | 'validation.runIdLabel'
   | 'validation.updatedAtLabel'
   | 'validation.moreDetails'
+  | 'validation.pipelineSteps'
+  | 'validation.summary.accepted'
+  | 'validation.summary.revise'
+  | 'validation.summary.rejected'
+  | 'validation.summary.waiting'
+  | 'validation.detail.stepLabel'
+  | 'validation.detail.stepTypeHuman'
+  | 'validation.detail.stepTypeAgent'
+  | 'validation.detail.checklistTitle'
+  | 'validation.detail.issuesTitle'
+  | 'validation.detail.artifactTitle'
+  | 'validation.detail.waitingTitle'
+  | 'validation.detail.waitingDesc'
+  | 'validation.detail.dependsOn'
+  | 'validation.detail.runningTitle'
+  | 'validation.detail.runningDesc'
+  | 'validation.detail.reviseDesc'
+  | 'validation.detail.escalatedDesc'
+  | 'validation.detail.acceptedDesc'
+  | 'validation.issue.critical'
+  | 'validation.issue.major'
+  | 'validation.issue.minor'
+  | 'validation.issue.suggestion'
+  | 'validation.context.title'
+  | 'validation.context.subtitle'
+  | 'validation.context.placeholder'
+  | 'validation.context.hint'
+  | 'validation.context.allFields'
   | 'projectArtifacts.title'
   | 'projectArtifacts.empty'
   | 'projectArtifacts.new'
@@ -566,6 +594,34 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.runIdLabel': 'Запуск',
     'validation.updatedAtLabel': 'Обновлён',
     'validation.moreDetails': 'Дополнительные детали',
+    'validation.pipelineSteps': 'Шаги пайплайна',
+    'validation.summary.accepted': 'принято',
+    'validation.summary.revise': 'проверка',
+    'validation.summary.rejected': 'ошибка',
+    'validation.summary.waiting': 'ожидает',
+    'validation.detail.stepLabel': 'Шаг',
+    'validation.detail.stepTypeHuman': 'Человек + агент',
+    'validation.detail.stepTypeAgent': 'Агентская задача',
+    'validation.detail.checklistTitle': 'Чеклист критериев',
+    'validation.detail.issuesTitle': 'Проблемы критика',
+    'validation.detail.artifactTitle': 'Текущий артефакт',
+    'validation.detail.waitingTitle': 'Ожидает предыдущие шаги',
+    'validation.detail.waitingDesc': 'Этот шаг запустится автоматически после выполнения зависимостей.',
+    'validation.detail.dependsOn': 'Зависит от шага',
+    'validation.detail.runningTitle': 'Шаг выполняется',
+    'validation.detail.runningDesc': 'Агент собирает данные и отправит результат на проверку критику.',
+    'validation.detail.reviseDesc': 'Критику нужна доработка: добавьте контекст и отправьте шаг на retry.',
+    'validation.detail.escalatedDesc': 'Обнаружена критическая проблема. Добавьте контекст или примите ручное решение.',
+    'validation.detail.acceptedDesc': 'Шаг прошёл проверку и готов для следующей стадии пайплайна.',
+    'validation.issue.critical': 'critical',
+    'validation.issue.major': 'major',
+    'validation.issue.minor': 'minor',
+    'validation.issue.suggestion': 'Рекомендация агенту',
+    'validation.context.title': 'Контекст для retry',
+    'validation.context.subtitle': 'Добавьте данные, которые агент не может надёжно получить из открытых источников.',
+    'validation.context.placeholder': 'Опишите конкретные факты, уточнения по рынку, источники или ограничения...',
+    'validation.context.hint': 'Будет передано как human_context. focus_only:',
+    'validation.context.allFields': 'все поля шага',
     'projectArtifacts.title': 'Артефакты проекта',
     'projectArtifacts.empty': 'Нет артефактов',
     'projectArtifacts.new': 'Новый артефакт',
@@ -898,6 +954,34 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.runIdLabel': 'Run',
     'validation.updatedAtLabel': 'Updated',
     'validation.moreDetails': 'Additional details',
+    'validation.pipelineSteps': 'Pipeline steps',
+    'validation.summary.accepted': 'accepted',
+    'validation.summary.revise': 'review',
+    'validation.summary.rejected': 'failed',
+    'validation.summary.waiting': 'waiting',
+    'validation.detail.stepLabel': 'Step',
+    'validation.detail.stepTypeHuman': 'Human + agent',
+    'validation.detail.stepTypeAgent': 'Agent-only task',
+    'validation.detail.checklistTitle': 'Checklist criteria',
+    'validation.detail.issuesTitle': 'Critic issues',
+    'validation.detail.artifactTitle': 'Current artifact',
+    'validation.detail.waitingTitle': 'Waiting for dependencies',
+    'validation.detail.waitingDesc': 'This step will start automatically after dependent steps are completed.',
+    'validation.detail.dependsOn': 'Depends on step',
+    'validation.detail.runningTitle': 'Step is in progress',
+    'validation.detail.runningDesc': 'The agent is collecting evidence and will send the result to the critic.',
+    'validation.detail.reviseDesc': 'The critic requested revision. Add context and retry the step.',
+    'validation.detail.escalatedDesc': 'A critical issue was found. Add context or decide manually.',
+    'validation.detail.acceptedDesc': 'This step passed validation and is ready for downstream steps.',
+    'validation.issue.critical': 'critical',
+    'validation.issue.major': 'major',
+    'validation.issue.minor': 'minor',
+    'validation.issue.suggestion': 'Agent recommendation',
+    'validation.context.title': 'Context for retry',
+    'validation.context.subtitle': 'Add facts that the agent cannot reliably infer from public sources.',
+    'validation.context.placeholder': 'Describe specific facts, market constraints, insider context, or source guidance...',
+    'validation.context.hint': 'Will be passed as human_context. focus_only:',
+    'validation.context.allFields': 'all step fields',
     'projectArtifacts.title': 'Project artifacts',
     'projectArtifacts.empty': 'No artifacts',
     'projectArtifacts.new': 'New artifact',

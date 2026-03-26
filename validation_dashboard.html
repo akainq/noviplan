@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#FDFCFA;--bg2:#F7F5F0;--bg3:#EFECE5;--bg4:#E8E4DD;
+  --text:#1A1814;--text2:#6B6560;--text3:#9C9690;--text4:#B8B2AA;
+  --border:#E8E4DD;--border2:#D6D0C8;
+  --accent:#E8913A;--accent-bg:#FEF3E7;--accent-text:#B56A1A;
+  --green:#2E9E6A;--green-bg:#E8F5EE;--green-text:#1A7A4C;
+  --red:#D64545;--red-bg:#FDE8E8;--red-text:#A62E2E;--red-bg2:#FAD4D4;
+  --blue:#3B7DD8;--blue-bg:#E8F0FB;--blue-text:#2A5CA0;
+  --purple:#7C5CBF;--purple-bg:#F0EBF8;--purple-text:#5A3E96;
+  --yellow:#D4A017;--yellow-bg:#FDF6E3;--yellow-text:#9E7610;
+  --radius:10px;--radius-lg:14px;
+  --font:'DM Sans',system-ui,sans-serif;
+  --mono:'JetBrains Mono',monospace;
+  --shadow:0 1px 3px rgba(26,24,20,0.06);
+  --shadow-md:0 4px 16px rgba(26,24,20,0.08);
+}
+body{font-family:var(--font);background:var(--bg2);color:var(--text);-webkit-font-smoothing:antialiased;height:100vh;overflow:hidden}
+
+/* === DASHBOARD LAYOUT === */
+.dashboard{display:flex;flex-direction:column;height:100vh}
+
+/* === HEADER === */
+.dash-header{background:var(--bg);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:16px;flex-shrink:0}
+.dash-back{font-size:12px;color:var(--text3);text-decoration:none;display:flex;align-items:center;gap:4px}
+.dash-back:hover{color:var(--text)}
+.dash-title{font-size:16px;font-weight:700;letter-spacing:-0.2px}
+.dash-idea-name{font-size:13px;color:var(--text2);font-weight:400}
+.dash-header-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+
+/* Summary pills */
+.summary-pills{display:flex;gap:6px}
+.pill{display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600}
+.pill-done{background:var(--green-bg);color:var(--green-text)}
+.pill-revise{background:var(--yellow-bg);color:var(--yellow-text)}
+.pill-rejected{background:var(--red-bg);color:var(--red-text)}
+.pill-waiting{background:var(--bg3);color:var(--text3)}
+.pill .pill-count{font-family:var(--mono);font-size:12px}
+
+.btn{padding:6px 14px;border-radius:8px;font-size:12px;font-weight:500;font-family:var(--font);cursor:pointer;transition:all 0.12s;border:1px solid var(--border);background:var(--bg);color:var(--text2);display:inline-flex;align-items:center;gap:5px}
+.btn:hover{border-color:var(--border2);background:var(--bg2)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:#D47E28;border-color:#D47E28}
+.btn-green{background:var(--green);border-color:var(--green);color:#fff}
+.btn-green:hover{background:#258a5a}
+.btn-sm{padding:5px 10px;font-size:11px}
+
+/* === SPLIT PANE === */
+.split{display:flex;flex:1;overflow:hidden}
+
+/* === LEFT: STEP LIST === */
+.step-list{width:300px;background:var(--bg);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+.step-list-header{padding:14px 16px 10px;border-bottom:1px solid var(--border);flex-shrink:0}
+.step-list-title{font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px}
+.step-list-items{flex:1;overflow-y:auto;padding:6px}
+
+.step-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;transition:all 0.12s;margin:0 0 2px;position:relative}
+.step-item:hover{background:var(--bg2)}
+.step-item.active{background:var(--accent-bg)}
+
+.step-dot-sm{width:18px;height:18px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:9px;font-weight:700}
+.step-dot-sm.done{background:var(--green);border-color:var(--green);color:#fff}
+.step-dot-sm.revise{background:var(--yellow-bg);border-color:var(--yellow);color:var(--yellow-text)}
+.step-dot-sm.rejected{background:var(--red-bg);border-color:var(--red);color:var(--red-text)}
+.step-dot-sm.waiting{border-color:var(--bg4);color:var(--text4)}
+.step-dot-sm.running{border-color:var(--blue);background:var(--blue-bg);animation:pulse-ring 1.5s infinite}
+
+@keyframes pulse-ring{0%,100%{box-shadow:0 0 0 0 rgba(59,125,216,0.25)}50%{box-shadow:0 0 0 5px rgba(59,125,216,0)}}
+
+.step-item-body{flex:1;min-width:0}
+.step-item-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step-item-sub{font-size:11px;color:var(--text3);margin-top:1px}
+.step-item-badge{font-size:10px;font-weight:600;padding:2px 6px;border-radius:4px;flex-shrink:0}
+
+.step-item.needs-action::after{content:"";position:absolute;top:10px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+
+/* Dependency line between steps */
+.step-dep{height:1px;width:18px;background:var(--border);margin:0 0 0 20px}
+
+/* === RIGHT: DETAIL PANEL === */
+.detail-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+
+.detail-scroll{flex:1;overflow-y:auto;padding:24px 28px 40px}
+
+/* Detail header */
+.detail-header{margin:0 0 20px}
+.detail-step-num{font-size:11px;font-weight:600;color:var(--text3);font-family:var(--mono);margin:0 0 4px}
+.detail-step-name{font-size:20px;font-weight:700;letter-spacing:-0.2px;margin:0 0 6px}
+.detail-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.detail-tag{font-size:11px;font-weight:500;padding:3px 8px;border-radius:6px}
+
+/* VERDICT BANNER */
+.verdict-banner{border-radius:var(--radius-lg);padding:16px 18px;margin:0 0 20px;display:flex;gap:14px;align-items:flex-start}
+.verdict-banner.revise{background:var(--yellow-bg);border:1px solid #E8D5A0}
+.verdict-banner.rejected{background:var(--red-bg);border:1px solid var(--red-bg2)}
+.verdict-banner.done{background:var(--green-bg);border:1px solid #B0DFC5}
+
+.verdict-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.verdict-banner.revise .verdict-icon{background:#F0D880;color:var(--yellow-text)}
+.verdict-banner.rejected .verdict-icon{background:var(--red-bg2);color:var(--red-text)}
+.verdict-banner.done .verdict-icon{background:#A0D8B8;color:var(--green-text)}
+
+.verdict-body{flex:1}
+.verdict-title{font-size:14px;font-weight:700;margin:0 0 3px}
+.verdict-banner.revise .verdict-title{color:var(--yellow-text)}
+.verdict-banner.rejected .verdict-title{color:var(--red-text)}
+.verdict-banner.done .verdict-title{color:var(--green-text)}
+.verdict-desc{font-size:12px;line-height:1.5}
+.verdict-banner.revise .verdict-desc{color:#8A7020}
+.verdict-banner.rejected .verdict-desc{color:#8A3030}
+.verdict-banner.done .verdict-desc{color:#1A6A40}
+
+.verdict-score{display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0;gap:3px}
+.verdict-score-num{font-size:22px;font-weight:700;font-family:var(--mono);line-height:1}
+.verdict-banner.revise .verdict-score-num{color:var(--yellow-text)}
+.verdict-banner.rejected .verdict-score-num{color:var(--red-text)}
+.verdict-banner.done .verdict-score-num{color:var(--green-text)}
+.verdict-score-label{font-size:10px;font-weight:500}
+.verdict-banner.revise .verdict-score-label{color:#8A7020}
+.verdict-banner.rejected .verdict-score-label{color:#8A3030}
+.verdict-banner.done .verdict-score-label{color:#1A6A40}
+
+/* ISSUES SECTION */
+.section-title{font-size:12px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.section-title::after{content:"";flex:1;height:1px;background:var(--border)}
+
+.issue-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);margin:0 0 8px;overflow:hidden;transition:border-color 0.15s}
+.issue-card:hover{border-color:var(--border2)}
+.issue-card-header{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.issue-severity{font-size:10px;font-weight:700;padding:3px 7px;border-radius:5px;flex-shrink:0;text-transform:uppercase;letter-spacing:0.3px}
+.issue-severity.critical{background:var(--red-bg);color:var(--red-text);border:1px solid var(--red-bg2)}
+.issue-severity.major{background:var(--yellow-bg);color:var(--yellow-text);border:1px solid #E8D5A0}
+.issue-severity.minor{background:var(--bg3);color:var(--text3);border:1px solid var(--border)}
+.issue-field{font-size:12px;font-weight:600;color:var(--text)}
+.issue-location{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--text3);background:var(--bg2);padding:2px 6px;border-radius:4px}
+
+.issue-body{padding:0 14px 12px;font-size:13px;color:var(--text2);line-height:1.6}
+
+.issue-suggestion{background:var(--green-bg);border-top:1px solid #C0E0D0;padding:10px 14px;display:flex;gap:8px;align-items:flex-start}
+.issue-suggestion-icon{flex-shrink:0;font-size:14px;margin-top:1px}
+.issue-suggestion-text{font-size:12px;color:var(--green-text);line-height:1.5}
+.issue-suggestion-label{font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:0.3px}
+
+/* CHECKLIST */
+.checklist{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin:0 0 20px}
+.checklist-item{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:12px}
+.check-icon{width:16px;height:16px;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:10px;font-weight:700}
+.check-icon.pass{background:var(--green-bg);color:var(--green);border:1px solid #A0D8B8}
+.check-icon.fail{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bg2)}
+.checklist-text{color:var(--text2)}
+.checklist-text.fail{color:var(--text);font-weight:500}
+
+/* CONTEXT INPUT AREA */
+.context-area{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;margin:0 0 20px}
+.context-title{font-size:13px;font-weight:700;color:var(--text);margin:0 0 4px}
+.context-subtitle{font-size:12px;color:var(--text3);margin:0 0 12px;line-height:1.5}
+
+.context-prompts{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
+.context-prompt{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:all 0.12s;font-size:12px;color:var(--text2);line-height:1.5}
+.context-prompt:hover{border-color:var(--accent);background:var(--accent-bg)}
+.context-prompt.selected{border-color:var(--accent);background:var(--accent-bg)}
+.context-prompt-icon{flex-shrink:0;color:var(--accent);font-size:14px;margin-top:0px}
+.context-prompt-text{flex:1}
+.context-prompt-label{font-weight:600;font-size:11px;color:var(--text);margin:0 0 2px}
+
+.context-textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-family:var(--font);font-size:13px;resize:vertical;min-height:80px;background:var(--bg);color:var(--text);transition:border-color 0.15s;line-height:1.55}
+.context-textarea:focus{outline:none;border-color:var(--accent)}
+.context-textarea::placeholder{color:var(--text4)}
+
+.context-footer{display:flex;align-items:center;gap:8px;margin-top:10px}
+.context-hint{font-size:11px;color:var(--text3);flex:1}
+
+/* ARTIFACT PREVIEW */
+.artifact-preview{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin:0 0 20px;display:flex;align-items:center;gap:12px}
+.artifact-preview-icon{width:40px;height:40px;border-radius:8px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.artifact-preview-info{flex:1}
+.artifact-preview-name{font-size:13px;font-weight:600}
+.artifact-preview-meta{font-size:11px;color:var(--text3)}
+.artifact-preview-actions{display:flex;gap:6px}
+
+/* WAITING STATE */
+.waiting-state{text-align:center;padding:60px 40px}
+.waiting-icon{font-size:40px;opacity:0.2;margin:0 0 14px}
+.waiting-title{font-size:14px;font-weight:600;color:var(--text2);margin:0 0 6px}
+.waiting-desc{font-size:12px;color:var(--text3);line-height:1.5}
+.waiting-deps{display:flex;gap:6px;justify-content:center;margin-top:12px}
+.dep-chip{font-size:11px;padding:4px 10px;border-radius:6px;background:var(--bg3);color:var(--text3);font-weight:500}
+
+/* Bottom action bar */
+.action-bar{border-top:1px solid var(--border);padding:12px 28px;display:flex;align-items:center;gap:10px;background:var(--bg);flex-shrink:0}
+.action-bar-info{flex:1;font-size:12px;color:var(--text3)}
+.action-bar-info strong{color:var(--text);font-weight:600}
+
+/* Animations */
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.detail-scroll > *{animation:fadeIn 0.15s ease}
+</style>
+</head>
+<body>
+
+<div class="dashboard">
+
+  <!-- HEADER -->
+  <div class="dash-header">
+    <a class="dash-back" href="#">← Назад</a>
+    <div class="dash-title">Валидация</div>
+    <div class="dash-idea-name">Orbita Mini Launch / Платформа доступных микрозапусков</div>
+    <div class="dash-header-right">
+      <div class="summary-pills">
+        <div class="pill pill-done"><span class="pill-count">1</span> принят</div>
+        <div class="pill pill-revise"><span class="pill-count">2</span> доработка</div>
+        <div class="pill pill-rejected"><span class="pill-count">1</span> отклонён</div>
+        <div class="pill pill-waiting"><span class="pill-count">2</span> ожидает</div>
+      </div>
+      <button class="btn btn-sm">↻ Перезапустить всё</button>
+    </div>
+  </div>
+
+  <!-- SPLIT PANE -->
+  <div class="split">
+
+    <!-- LEFT: STEP LIST -->
+    <div class="step-list">
+      <div class="step-list-header">
+        <div class="step-list-title">Шаги пайплайна</div>
+      </div>
+      <div class="step-list-items">
+
+        <div class="step-item needs-action active" onclick="selectStep(0)">
+          <div class="step-dot-sm revise">↻</div>
+          <div class="step-item-body">
+            <div class="step-item-name">2. Сегмент и персона</div>
+            <div class="step-item-sub">Score 0.4 · попытка 1/2</div>
+          </div>
+          <span class="step-item-badge" style="background:var(--yellow-bg);color:var(--yellow-text)">REVISE</span>
+        </div>
+
+        <div class="step-item" onclick="selectStep(1)">
+          <div class="step-dot-sm waiting">3</div>
+          <div class="step-item-body">
+            <div class="step-item-name">3. TAM / SAM / SOM</div>
+            <div class="step-item-sub">Ждёт шаг #2</div>
+          </div>
+          <span class="step-item-badge" style="background:var(--bg3);color:var(--text3)">WAIT</span>
+        </div>
+
+        <div class="step-item needs-action" onclick="selectStep(2)">
+          <div class="step-dot-sm revise">↻</div>
+          <div class="step-item-body">
+            <div class="step-item-name">4. Конкуренты</div>
+            <div class="step-item-sub">Score 0.3 · попытка 1/2</div>
+          </div>
+          <span class="step-item-badge" style="background:var(--yellow-bg);color:var(--yellow-text)">REVISE</span>
+        </div>
+
+        <div class="step-item" onclick="selectStep(3)">
+          <div class="step-dot-sm waiting">5</div>
+          <div class="step-item-body">
+            <div class="step-item-name">5. Юнит-экономика</div>
+            <div class="step-item-sub">Ждёт шаги #3, #4</div>
+          </div>
+          <span class="step-item-badge" style="background:var(--bg3);color:var(--text3)">WAIT</span>
+        </div>
+
+        <div class="step-item" onclick="selectStep(4)">
+          <div class="step-dot-sm done">✓</div>
+          <div class="step-item-body">
+            <div class="step-item-name">6. Сигналы спроса</div>
+            <div class="step-item-sub">Score 0.9 · ACCEPT</div>
+          </div>
+          <span class="step-item-badge" style="background:var(--green-bg);color:var(--green-text)">OK</span>
+        </div>
+
+        <div class="step-item" onclick="selectStep(5)">
+          <div class="step-dot-sm rejected">✕</div>
+          <div class="step-item-body">
+            <div class="step-item-name">7. Барьеры и риски</div>
+            <div class="step-item-sub">Исчерпаны попытки</div>
+          </div>
+          <span class="step-item-badge" style="background:var(--red-bg);color:var(--red-text)">FAIL</span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT: DETAIL PANEL -->
+    <div class="detail-panel">
+
+      <!-- ===== STEP 2: REVISE (default view) ===== -->
+      <div class="detail-view" id="step-0">
+        <div class="detail-scroll">
+          <div class="detail-header">
+            <div class="detail-step-num">ШАГ #2 · Попытка 1 из 2</div>
+            <div class="detail-step-name">Сегмент и персона</div>
+            <div class="detail-meta">
+              <span class="detail-tag" style="background:var(--yellow-bg);color:var(--yellow-text)">Человек + агент</span>
+              <span class="detail-tag" style="background:var(--bg3);color:var(--text3)">26.03.2026, 13:30</span>
+            </div>
+          </div>
+
+          <!-- VERDICT -->
+          <div class="verdict-banner revise">
+            <div class="verdict-icon">↻</div>
+            <div class="verdict-body">
+              <div class="verdict-title">Требует доработки</div>
+              <div class="verdict-desc">Критик нашёл 2 проблемы: отсутствуют данные об объёме сегмента и боли не подтверждены источниками. Нужен дополнительный поиск — агент знает где искать.</div>
+            </div>
+            <div class="verdict-score">
+              <div class="verdict-score-num">0.4</div>
+              <div class="verdict-score-label">из 0.8</div>
+            </div>
+          </div>
+
+          <!-- CHECKLIST -->
+          <div class="section-title">Чеклист критерий</div>
+          <div class="checklist">
+            <div class="checklist-item"><div class="check-icon pass">✓</div><span class="checklist-text">≥2 сегмента описаны</span></div>
+            <div class="checklist-item"><div class="check-icon fail">✕</div><span class="checklist-text fail">Размер каждого сегмента в $ или количестве</span></div>
+            <div class="checklist-item"><div class="check-icon fail">✕</div><span class="checklist-text fail">≥3 боли подтверждены источниками</span></div>
+            <div class="checklist-item"><div class="check-icon pass">✓</div><span class="checklist-text">Каналы привлечения перечислены</span></div>
+            <div class="checklist-item"><div class="check-icon fail">✕</div><span class="checklist-text fail">Нет голословных утверждений — каждый факт со ссылкой</span></div>
+          </div>
+
+          <!-- ISSUES -->
+          <div class="section-title">Проблемы, найденные критиком</div>
+
+          <div class="issue-card">
+            <div class="issue-card-header">
+              <span class="issue-severity critical">CRITICAL</span>
+              <span class="issue-field">Размер сегмента</span>
+              <span class="issue-location">segments[0].market_size</span>
+            </div>
+            <div class="issue-body">
+              Сегмент "университеты и частные лаборатории" указан как целевой, но не содержит данных об объёме: сколько таких организаций на целевом рынке, какой средний бюджет на R&D-оборудование, какая доля бюджета может уйти на ваш продукт. Без этих данных невозможно рассчитать TAM на следующем шаге.
+            </div>
+            <div class="issue-suggestion">
+              <div class="issue-suggestion-icon">💡</div>
+              <div class="issue-suggestion-text">
+                <div class="issue-suggestion-label">Рекомендация агенту</div>
+                Искать "university research equipment market size" и "STEM laboratory spending by country" через Statista API. Дополнительно — данные NSF по расходам на R&D в образовательных учреждениях.
+              </div>
+            </div>
+          </div>
+
+          <div class="issue-card">
+            <div class="issue-card-header">
+              <span class="issue-severity major">MAJOR</span>
+              <span class="issue-field">Подтверждение болей</span>
+              <span class="issue-location">pains[1], pains[2]</span>
+            </div>
+            <div class="issue-body">
+              Две из четырёх болей ("B2B-клиентам нужны дешёвые pre-prototyping инструменты" и "на старте можно зайти через software") не имеют ни одной ссылки на источник. Это гипотезы автора, а не валидированные данные. Критик не может подтвердить их релевантность.
+            </div>
+            <div class="issue-suggestion">
+              <div class="issue-suggestion-icon">💡</div>
+              <div class="issue-suggestion-text">
+                <div class="issue-suggestion-label">Рекомендация агенту</div>
+                Проверить через Reddit API (r/aerospace, r/rocketry, r/engineering) — есть ли обсуждения стоимости pre-prototyping. Также поискать на ProductHunt / G2 аналоги simulation-инструментов и их отзывы.
+              </div>
+            </div>
+          </div>
+
+          <!-- АРТЕФАКТ -->
+          <div class="section-title" style="margin-top:20px">Текущий артефакт</div>
+          <div class="artifact-preview">
+            <div class="artifact-preview-icon">📄</div>
+            <div class="artifact-preview-info">
+              <div class="artifact-preview-name">persona_segments_v1.json</div>
+              <div class="artifact-preview-meta">2 сегмента · 4 боли · 3 канала · создан 26.03.2026</div>
+            </div>
+            <div class="artifact-preview-actions">
+              <button class="btn btn-sm">Открыть</button>
+            </div>
+          </div>
+
+          <!-- CONTEXT INPUT -->
+          <div class="section-title" style="margin-top:20px">Ваш контекст для retry</div>
+          <div class="context-area">
+            <div class="context-title">Что агенту нужно знать для исправления?</div>
+            <div class="context-subtitle">Критик указал конкретные проблемы выше. Вы можете добавить контекст, который агент не найдёт в открытых источниках — ваше знание рынка, инсайдерская информация, уточнение фокуса.</div>
+
+            <div class="context-prompts">
+              <div class="context-prompt" onclick="this.classList.toggle('selected');fillHint(this, 'Мы общались с 3 университетами, их бюджет на R&D-оборудование составляет...')">
+                <div class="context-prompt-icon">🎯</div>
+                <div class="context-prompt-text">
+                  <div class="context-prompt-label">У вас есть данные о размере сегмента?</div>
+                  Критик не нашёл объём рынка. Если вы знаете конкретные цифры, бюджеты клиентов или результаты custdev — добавьте их.
+                </div>
+              </div>
+              <div class="context-prompt" onclick="this.classList.toggle('selected');fillHint(this, 'Основной конкурент в сегменте — [название], их клиенты жалуются на...')">
+                <div class="context-prompt-icon">🔍</div>
+                <div class="context-prompt-text">
+                  <div class="context-prompt-label">Знаете подтверждения болей из первых рук?</div>
+                  Боли #2 и #3 не подтверждены. Если вы слышали от потенциальных клиентов — опишите.
+                </div>
+              </div>
+              <div class="context-prompt" onclick="this.classList.toggle('selected');fillHint(this, 'Сфокусироваться на [конкретная ниша], а не на всех университетах...')">
+                <div class="context-prompt-icon">✂️</div>
+                <div class="context-prompt-text">
+                  <div class="context-prompt-label">Хотите сузить сегмент?</div>
+                  Возможно, "все университеты" — слишком широко. Укажите, если нужно сфокусироваться на конкретной нише.
+                </div>
+              </div>
+            </div>
+
+            <textarea class="context-textarea" id="context-input" placeholder="Опишите дополнительный контекст, который поможет агенту. Можно комбинировать с подсказками выше..."></textarea>
+
+            <div class="context-footer">
+              <div class="context-hint">Этот текст будет добавлен к промту агента как <code style="font-family:var(--mono);font-size:10px;background:var(--bg3);padding:1px 5px;border-radius:3px">human_context</code> при retry</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACTION BAR -->
+        <div class="action-bar">
+          <div class="action-bar-info">Попытка <strong>1 из 2</strong> · focus_only: <code style="font-family:var(--mono);font-size:10px;background:var(--bg2);padding:1px 5px;border-radius:3px">segment_sizes, pains_sourced</code></div>
+          <button class="btn">Пропустить шаг</button>
+          <button class="btn btn-primary" onclick="alert('Отправлено на доработку с контекстом')">↻ Отправить на доработку</button>
+        </div>
+      </div>
+
+      <!-- ===== STEP 3: WAITING ===== -->
+      <div class="detail-view" id="step-1" style="display:none">
+        <div class="detail-scroll">
+          <div class="detail-header">
+            <div class="detail-step-num">ШАГ #3</div>
+            <div class="detail-step-name">TAM / SAM / SOM</div>
+            <div class="detail-meta">
+              <span class="detail-tag" style="background:var(--yellow-bg);color:var(--yellow-text)">Человек + агент</span>
+            </div>
+          </div>
+          <div class="waiting-state">
+            <div class="waiting-icon">⏸</div>
+            <div class="waiting-title">Ожидает завершения предыдущих шагов</div>
+            <div class="waiting-desc">Для оценки рынка нужны данные о целевом сегменте из шага #2.<br>Шаг запустится автоматически после ACCEPT.</div>
+            <div class="waiting-deps">
+              <span class="dep-chip">← Шаг #2: Сегмент и персона</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== STEP 4: REVISE ===== -->
+      <div class="detail-view" id="step-2" style="display:none">
+        <div class="detail-scroll">
+          <div class="detail-header">
+            <div class="detail-step-num">ШАГ #4 · Попытка 1 из 2</div>
+            <div class="detail-step-name">Конкуренты</div>
+            <div class="detail-meta">
+              <span class="detail-tag" style="background:var(--blue-bg);color:var(--blue-text)">Агентская задача</span>
+              <span class="detail-tag" style="background:var(--bg3);color:var(--text3)">26.03.2026, 13:30</span>
+            </div>
+          </div>
+
+          <div class="verdict-banner revise">
+            <div class="verdict-icon">↻</div>
+            <div class="verdict-body">
+              <div class="verdict-title">Требует доработки</div>
+              <div class="verdict-desc">Найдено слишком мало конкурентов для полноценной карты. Рынок нишевый — нужно расширить зону поиска на смежные категории.</div>
+            </div>
+            <div class="verdict-score">
+              <div class="verdict-score-num">0.3</div>
+              <div class="verdict-score-label">из 0.8</div>
+            </div>
+          </div>
+
+          <div class="section-title">Чеклист критерий</div>
+          <div class="checklist">
+            <div class="checklist-item"><div class="check-icon fail">✕</div><span class="checklist-text fail">≥5 прямых конкурентов</span></div>
+            <div class="checklist-item"><div class="check-icon fail">✕</div><span class="checklist-text fail">≥2 косвенных конкурента / заменителя</span></div>
+            <div class="checklist-item"><div class="check-icon pass">✓</div><span class="checklist-text">Цена + фичи для найденных</span></div>
+            <div class="checklist-item"><div class="check-icon fail">✕</div><span class="checklist-text fail">Данные о трафике из SimilarWeb</span></div>
+            <div class="checklist-item"><div class="check-icon fail">✕</div><span class="checklist-text fail">≥2 пустые ниши идентифицированы</span></div>
+            <div class="checklist-item"><div class="check-icon fail">✕</div><span class="checklist-text fail">Матрица без пропусков</span></div>
+          </div>
+
+          <div class="section-title">Проблемы, найденные критиком</div>
+
+          <div class="issue-card">
+            <div class="issue-card-header">
+              <span class="issue-severity critical">CRITICAL</span>
+              <span class="issue-field">Количество конкурентов</span>
+              <span class="issue-location">competitors.direct[]</span>
+            </div>
+            <div class="issue-body">
+              Найдено только 2 прямых конкурента (Rocket Lab, Astra). Порог — минимум 5. Рынок микрозапусков узкий, но агент не расширил поиск на смежные категории: simulation-платформы, test bench-провайдеры, образовательные aerospace-продукты.
+            </div>
+            <div class="issue-suggestion">
+              <div class="issue-suggestion-icon">💡</div>
+              <div class="issue-suggestion-text">
+                <div class="issue-suggestion-label">Рекомендация агенту</div>
+                Расширить поиск: включить simulation-платформы (Ansys, OpenRocket), test bench-компании, EdTech в aerospace. Искать не только "micro launch", но и "rocket simulation platform", "aerospace test bench provider", "STEM rocketry tools".
+              </div>
+            </div>
+          </div>
+
+          <div class="issue-card">
+            <div class="issue-card-header">
+              <span class="issue-severity major">MAJOR</span>
+              <span class="issue-field">Данные о трафике</span>
+              <span class="issue-location">competitors[*].traffic</span>
+            </div>
+            <div class="issue-body">
+              Ни для одного из 2 найденных конкурентов не предоставлены данные о веб-трафике. SimilarWeb API не был использован.
+            </div>
+            <div class="issue-suggestion">
+              <div class="issue-suggestion-icon">💡</div>
+              <div class="issue-suggestion-text">
+                <div class="issue-suggestion-label">Рекомендация агенту</div>
+                Использовать SimilarWeb API для всех найденных конкурентов. Если API недоступен — Firecrawl для скрейпинга публичных данных о трафике.
+              </div>
+            </div>
+          </div>
+
+          <div class="section-title" style="margin-top:20px">Ваш контекст для retry</div>
+          <div class="context-area">
+            <div class="context-title">Подскажите агенту, где ещё искать конкурентов</div>
+            <div class="context-subtitle">Агент нашёл только launch-провайдеров. Но ваш продукт — платформа доступного R&D. Конкуренты могут быть в других категориях.</div>
+
+            <div class="context-prompts">
+              <div class="context-prompt" onclick="this.classList.toggle('selected')">
+                <div class="context-prompt-icon">🔄</div>
+                <div class="context-prompt-text">
+                  <div class="context-prompt-label">Смежные категории</div>
+                  Расширить поиск на aerospace simulation, test bench hardware, STEM education platforms — это косвенные конкуренты.
+                </div>
+              </div>
+              <div class="context-prompt" onclick="this.classList.toggle('selected')">
+                <div class="context-prompt-icon">🌍</div>
+                <div class="context-prompt-text">
+                  <div class="context-prompt-label">География</div>
+                  Искать не только US/EU. В Индии и Китае есть дешёвые launch-сервисы для образования.
+                </div>
+              </div>
+            </div>
+
+            <textarea class="context-textarea" placeholder="Добавьте конкретных конкурентов, которых вы знаете, или укажите направление поиска..."></textarea>
+            <div class="context-footer">
+              <div class="context-hint">Поле <code style="font-family:var(--mono);font-size:10px;background:var(--bg3);padding:1px 5px;border-radius:3px">focus_only</code>: competitors_count, traffic_data, empty_niches</div>
+            </div>
+          </div>
+        </div>
+        <div class="action-bar">
+          <div class="action-bar-info">Попытка <strong>1 из 2</strong> · Агентская задача — может запуститься без участия человека</div>
+          <button class="btn">Пропустить шаг</button>
+          <button class="btn btn-primary">↻ Отправить на доработку</button>
+        </div>
+      </div>
+
+      <!-- ===== STEP 5: WAITING ===== -->
+      <div class="detail-view" id="step-3" style="display:none">
+        <div class="detail-scroll">
+          <div class="detail-header">
+            <div class="detail-step-num">ШАГ #5</div>
+            <div class="detail-step-name">Юнит-экономика</div>
+            <div class="detail-meta"><span class="detail-tag" style="background:var(--yellow-bg);color:var(--yellow-text)">Человек + агент</span></div>
+          </div>
+          <div class="waiting-state">
+            <div class="waiting-icon">⏸</div>
+            <div class="waiting-title">Ожидает завершения предыдущих шагов</div>
+            <div class="waiting-desc">Для расчёта юнит-экономики нужны данные о рынке и конкурентах.</div>
+            <div class="waiting-deps">
+              <span class="dep-chip">← #3 TAM/SAM/SOM</span>
+              <span class="dep-chip">← #4 Конкуренты</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== STEP 6: ACCEPT ===== -->
+      <div class="detail-view" id="step-4" style="display:none">
+        <div class="detail-scroll">
+          <div class="detail-header">
+            <div class="detail-step-num">ШАГ #6 · Попытка 1</div>
+            <div class="detail-step-name">Сигналы спроса</div>
+            <div class="detail-meta">
+              <span class="detail-tag" style="background:var(--blue-bg);color:var(--blue-text)">Агентская задача</span>
+              <span class="detail-tag" style="background:var(--bg3);color:var(--text3)">26.03.2026, 13:31</span>
+            </div>
+          </div>
+
+          <div class="verdict-banner done">
+            <div class="verdict-icon">✓</div>
+            <div class="verdict-body">
+              <div class="verdict-title">Принят</div>
+              <div class="verdict-desc">Все критерии чеклиста выполнены. Тренд растущий, ключевые запросы коммерческие, обсуждения в сообществах свежие. Артефакт готов к использованию.</div>
+            </div>
+            <div class="verdict-score">
+              <div class="verdict-score-num">0.9</div>
+              <div class="verdict-score-label">из 0.8</div>
+            </div>
+          </div>
+
+          <div class="section-title">Чеклист критерий</div>
+          <div class="checklist">
+            <div class="checklist-item"><div class="check-icon pass">✓</div><span class="checklist-text">Google Trends — тренд вверх или стабильный</span></div>
+            <div class="checklist-item"><div class="check-icon pass">✓</div><span class="checklist-text">≥10 ключевых запросов с частотностью</span></div>
+            <div class="checklist-item"><div class="check-icon pass">✓</div><span class="checklist-text">≥3 ветки обсуждений (Reddit/форумы)</span></div>
+            <div class="checklist-item"><div class="check-icon pass">✓</div><span class="checklist-text">Сезонность учтена</span></div>
+            <div class="checklist-item"><div class="check-icon pass">✓</div><span class="checklist-text">Сравнение с конкурентными запросами</span></div>
+            <div class="checklist-item"><div class="check-icon pass">✓</div><span class="checklist-text">Данные не старше 6 мес</span></div>
+          </div>
+
+          <div class="section-title" style="margin-top:20px">Артефакт</div>
+          <div class="artifact-preview">
+            <div class="artifact-preview-icon" style="background:var(--green-bg)">📊</div>
+            <div class="artifact-preview-info">
+              <div class="artifact-preview-name">demand_signals_v1.json</div>
+              <div class="artifact-preview-meta">14 ключевых запросов · 5 Reddit-веток · тренд ↑ · Google Trends 24 мес</div>
+            </div>
+            <div class="artifact-preview-actions">
+              <button class="btn btn-sm">Открыть</button>
+              <button class="btn btn-sm">Скачать</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== STEP 7: REJECTED ===== -->
+      <div class="detail-view" id="step-5" style="display:none">
+        <div class="detail-scroll">
+          <div class="detail-header">
+            <div class="detail-step-num">ШАГ #7 · Попытки исчерпаны</div>
+            <div class="detail-step-name">Барьеры и риски</div>
+            <div class="detail-meta">
+              <span class="detail-tag" style="background:var(--yellow-bg);color:var(--yellow-text)">Человек + агент</span>
+              <span class="detail-tag" style="background:var(--red-bg);color:var(--red-text)">Эскалация</span>
+            </div>
+          </div>
+
+          <div class="verdict-banner rejected">
+            <div class="verdict-icon">✕</div>
+            <div class="verdict-body">
+              <div class="verdict-title">Отклонён — требуется ваше участие</div>
+              <div class="verdict-desc">Агент дважды не смог найти достаточно данных о регуляторных барьерах. Рынок космических запусков имеет сложную правовую базу, которую автоматический поиск не покрывает.</div>
+            </div>
+            <div class="verdict-score">
+              <div class="verdict-score-num">0.2</div>
+              <div class="verdict-score-label">из 0.8</div>
+            </div>
+          </div>
+
+          <div class="section-title">Что не удалось закрыть</div>
+
+          <div class="issue-card">
+            <div class="issue-card-header">
+              <span class="issue-severity critical">CRITICAL</span>
+              <span class="issue-field">Регуляторные барьеры</span>
+            </div>
+            <div class="issue-body">
+              Космическая деятельность регулируется на уровне государства (ФЗ о космической деятельности, лицензирование через Роскосмос / FAA). Агент не нашёл актуальных данных о требованиях к simulation-only платформам — не ясно, распространяется ли регуляция на цифровые инструменты без запуска.
+            </div>
+          </div>
+
+          <div class="section-title" style="margin-top:20px">Варианты действий</div>
+          <div class="context-area" style="background:var(--red-bg);border-color:#E8BABA">
+            <div class="context-title" style="color:var(--red-text)">Этот шаг требует вашего решения</div>
+            <div class="context-subtitle" style="color:#8A3030">Агент исчерпал попытки. Вы можете: добавить экспертный контекст и перезапустить, заполнить артефакт вручную, или пропустить шаг, если риски для simulation-платформы минимальны.</div>
+
+            <textarea class="context-textarea" placeholder="Если вы знаете правовую базу — опишите. Например: 'Для simulation-only продукта без реальных запусков лицензирование FAA/Роскосмос не требуется, подтверждение — [источник]'"></textarea>
+            <div class="context-footer" style="margin-top:10px">
+              <div class="context-hint" style="color:#8A3030">Ваш комментарий станет частью артефакта и будет проверен критиком</div>
+              <button class="btn btn-primary">↻ Перезапустить с контекстом</button>
+              <button class="btn">Заполнить вручную</button>
+              <button class="btn">Пропустить</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+function selectStep(idx) {
+  document.querySelectorAll('.step-item').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.step-item')[idx].classList.add('active');
+  document.querySelectorAll('.detail-view').forEach(v => v.style.display = 'none');
+  document.getElementById('step-' + idx).style.display = 'flex';
+  document.getElementById('step-' + idx).style.flexDirection = 'column';
+  document.getElementById('step-' + idx).style.height = '100%';
+}
+
+function fillHint(el, text) {
+  if (el.classList.contains('selected')) {
+    const ta = document.getElementById('context-input');
+    if (ta && !ta.value.includes(text.substring(0, 20))) {
+      ta.value = ta.value ? ta.value + '\n\n' + text : text;
+      ta.focus();
+    }
+  }
+}
+</script>
+</body>
+</html>
