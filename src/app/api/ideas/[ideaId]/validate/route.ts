@@ -79,6 +79,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
       .select()
       .from(validationSteps)
       .where(eq(validationSteps.runId, latestRun.id));
+    const stepIds = steps.map((step) => step.id);
 
     let reviews: Array<typeof validationReviews.$inferSelect> = [];
     if (stepIds.length > 0) {
