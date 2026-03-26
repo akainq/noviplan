@@ -73,6 +73,91 @@ export async function restartPipeline(
   return startPipeline(ideaId, userId);
 }
 
+export async function recoverRunIfOrphaned(runId: string): Promise<boolean> {
+  if (isPipelineRunning(runId)) return false;
+
+  const [run] = await db
+    .select({
+      id: validationRuns.id,
+      status: validationRuns.status,
+      triggeredBy: validationRuns.triggeredBy,
+    })
+    .from(validationRuns)
+    .where(eq(validationRuns.id, runId))
+    .limit(1);
+
+  if (!run || run.status !== 'running') {
+    return false;
+  }
+
+  const steps = await db
+    .select({
+      id: validationSteps.id,
+      stepNumber: validationSteps.stepNumber,
+      status: validationSteps.status,
+      dependsOn: validationSteps.dependsOn,
+    })
+    .from(validationSteps)
+    .where(eq(validationSteps.runId, runId));
+
+  const interruptedStatuses: Array<(typeof steps)[number]['status']> = ['running', 'reviewing'];
+  const interruptedStepIds = steps
+    .filter((step) => interruptedStatuses.includes(step.status))
+    .map((step) => step.id);
+
+  if (interruptedStepIds.length > 0) {
+    await db
+      .update(validationSteps)
+      .set({ status: 'pending', updatedAt: new Date() })
+      .where(inArray(validationSteps.id, interruptedStepIds));
+  }
+
+  const refreshedSteps = await db
+    .select({
+      id: validationSteps.id,
+      stepNumber: validationSteps.stepNumber,
+      status: validationSteps.status,
+      dependsOn: validationSteps.dependsOn,
+    })
+    .from(validationSteps)
+    .where(eq(validationSteps.runId, runId));
+
+  const completedNumbers = new Set(
+    refreshedSteps
+      .filter((step) => step.status === 'accepted' || step.status === 'skipped')
+      .map((step) => step.stepNumber),
+  );
+
+  const readyStepIds = refreshedSteps
+    .filter((step) => step.status === 'pending')
+    .filter((step) => {
+      const deps = (step.dependsOn as number[]) || [];
+      return deps.every((dep) => completedNumbers.has(dep));
+    })
+    .map((step) => step.id);
+
+  const allResolved = refreshedSteps.every(
+    (step) => step.status === 'accepted' || step.status === 'skipped',
+  );
+
+  if (allResolved) {
+    await runContextPackerAndComplete(runId, run.triggeredBy);
+    return true;
+  }
+
+  if (readyStepIds.length === 0) {
+    return false;
+  }
+
+  runningPipelines.add(runId);
+  processStartingSteps(runId, readyStepIds, run.triggeredBy).catch((err) => {
+    console.error(`[pipeline-runner] Recovery failed for pipeline ${runId}:`, err);
+    failPipeline(runId).catch(() => {});
+  });
+
+  return true;
+}
+
 async function processStartingSteps(
   runId: string,
   stepIds: string[],
@@ -246,7 +331,7 @@ export async function regenerateStep(
     throw new Error('Validation step not found');
   }
 
-  if (step.status === 'running' || step.status === 'reviewing' || step.status === 'awaiting_human') {
+  if (step.status === 'running' || step.status === 'reviewing') {
     throw new Error('Step is already in progress');
   }
 

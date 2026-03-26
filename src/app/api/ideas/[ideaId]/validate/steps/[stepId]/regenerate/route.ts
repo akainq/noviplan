@@ -24,7 +24,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       .limit(1);
 
     if (!step) return jsonError('Шаг валидации не найден', 404);
-    if (step.status === 'running' || step.status === 'reviewing' || step.status === 'awaiting_human') {
+    if (step.status === 'running' || step.status === 'reviewing') {
       return jsonError('Шаг уже выполняется и не может быть перегенерирован', 400);
     }
 

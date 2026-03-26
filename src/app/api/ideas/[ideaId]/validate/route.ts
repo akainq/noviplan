@@ -4,7 +4,7 @@ import { ideas, validationRuns, validationSteps, validationReviews, ideaArtifact
 import { eq, desc, inArray } from 'drizzle-orm';
 import { requireAuth, requireWorkspaceMember, jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
 import { startValidationSchema } from '@/lib/validators';
-import { startPipeline } from '@/lib/validation/pipeline-runner';
+import { startPipeline, recoverRunIfOrphaned } from '@/lib/validation/pipeline-runner';
 
 type Params = { params: Promise<{ ideaId: string }> };
 
@@ -72,6 +72,8 @@ export async function GET(_req: NextRequest, { params }: Params) {
         stepReports: [],
       });
     }
+
+    await recoverRunIfOrphaned(latestRun.id);
 
     const steps = await db
       .select()

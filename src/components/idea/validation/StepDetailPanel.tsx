@@ -52,6 +52,7 @@ export function StepDetailPanel({
   const isActionable =
     step.status === 'awaiting_human' || step.status === 'rejected' || step.status === 'escalated';
   const canRegenerate =
+    step.status === 'awaiting_human' ||
     step.status === 'accepted' ||
     step.status === 'rejected' ||
     step.status === 'escalated' ||
