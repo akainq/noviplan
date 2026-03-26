@@ -196,7 +196,7 @@ export interface ClaudeAgentOptions {
   workspaceEnv?: Record<string, string>;
   model?: string;
   maxIterations?: number;
-,00000  maxTokens?: number;
+  maxTokens?: number;
 }
 
 export async function runClaudeAgent(opts: ClaudeAgentOptions): Promise<string> {

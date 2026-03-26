@@ -110,10 +110,19 @@ export async function executeStep(
   const latestArtifactForStep = await getLatestLinkedArtifact(stepId);
 
   if (latestArtifactForStep) {
+    await db
+      .update(ideaArtifacts)
+      .set({
+        title: stepDef.title,
+        content: result,
+        updatedAt: new Date(),
+      })
+      .where(eq(ideaArtifacts.id, latestArtifactForStep.id));
+
     await linkStepArtifact(stepId, latestArtifactForStep.id);
     return {
       artifactId: latestArtifactForStep.id,
-      artifactContent: latestArtifactForStep.content,
+      artifactContent: result,
     };
   }
 
