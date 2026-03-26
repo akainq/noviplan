@@ -92,7 +92,7 @@ export default function ProjectRoadmapPage() {
           <h2 className="text-lg font-semibold">Roadmap v0 генерируется</h2>
         </div>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          Система собирает артефакты из пайплайна валидации и строит первые фазы: MVP -> PMF -> Scale.
+          Система собирает артефакты из пайплайна валидации и строит первые фазы: MVP {'->'} PMF {'->'} Scale.
         </p>
         <div className="mt-5 rounded-lg border border-[var(--border)] bg-[var(--sidebar-bg)] p-4 text-sm text-[var(--muted)]">
           Это асинхронный процесс: можно обновить страницу через несколько секунд и увидеть готовую версию.
@@ -175,7 +175,7 @@ export default function ProjectRoadmapPage() {
             ))}
           </div>
           <div className="mt-4 rounded-lg border border-[var(--border)] px-3 py-2 text-sm text-[var(--muted)]">
-            Агентская генерация -> человек ревьюит v0 -> roadmap живет в проекте как v1+.
+            Агентская генерация {'->'} человек ревьюит v0 {'->'} roadmap живет в проекте как v1+.
           </div>
         </section>
       </div>
