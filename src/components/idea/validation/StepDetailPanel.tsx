@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { FileText, PauseCircle, Sparkles } from 'lucide-react';
 import type {
   ValidationReviewData,
@@ -26,6 +27,7 @@ interface StepDetailPanelProps {
   onApprove: () => void;
   onSkip: () => void;
   onRetry: (feedback?: string) => Promise<void>;
+  onRegenerate: (feedback?: string) => Promise<void>;
 }
 
 export function StepDetailPanel({
@@ -40,13 +42,21 @@ export function StepDetailPanel({
   onApprove,
   onSkip,
   onRetry,
+  onRegenerate,
 }: StepDetailPanelProps) {
+  const [artifactExpanded, setArtifactExpanded] = useState(false);
   const stepTitle = STEP_TITLES[step.stepTag]?.[locale === 'en' ? 'en' : 'ru'] ?? step.stepTag;
   const latestReview = reviews.slice().sort((a, b) => b.attemptNumber - a.attemptNumber)[0] ?? null;
   const isWaiting = step.status === 'pending';
   const isRunning = step.status === 'running' || step.status === 'reviewing';
   const isActionable =
     step.status === 'awaiting_human' || step.status === 'rejected' || step.status === 'escalated';
+  const canRegenerate =
+    step.status === 'accepted' ||
+    step.status === 'rejected' ||
+    step.status === 'escalated' ||
+    step.status === 'skipped';
+  const canAddRetryContext = step.status === 'rejected' || step.status === 'escalated';
 
   return (
     <div className="flex h-full flex-col">
@@ -124,45 +134,78 @@ export function StepDetailPanel({
         )}
 
         <div className="mb-5">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
-            {t('validation.detail.artifactTitle')}
-          </p>
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--sidebar-bg)] p-3">
-            {artifact ? (
-              <div className="flex items-start gap-2">
-                <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[var(--muted)]" />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-[var(--foreground)]">{artifact.title}</p>
-                  <p className="mt-1 max-h-32 overflow-y-auto whitespace-pre-wrap text-xs text-[var(--muted)]">
-                    {artifact.content}
-                  </p>
-                </div>
+          <div className={canAddRetryContext ? 'grid gap-4 2xl:grid-cols-[1.15fr_1fr]' : ''}>
+            <div>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                  {t('validation.detail.artifactTitle')}
+                </p>
+                {artifact && (
+                  <button
+                    type="button"
+                    onClick={() => setArtifactExpanded((prev) => !prev)}
+                    className="rounded-md border border-[var(--border)] px-2 py-1 text-[11px] text-[var(--foreground)] hover:bg-[var(--hover-bg)]"
+                  >
+                    {artifactExpanded ? t('validation.detail.artifactCollapse') : t('validation.detail.artifactExpand')}
+                  </button>
+                )}
               </div>
-            ) : (
-              <p className="text-xs text-[var(--muted)]">{t('validation.reviewArtifactMissing')}</p>
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--sidebar-bg)] p-3">
+                {artifact ? (
+                  <div className="flex h-full min-h-0 flex-col gap-2">
+                    <div className="flex items-start gap-2">
+                      <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[var(--muted)]" />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-[var(--foreground)]">{artifact.title}</p>
+                        <p className="mt-0.5 text-[11px] text-[var(--muted)]">{t('validation.detail.artifactHint')}</p>
+                      </div>
+                    </div>
+                    <div
+                      className={
+                        artifactExpanded
+                          ? 'min-h-[34rem] overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3'
+                          : 'h-80 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3'
+                      }
+                    >
+                      <p className="whitespace-pre-wrap text-sm leading-6 text-[var(--foreground)]">
+                        {artifact.content}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-[var(--muted)]">{t('validation.reviewArtifactMissing')}</p>
+                )}
+              </div>
+            </div>
+
+            {canAddRetryContext && (
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                  {t('validation.context.commentTitle')}
+                </p>
+                <ContextInput
+                  stepTag={step.stepTag}
+                  review={latestReview}
+                  value={feedback}
+                  onChange={onFeedbackChange}
+                  t={t}
+                />
+              </div>
             )}
           </div>
         </div>
-
-        {(step.status === 'rejected' || step.status === 'escalated') && (
-          <ContextInput
-            stepTag={step.stepTag}
-            review={latestReview}
-            value={feedback}
-            onChange={onFeedbackChange}
-            t={t}
-          />
-        )}
       </div>
 
-      {isActionable && (
+      {(isActionable || canRegenerate) && (
         <StepActionBar
           step={step}
           retrying={retrying}
           hasFeedback={Boolean(feedback.trim())}
+          canRegenerate={canRegenerate}
           onApprove={onApprove}
           onSkip={onSkip}
           onRetry={(withFeedback) => onRetry(withFeedback ? feedback.trim() || undefined : undefined)}
+          onRegenerate={() => onRegenerate(feedback.trim() || undefined)}
           t={t}
         />
       )}

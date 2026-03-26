@@ -5,7 +5,7 @@ import {
   ideaArtifacts,
   ideas,
 } from '@/db/schema';
-import { eq, and, desc, inArray } from 'drizzle-orm';
+import { eq, and, inArray } from 'drizzle-orm';
 import { runClaudeAgent } from '@/lib/agents/claude-engine';
 import { createToolAdapter } from '@/lib/agents/tool-adapter';
 import { buildClaudeToolsArray } from '@/lib/agents/claude-tool-defs';
@@ -87,26 +87,34 @@ export async function executeStep(
     toolAdapter,
   });
 
-  const [latestArtifact] = await db
+  const [latestArtifactForStep] = await db
     .select({ id: ideaArtifacts.id, content: ideaArtifacts.content })
     .from(ideaArtifacts)
-    .where(eq(ideaArtifacts.ideaId, runWithIdea.ideaId))
-    .orderBy(desc(ideaArtifacts.createdAt))
+    .where(
+      and(
+        eq(ideaArtifacts.ideaId, runWithIdea.ideaId),
+        eq(ideaArtifacts.ideaTaskId, stepId),
+      ),
+    )
     .limit(1);
 
-  if (latestArtifact) {
+  if (latestArtifactForStep) {
     await db
       .update(validationSteps)
-      .set({ artifactId: latestArtifact.id, updatedAt: new Date() })
+      .set({ artifactId: latestArtifactForStep.id, updatedAt: new Date() })
       .where(eq(validationSteps.id, stepId));
 
-    return { artifactId: latestArtifact.id, artifactContent: latestArtifact.content };
+    return {
+      artifactId: latestArtifactForStep.id,
+      artifactContent: latestArtifactForStep.content,
+    };
   }
 
   const [created] = await db
     .insert(ideaArtifacts)
     .values({
       ideaId: runWithIdea.ideaId,
+      ideaTaskId: stepId,
       title: stepDef.title,
       content: result,
       artifactType: stepDef.outputArtifactType,

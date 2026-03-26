@@ -28,6 +28,7 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
     approveStep,
     skipStep,
     retryStep,
+    regenerateStep,
     makeDecision,
   } = useIdeaValidation({ ideaId });
 
@@ -137,6 +138,11 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
               onRetry={async (feedback) => {
                 setRetryingStepId(selectedStep.id);
                 await retryStep(selectedStep.id, feedback);
+                setRetryingStepId(null);
+              }}
+              onRegenerate={async (feedback?: string) => {
+                setRetryingStepId(selectedStep.id);
+                await regenerateStep(selectedStep.id, feedback);
                 setRetryingStepId(null);
               }}
             />

@@ -193,6 +193,8 @@ export type MessageKey =
   | 'validation.approve'
   | 'validation.skip'
   | 'validation.retry'
+  | 'validation.regenerate'
+  | 'validation.regenerating'
   | 'validation.goNoGo'
   | 'validation.go'
   | 'validation.noGo'
@@ -252,12 +254,16 @@ export type MessageKey =
   | 'validation.detail.reviseDesc'
   | 'validation.detail.escalatedDesc'
   | 'validation.detail.acceptedDesc'
+  | 'validation.detail.artifactExpand'
+  | 'validation.detail.artifactCollapse'
+  | 'validation.detail.artifactHint'
   | 'validation.issue.critical'
   | 'validation.issue.major'
   | 'validation.issue.minor'
   | 'validation.issue.suggestion'
   | 'validation.context.title'
   | 'validation.context.subtitle'
+  | 'validation.context.commentTitle'
   | 'validation.context.placeholder'
   | 'validation.context.hint'
   | 'validation.context.allFields'
@@ -552,6 +558,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.approve': 'Подтвердить',
     'validation.skip': 'Пропустить',
     'validation.retry': 'Повторить',
+    'validation.regenerate': 'Перегенерировать шаг',
+    'validation.regenerating': 'Перегенерация...',
     'validation.goNoGo': 'Принять решение',
     'validation.go': 'Go — запускаем',
     'validation.noGo': 'No-Go — не запускаем',
@@ -613,12 +621,16 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.detail.reviseDesc': 'Критику нужна доработка: добавьте контекст и отправьте шаг на retry.',
     'validation.detail.escalatedDesc': 'Обнаружена критическая проблема. Добавьте контекст или примите ручное решение.',
     'validation.detail.acceptedDesc': 'Шаг прошёл проверку и готов для следующей стадии пайплайна.',
+    'validation.detail.artifactExpand': 'Развернуть текст',
+    'validation.detail.artifactCollapse': 'Свернуть текст',
+    'validation.detail.artifactHint': 'Полный текст артефакта, удобный для чтения и проверки',
     'validation.issue.critical': 'critical',
     'validation.issue.major': 'major',
     'validation.issue.minor': 'minor',
     'validation.issue.suggestion': 'Рекомендация агенту',
     'validation.context.title': 'Контекст для retry',
     'validation.context.subtitle': 'Добавьте данные, которые агент не может надёжно получить из открытых источников.',
+    'validation.context.commentTitle': 'Комментарии и уточнения',
     'validation.context.placeholder': 'Опишите конкретные факты, уточнения по рынку, источники или ограничения...',
     'validation.context.hint': 'Будет передано как human_context. focus_only:',
     'validation.context.allFields': 'все поля шага',
@@ -912,6 +924,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.approve': 'Approve',
     'validation.skip': 'Skip',
     'validation.retry': 'Retry',
+    'validation.regenerate': 'Regenerate step',
+    'validation.regenerating': 'Regenerating...',
     'validation.goNoGo': 'Make decision',
     'validation.go': 'Go — proceed',
     'validation.noGo': 'No-Go — stop',
@@ -973,12 +987,16 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.detail.reviseDesc': 'The critic requested revision. Add context and retry the step.',
     'validation.detail.escalatedDesc': 'A critical issue was found. Add context or decide manually.',
     'validation.detail.acceptedDesc': 'This step passed validation and is ready for downstream steps.',
+    'validation.detail.artifactExpand': 'Expand text',
+    'validation.detail.artifactCollapse': 'Collapse text',
+    'validation.detail.artifactHint': 'Full artifact text for comfortable reading and review',
     'validation.issue.critical': 'critical',
     'validation.issue.major': 'major',
     'validation.issue.minor': 'minor',
     'validation.issue.suggestion': 'Agent recommendation',
     'validation.context.title': 'Context for retry',
     'validation.context.subtitle': 'Add facts that the agent cannot reliably infer from public sources.',
+    'validation.context.commentTitle': 'Comments and clarifications',
     'validation.context.placeholder': 'Describe specific facts, market constraints, insider context, or source guidance...',
     'validation.context.hint': 'Will be passed as human_context. focus_only:',
     'validation.context.allFields': 'all step fields',

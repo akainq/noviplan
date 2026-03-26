@@ -224,6 +224,70 @@ export async function retryRejectedStep(
   await processStep(runId, stepId, userId, undefined, userFeedback ?? null);
 }
 
+export async function regenerateStep(
+  runId: string,
+  stepId: string,
+  userId: string,
+  userFeedback?: string | null,
+): Promise<void> {
+  const [step] = await db
+    .select({
+      id: validationSteps.id,
+      stepNumber: validationSteps.stepNumber,
+      stepTag: validationSteps.stepTag,
+      runId: validationSteps.runId,
+      status: validationSteps.status,
+    })
+    .from(validationSteps)
+    .where(eq(validationSteps.id, stepId))
+    .limit(1);
+
+  if (!step) {
+    throw new Error('Validation step not found');
+  }
+
+  if (step.status === 'running' || step.status === 'reviewing' || step.status === 'awaiting_human') {
+    throw new Error('Step is already in progress');
+  }
+
+  const [run] = await db
+    .select({ ideaId: validationRuns.ideaId })
+    .from(validationRuns)
+    .where(eq(validationRuns.id, runId))
+    .limit(1);
+
+  if (!run) {
+    throw new Error('Validation run not found');
+  }
+
+  if (userFeedback && userFeedback.trim().length > 0) {
+    await db.insert(ideaComments).values({
+      ideaId: run.ideaId,
+      authorId: userId,
+      authorType: 'human',
+      content: `Validation regenerate feedback (step ${step.stepNumber}, ${step.stepTag}):\n${userFeedback.trim()}`,
+    });
+  }
+
+  await db
+    .update(validationSteps)
+    .set({
+      retryCount: 0,
+      status: 'pending',
+      artifactId: null,
+      humanReviewDeadline: null,
+      updatedAt: new Date(),
+    })
+    .where(eq(validationSteps.id, stepId));
+
+  await db
+    .update(validationRuns)
+    .set({ status: 'running', updatedAt: new Date() })
+    .where(eq(validationRuns.id, runId));
+
+  await processStep(runId, stepId, userId, undefined, userFeedback ?? null);
+}
+
 async function runCriticAndHandle(
   runId: string,
   stepId: string,

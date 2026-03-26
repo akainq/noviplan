@@ -59,8 +59,8 @@ export function ContextInput({ stepTag, review, value, onChange, t }: ContextInp
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={t('validation.context.placeholder')}
-        rows={4}
-        className="mt-3 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)]"
+        rows={10}
+        className="mt-3 min-h-56 w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm leading-6 text-[var(--foreground)] placeholder:text-[var(--muted)]"
       />
 
       <p className="mt-2 text-[11px] text-[var(--muted)]">

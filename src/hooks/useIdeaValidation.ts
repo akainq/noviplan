@@ -184,6 +184,18 @@ export function useIdeaValidation({ ideaId }: UseIdeaValidationOptions) {
     [ideaId, fetchValidation],
   );
 
+  const regenerateStep = useCallback(
+    async (stepId: string, userFeedback?: string) => {
+      await fetch(`/api/ideas/${ideaId}/validate/steps/${stepId}/regenerate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userFeedback }),
+      });
+      await fetchValidation();
+    },
+    [ideaId, fetchValidation],
+  );
+
   const makeDecision = useCallback(
     async (decision: 'go' | 'no_go', decisionNote?: string) => {
       const res = await fetch(`/api/ideas/${ideaId}/validate/decide`, {
@@ -235,6 +247,7 @@ export function useIdeaValidation({ ideaId }: UseIdeaValidationOptions) {
     approveStep,
     skipStep,
     retryStep,
+    regenerateStep,
     makeDecision,
   };
 }

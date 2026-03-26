@@ -8,9 +8,11 @@ interface StepActionBarProps {
   step: ValidationStepData;
   retrying: boolean;
   hasFeedback: boolean;
+  canRegenerate: boolean;
   onApprove: () => void;
   onSkip: () => void;
   onRetry: (withFeedback: boolean) => void;
+  onRegenerate: () => void;
   t: (key: MessageKey, params?: Record<string, string | number>) => string;
 }
 
@@ -18,9 +20,11 @@ export function StepActionBar({
   step,
   retrying,
   hasFeedback,
+  canRegenerate,
   onApprove,
   onSkip,
   onRetry,
+  onRegenerate,
   t,
 }: StepActionBarProps) {
   return (
@@ -66,6 +70,17 @@ export function StepActionBar({
             {retrying ? t('validation.retrySending') : t('validation.retrySend')}
           </button>
         </>
+      )}
+
+      {canRegenerate && (
+        <button
+          onClick={onRegenerate}
+          disabled={retrying}
+          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--foreground)] hover:bg-[var(--hover-bg)] disabled:opacity-60"
+        >
+          {retrying ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+          {retrying ? t('validation.regenerating') : t('validation.regenerate')}
+        </button>
       )}
     </div>
   );
