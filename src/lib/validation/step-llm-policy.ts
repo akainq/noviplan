@@ -217,7 +217,7 @@ export const VALIDATION_STEP_ROLE_POLICIES: Record<StepTag, ValidationStepPolicy
   competitors: {
     executor: {
       provider: 'google',
-      model: 'gemini-3.1-flash',
+      model: 'gemini-3.1-flash-lite-preview',
       maxTokens: 4096,
     },
     critic: {
