@@ -198,7 +198,7 @@ export const VALIDATION_STEP_ROLE_POLICIES: Record<StepTag, ValidationStepPolicy
     },
     critic: {
       provider: 'groq',
-      model: 'llama-3.3-70b-versatile',
+      model: 'groq/compound',
       maxTokens: 2048,
     },
   },
@@ -210,7 +210,7 @@ export const VALIDATION_STEP_ROLE_POLICIES: Record<StepTag, ValidationStepPolicy
     },
     critic: {
       provider: 'groq',
-      model: 'llama-3.3-70b-versatile',
+      model: 'groq/compound',
       maxTokens: 2048,
     },
   },
@@ -222,7 +222,7 @@ export const VALIDATION_STEP_ROLE_POLICIES: Record<StepTag, ValidationStepPolicy
     },
     critic: {
       provider: 'groq',
-      model: 'llama-3.3-70b-versatile',
+      model: 'groq/compound',
       maxTokens: 2048,
     },
   },
