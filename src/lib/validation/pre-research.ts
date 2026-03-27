@@ -6,7 +6,7 @@ import type { ToolAdapter } from '@/lib/agents/registry';
 import type { StepTag, ValidationToolRole } from './step-definitions';
 
 const PRE_RESEARCH_MAX_TOKENS = 1400;
-const PRE_RESEARCH_GEMINI_MODEL = 'gemini-3.1-flash-lite';
+const PRE_RESEARCH_GEMINI_MODEL = 'gemini-3.1-flash-lite-preview';
 
 interface BuildPreResearchContextOptions {
   provider: LlmProvider;

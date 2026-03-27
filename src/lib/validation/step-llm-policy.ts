@@ -23,7 +23,7 @@ type ValidationStepPolicyConfig = Partial<Record<ValidationToolRole, ValidationS
 
 const DEFAULT_TOOL_POLICY: ValidationToolPolicy = { mode: 'inherit_step_defaults' };
 const DEFAULT_ANTHROPIC_MODEL = 'claude-sonnet-4-20250514';
-const DEFAULT_GOOGLE_MODEL = 'gemini-3.1-flash-lite';
+const DEFAULT_GOOGLE_MODEL = 'gemini-3.1-flash-lite-preview';
 const DEFAULT_REPLICATE_MODEL = 'meta/meta-llama-3-8b-instruct';
 const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-20b';
 const DEFAULT_DEEPSEEK_MODEL = 'deepseek-reasoner';
@@ -193,7 +193,7 @@ export const VALIDATION_STEP_ROLE_POLICIES: Record<StepTag, ValidationStepPolicy
   segment_persona: {
     executor: {
       provider: 'google',
-      model: 'gemini-3.1-flash-lite',
+      model: 'gemini-3.1-flash-lite-preview',
       maxTokens: 4096,
     },
     critic: {
@@ -241,7 +241,7 @@ export const VALIDATION_STEP_ROLE_POLICIES: Record<StepTag, ValidationStepPolicy
   demand_signals: {
     executor: {
       provider: 'google',
-      model: 'gemini-3.1-flash-lite',
+      model: 'gemini-3.1-flash-lite-preview',
       maxTokens: 4096,
     },
     critic: {

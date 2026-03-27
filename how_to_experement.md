@@ -24,7 +24,7 @@ GROQ_API_KEY
 
 1) Важный приоритет выбора
 В рантайме для шага/роли сначала применяется VALIDATION_STEP_ROLE_POLICIES.
-Fallback из src/lib/validation/llm-config.ts (google + gemini-3.1-flash-lite) сработает только если для роли/шага provider/model не заданы в policy.
+Fallback из src/lib/validation/llm-config.ts (google + gemini-3.1-flash-lite-preview) сработает только если для роли/шага provider/model не заданы в policy.
 
 Опциональные шаблоны в step-llm-policy.ts:
 
@@ -118,7 +118,7 @@ export const VALIDATION_STEP_ROLE_POLICIES = {
 Если хотите, могу следующим сообщением дать вам готовую матрицу экспериментов на 2 недели (какие шаги и в каком порядке гонять на Replicate/Gemini/Claude, и какие метрики писать в табличку сравнения).
 
 Актуальная схема 
-2. Persona & Demand	Google	gemini-3.1-flash-lite
+2. Persona & Demand	Google	gemini-3.1-flash-lite-preview
 3. TAM/SAM/SOM	Groq	deepseek-r1
 4. Competitors	Google	gemini-3.1-flash
 5. Unit Economics	DeepSeek	deepseek-v3.2

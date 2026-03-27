@@ -43,7 +43,7 @@ export const VALIDATION_STEP_ROLE_POLICIES = {
   segment_persona: {
     executor: {
       provider: 'google',
-      model: 'gemini-3.1-flash-lite',
+      model: 'gemini-3.1-flash-lite-preview',
       maxTokens: 4096,
     },
     critic: {

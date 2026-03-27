@@ -60,7 +60,7 @@ describe('validation step llm policy', () => {
       VALIDATION_STEP_ROLE_POLICIES.segment_persona = {
         executor: {
           provider: 'google',
-          model: 'gemini-3.1-flash-lite',
+          model: 'gemini-3.1-flash-lite-preview',
           maxTokens: 3000,
         },
         critic: {
