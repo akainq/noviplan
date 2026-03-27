@@ -190,12 +190,78 @@ function buildStepPolicyFromTemplate(
  * This is an explicit matrix: mix any provider/model on any step/role manually.
  */
 export const VALIDATION_STEP_ROLE_POLICIES: Record<StepTag, ValidationStepPolicyConfig> = {
-  segment_persona: buildStepPolicyFromTemplate('balanced'),
-  tam_sam_som: buildStepPolicyFromTemplate('balanced'),
-  competitors: buildStepPolicyFromTemplate('balanced'),
-  unit_economics: buildStepPolicyFromTemplate('balanced'),
-  demand_signals: buildStepPolicyFromTemplate('balanced'),
-  barriers_risks: buildStepPolicyFromTemplate('balanced'),
+  segment_persona: {
+    executor: {
+      provider: 'google',
+      model: 'gemini-3.1-flash-lite',
+      maxTokens: 4096,
+    },
+    critic: {
+      provider: 'groq',
+      model: 'deepseek-r1-distill-70b',
+      maxTokens: 2048,
+    },
+  },
+  tam_sam_som: {
+    executor: {
+      provider: 'groq',
+      model: 'deepseek-r1',
+      maxTokens: 4096,
+    },
+    critic: {
+      provider: 'groq',
+      model: 'deepseek-r1-distill-70b',
+      maxTokens: 2048,
+    },
+  },
+  competitors: {
+    executor: {
+      provider: 'google',
+      model: 'gemini-3.1-flash',
+      maxTokens: 4096,
+    },
+    critic: {
+      provider: 'groq',
+      model: 'deepseek-r1-distill-70b',
+      maxTokens: 2048,
+    },
+  },
+  unit_economics: {
+    executor: {
+      provider: 'deepseek',
+      model: 'deepseek-v3.2',
+      maxTokens: 4096,
+    },
+    critic: {
+      provider: 'groq',
+      model: 'deepseek-r1-distill-70b',
+      maxTokens: 2048,
+    },
+  },
+  demand_signals: {
+    executor: {
+      provider: 'google',
+      model: 'gemini-3.1-flash-lite',
+      maxTokens: 4096,
+    },
+    critic: {
+      provider: 'groq',
+      model: 'deepseek-r1-distill-70b',
+      maxTokens: 2048,
+    },
+  },
+  barriers_risks: {
+    executor: {
+      provider: 'anthropic',
+      model: 'claude-3.5-sonnet',
+      maxTokens: 4096,
+    },
+    critic: {
+      provider: 'groq',
+      model: 'deepseek-r1-distill-70b',
+      maxTokens: 2048,
+    },
+  },
 };
 
 export function resolveValidationStepRolePolicy(
