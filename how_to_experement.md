@@ -123,4 +123,4 @@ export const VALIDATION_STEP_ROLE_POLICIES = {
 4. Competitors	Google	gemini-3.1-flash
 5. Unit Economics	DeepSeek	deepseek-v3.2
 6. Barriers & Risks	Anthropic	claude-3.5-sonnet
-КРИТИК (Все шаги)	Groq	deepseek-r1-distill-70b
+КРИТИК (Все шаги)	Groq	llama-3.3-70b-versatile

@@ -198,19 +198,19 @@ export const VALIDATION_STEP_ROLE_POLICIES: Record<StepTag, ValidationStepPolicy
     },
     critic: {
       provider: 'groq',
-      model: 'deepseek-r1-distill-70b',
+      model: 'llama-3.3-70b-versatile',
       maxTokens: 2048,
     },
   },
   tam_sam_som: {
     executor: {
-      provider: 'groq',
+      provider: 'deepseek',
       model: 'deepseek-r1',
       maxTokens: 4096,
     },
     critic: {
       provider: 'groq',
-      model: 'deepseek-r1-distill-70b',
+      model: 'llama-3.3-70b-versatile',
       maxTokens: 2048,
     },
   },
@@ -222,7 +222,7 @@ export const VALIDATION_STEP_ROLE_POLICIES: Record<StepTag, ValidationStepPolicy
     },
     critic: {
       provider: 'groq',
-      model: 'deepseek-r1-distill-70b',
+      model: 'llama-3.3-70b-versatile',
       maxTokens: 2048,
     },
   },
@@ -234,7 +234,7 @@ export const VALIDATION_STEP_ROLE_POLICIES: Record<StepTag, ValidationStepPolicy
     },
     critic: {
       provider: 'groq',
-      model: 'deepseek-r1-distill-70b',
+      model: 'llama-3.3-70b-versatile',
       maxTokens: 2048,
     },
   },
@@ -246,7 +246,7 @@ export const VALIDATION_STEP_ROLE_POLICIES: Record<StepTag, ValidationStepPolicy
     },
     critic: {
       provider: 'groq',
-      model: 'deepseek-r1-distill-70b',
+      model: 'llama-3.3-70b-versatile',
       maxTokens: 2048,
     },
   },
@@ -258,7 +258,7 @@ export const VALIDATION_STEP_ROLE_POLICIES: Record<StepTag, ValidationStepPolicy
     },
     critic: {
       provider: 'groq',
-      model: 'deepseek-r1-distill-70b',
+      model: 'llama-3.3-70b-versatile',
       maxTokens: 2048,
     },
   },
