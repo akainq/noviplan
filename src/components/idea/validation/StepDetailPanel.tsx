@@ -32,7 +32,6 @@ interface StepDetailPanelProps {
     userFeedback?: string;
     retryBlocks?: Array<{ criterion: string; fact: string; source: string }>;
   }) => Promise<void>;
-  onRegenerate: (feedback?: string) => Promise<void>;
 }
 
 export function StepDetailPanel({
@@ -49,22 +48,14 @@ export function StepDetailPanel({
   onApprove,
   onSkip,
   onRetry,
-  onRegenerate,
 }: StepDetailPanelProps) {
   const [artifactExpanded, setArtifactExpanded] = useState(false);
   const stepTitle = STEP_TITLES[step.stepTag]?.[locale === 'en' ? 'en' : 'ru'] ?? step.stepTag;
   const latestReview = reviews.slice().sort((a, b) => b.attemptNumber - a.attemptNumber)[0] ?? null;
   const isWaiting = step.status === 'pending';
   const isRunning = step.status === 'running' || step.status === 'reviewing';
-  const isActionable =
-    step.status === 'awaiting_human' || step.status === 'rejected' || step.status === 'escalated';
-  const canRegenerate =
-    step.status === 'awaiting_human' ||
-    step.status === 'accepted' ||
-    step.status === 'rejected' ||
-    step.status === 'escalated' ||
-    step.status === 'skipped';
-  const canAddRetryContext = step.status === 'rejected' || step.status === 'escalated';
+  const isActionable = step.status === 'needs_human_decision';
+  const canAddRetryContext = step.status === 'needs_human_decision';
   const hasStructuredBlocks = retryBlocks.some(
     (block) => block.criterion.trim() && block.fact.trim() && block.source.trim(),
   );
@@ -79,15 +70,12 @@ export function StepDetailPanel({
           <h3 className="mt-1 text-xl font-semibold text-[var(--foreground)]">{stepTitle}</h3>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="rounded-md bg-[var(--sidebar-bg)] px-2 py-1 text-[11px] text-[var(--muted)]">
-              {step.stepType === 'human_agent' ? t('validation.detail.stepTypeHuman') : t('validation.detail.stepTypeAgent')}
-            </span>
-            <span className="rounded-md bg-[var(--sidebar-bg)] px-2 py-1 text-[11px] text-[var(--muted)]">
               {t('validation.attempt')} {step.retryCount + 1} / {step.maxRetries + 1}
             </span>
           </div>
         </div>
 
-        {latestReview || step.status === 'rejected' || step.status === 'escalated' || step.status === 'accepted' ? (
+        {latestReview || step.status === 'needs_human_decision' || step.status === 'accepted' ? (
           <div className="mb-5">
             <VerdictBanner review={latestReview} fallbackStatus={step.status} t={t} />
           </div>
@@ -238,12 +226,11 @@ export function StepDetailPanel({
         </div>
       </div>
 
-      {(isActionable || canRegenerate) && (
+      {isActionable && (
         <StepActionBar
           step={step}
           retrying={retrying}
           hasFeedback={Boolean(feedback.trim()) || hasStructuredBlocks}
-          canRegenerate={canRegenerate}
           onApprove={onApprove}
           onSkip={onSkip}
           onRetry={(withFeedback) =>
@@ -252,7 +239,6 @@ export function StepDetailPanel({
               retryBlocks: hasStructuredBlocks ? retryBlocks : undefined,
             })
           }
-          onRegenerate={() => onRegenerate(feedback.trim() || undefined)}
           t={t}
         />
       )}

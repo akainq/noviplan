@@ -24,8 +24,8 @@ export async function POST(req: NextRequest, { params }: Params) {
       .limit(1);
 
     if (!step) return jsonError('Шаг валидации не найден', 404);
-    if (step.status !== 'rejected' && step.status !== 'escalated') {
-      return jsonError('Повторить можно только отклонённый или эскалированный шаг', 400);
+    if (step.status !== 'needs_human_decision') {
+      return jsonError('Отправить на доработку можно только шаг, ожидающий решения пользователя', 400);
     }
 
     const [run] = await db
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       console.error(`[validate/retry] Error retrying step ${stepId}:`, err);
     });
 
-    return jsonOk({ success: true, message: 'Шаг отправлен на повторное выполнение' });
+    return jsonOk({ success: true, message: 'Шаг отправлен на доработку' });
   } catch (error) {
     return handleApiError(error);
   }

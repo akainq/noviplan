@@ -68,7 +68,7 @@ describe('POST /api/ideas/[ideaId]/validate/steps/[stepId]/retry', () => {
   it('retries step successfully with user feedback', async () => {
     limitMock
       .mockResolvedValueOnce([{ id: 'idea-1', workspaceId: 'ws-1' }])
-      .mockResolvedValueOnce([{ id: 'step-1', status: 'rejected', runId: 'run-1' }])
+      .mockResolvedValueOnce([{ id: 'step-1', status: 'needs_human_decision', runId: 'run-1' }])
       .mockResolvedValueOnce([{ id: 'run-1', ideaId: 'idea-1' }]);
 
     const res = await POST(
@@ -89,7 +89,7 @@ describe('POST /api/ideas/[ideaId]/validate/steps/[stepId]/retry', () => {
   it('passes structured retry blocks in formatted payload', async () => {
     limitMock
       .mockResolvedValueOnce([{ id: 'idea-1', workspaceId: 'ws-1' }])
-      .mockResolvedValueOnce([{ id: 'step-1', status: 'rejected', runId: 'run-1' }])
+      .mockResolvedValueOnce([{ id: 'step-1', status: 'needs_human_decision', runId: 'run-1' }])
       .mockResolvedValueOnce([{ id: 'run-1', ideaId: 'idea-1' }]);
 
     const res = await POST(
@@ -124,7 +124,7 @@ describe('POST /api/ideas/[ideaId]/validate/steps/[stepId]/retry', () => {
   it('returns 400 for insufficient/invalid payload data', async () => {
     limitMock
       .mockResolvedValueOnce([{ id: 'idea-1', workspaceId: 'ws-1' }])
-      .mockResolvedValueOnce([{ id: 'step-1', status: 'rejected', runId: 'run-1' }])
+      .mockResolvedValueOnce([{ id: 'step-1', status: 'needs_human_decision', runId: 'run-1' }])
       .mockResolvedValueOnce([{ id: 'run-1', ideaId: 'idea-1' }]);
 
     const res = await POST(
@@ -139,7 +139,7 @@ describe('POST /api/ideas/[ideaId]/validate/steps/[stepId]/retry', () => {
   it('returns 400 when structured block misses required source', async () => {
     limitMock
       .mockResolvedValueOnce([{ id: 'idea-1', workspaceId: 'ws-1' }])
-      .mockResolvedValueOnce([{ id: 'step-1', status: 'rejected', runId: 'run-1' }])
+      .mockResolvedValueOnce([{ id: 'step-1', status: 'needs_human_decision', runId: 'run-1' }])
       .mockResolvedValueOnce([{ id: 'run-1', ideaId: 'idea-1' }]);
 
     const res = await POST(
@@ -159,7 +159,7 @@ describe('POST /api/ideas/[ideaId]/validate/steps/[stepId]/retry', () => {
     expect(retryRejectedStepMock).not.toHaveBeenCalled();
   });
 
-  it('returns 400 when step status is not rejected/escalated', async () => {
+  it('returns 400 when step status is not needs_human_decision', async () => {
     limitMock
       .mockResolvedValueOnce([{ id: 'idea-1', workspaceId: 'ws-1' }])
       .mockResolvedValueOnce([{ id: 'step-1', status: 'running', runId: 'run-1' }]);

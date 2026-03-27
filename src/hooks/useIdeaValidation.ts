@@ -25,7 +25,7 @@ export interface ValidationStepData {
   status: string;
   dependsOn: number[];
   artifactId?: string | null;
-  failureReason?: 'technical_error' | 'quality_reject' | 'awaiting_human' | null;
+  failureReason?: 'technical_error' | 'quality_reject' | 'awaiting_human' | 'needs_human_decision' | null;
   failureMessage?: string | null;
   retryCount: number;
   maxRetries: number;
@@ -121,6 +121,7 @@ export function useIdeaValidation({ ideaId }: UseIdeaValidationOptions) {
         (s) =>
           s.status === 'running' ||
           s.status === 'reviewing' ||
+          s.status === 'needs_human_decision' ||
           s.status === 'awaiting_human',
       );
 

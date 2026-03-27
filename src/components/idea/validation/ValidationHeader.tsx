@@ -20,7 +20,7 @@ export function ValidationHeader({ run, steps, restarting, t, onRestart }: Valid
 
   const counts = {
     accepted: steps.filter((step) => step.status === 'accepted' || step.status === 'skipped').length,
-    revise: steps.filter((step) => step.status === 'awaiting_human').length,
+    revise: steps.filter((step) => step.status === 'needs_human_decision' || step.status === 'awaiting_human').length,
     rejected: steps.filter((step) => step.status === 'rejected' || step.status === 'escalated').length,
     waiting: steps.filter((step) => step.status === 'pending' || step.status === 'running' || step.status === 'reviewing')
       .length,

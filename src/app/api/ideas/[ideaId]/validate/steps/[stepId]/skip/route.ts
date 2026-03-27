@@ -23,8 +23,8 @@ export async function POST(_req: NextRequest, { params }: Params) {
       .limit(1);
 
     if (!step) return jsonError('Шаг валидации не найден', 404);
-    if (step.status !== 'rejected' && step.status !== 'escalated') {
-      return jsonError('Пропустить можно только отклонённый или эскалированный шаг', 400);
+    if (step.status !== 'needs_human_decision') {
+      return jsonError('Пропустить можно только шаг, ожидающий решения пользователя', 400);
     }
 
     const [run] = await db

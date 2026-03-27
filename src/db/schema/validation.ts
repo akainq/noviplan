@@ -42,6 +42,7 @@ export const validationStepStatusEnum = pgEnum('validation_step_status', [
   'running',
   'awaiting_human',
   'reviewing',
+  'needs_human_decision',
   'accepted',
   'rejected',
   'escalated',
@@ -58,6 +59,7 @@ export const validationFailureReasonEnum = pgEnum('validation_failure_reason', [
   'technical_error',
   'quality_reject',
   'awaiting_human',
+  'needs_human_decision',
 ]);
 
 // ---------------------------------------------------------------------------

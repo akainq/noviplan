@@ -23,8 +23,8 @@ export async function POST(_req: NextRequest, { params }: Params) {
       .limit(1);
 
     if (!step) return jsonError('Шаг валидации не найден', 404);
-    if (step.status !== 'awaiting_human') {
-      return jsonError('Шаг не ожидает подтверждения', 400);
+    if (step.status !== 'needs_human_decision') {
+      return jsonError('Шаг не ожидает решения пользователя', 400);
     }
 
     const [run] = await db
@@ -41,7 +41,7 @@ export async function POST(_req: NextRequest, { params }: Params) {
       console.error(`[validate/approve] Error processing approval for step ${stepId}:`, err);
     });
 
-    return jsonOk({ success: true, message: 'Шаг отправлен на проверку критику' });
+    return jsonOk({ success: true, message: 'Шаг принят, запускаем следующий' });
   } catch (error) {
     return handleApiError(error);
   }

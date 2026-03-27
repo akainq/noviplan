@@ -21,6 +21,7 @@ const validationStepStatusValues = [
   'running',
   'awaiting_human',
   'reviewing',
+  'needs_human_decision',
   'accepted',
   'rejected',
   'escalated',
@@ -32,6 +33,7 @@ const validationFailureReasonValues = [
   'technical_error',
   'quality_reject',
   'awaiting_human',
+  'needs_human_decision',
 ] as const;
 
 // ---------------------------------------------------------------------------

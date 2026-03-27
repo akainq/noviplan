@@ -48,13 +48,8 @@ export async function createValidationRun(
     .values(stepRows)
     .returning({ id: validationSteps.id, stepNumber: validationSteps.stepNumber });
 
-  const startingStepNumbers = new Set(
-    STEP_DEFINITIONS.filter((d) => d.dependsOn.length === 0).map((d) => d.stepNumber),
-  );
-
-  const startingStepIds = insertedSteps
-    .filter((s) => startingStepNumbers.has(s.stepNumber))
-    .map((s) => s.id);
+  const firstStep = [...insertedSteps].sort((a, b) => a.stepNumber - b.stepNumber)[0];
+  const startingStepIds = firstStep ? [firstStep.id] : [];
 
   const allStepIds = insertedSteps.map((s) => s.id);
 

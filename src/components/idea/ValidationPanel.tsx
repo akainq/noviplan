@@ -29,7 +29,6 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
     approveStep,
     skipStep,
     retryStep,
-    regenerateStep,
     makeDecision,
   } = useIdeaValidation({ ideaId });
 
@@ -45,7 +44,7 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
   const sortedSteps = useMemo(() => [...steps].sort((a, b) => a.stepNumber - b.stepNumber), [steps]);
   const autoSelectedStepId =
     sortedSteps.find(
-      (step) => step.status === 'awaiting_human' || step.status === 'rejected' || step.status === 'escalated',
+      (step) => step.status === 'needs_human_decision',
     )?.id ?? sortedSteps[0]?.id ?? null;
   const selectedStepId =
     manualSelectedStepId && sortedSteps.some((step) => step.id === manualSelectedStepId)
@@ -149,11 +148,6 @@ export function ValidationPanel({ ideaId }: ValidationPanelProps) {
               onRetry={async (params) => {
                 setRetryingStepId(selectedStep.id);
                 await retryStep(selectedStep.id, params.userFeedback, params.retryBlocks);
-                setRetryingStepId(null);
-              }}
-              onRegenerate={async (feedback?: string) => {
-                setRetryingStepId(selectedStep.id);
-                await regenerateStep(selectedStep.id, feedback);
                 setRetryingStepId(null);
               }}
             />

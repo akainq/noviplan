@@ -11,13 +11,10 @@ import { createValidationRun } from './dispatcher';
 import { executeStep } from './step-executor';
 import { evaluateStep } from './critic-agent';
 import { packContext } from './context-packer';
-import { getStepDefinition } from './step-definitions';
 import type { CriticVerdict } from '@/lib/validators';
 
-const HUMAN_REVIEW_TIMEOUT_HOURS = 24;
-
 const runningPipelines = new Set<string>();
-type StepFailureReason = 'technical_error' | 'quality_reject' | 'awaiting_human';
+type StepFailureReason = 'technical_error' | 'quality_reject' | 'needs_human_decision';
 
 export function isPipelineRunning(runId: string): boolean {
   return runningPipelines.has(runId);
@@ -129,13 +126,17 @@ export async function recoverRunIfOrphaned(runId: string): Promise<boolean> {
       .map((step) => step.stepNumber),
   );
 
-  const readyStepIds = refreshedSteps
-    .filter((step) => step.status === 'pending')
-    .filter((step) => {
-      const deps = (step.dependsOn as number[]) || [];
-      return deps.every((dep) => completedNumbers.has(dep));
-    })
-    .map((step) => step.id);
+  const sortedSteps = [...refreshedSteps].sort((a, b) => a.stepNumber - b.stepNumber);
+  const nextReadyStep = sortedSteps.find((step) => {
+    if (step.status !== 'pending') return false;
+    const deps = (step.dependsOn as number[]) || [];
+    const depsResolved = deps.every((dep) => completedNumbers.has(dep));
+    if (!depsResolved) return false;
+    const previousSteps = sortedSteps.filter((candidate) => candidate.stepNumber < step.stepNumber);
+    return previousSteps.every(
+      (candidate) => candidate.status === 'accepted' || candidate.status === 'skipped',
+    );
+  });
 
   const allResolved = refreshedSteps.every(
     (step) => step.status === 'accepted' || step.status === 'skipped',
@@ -146,12 +147,12 @@ export async function recoverRunIfOrphaned(runId: string): Promise<boolean> {
     return true;
   }
 
-  if (readyStepIds.length === 0) {
+  if (!nextReadyStep) {
     return false;
   }
 
   runningPipelines.add(runId);
-  processStartingSteps(runId, readyStepIds, run.triggeredBy).catch((err) => {
+  processStartingSteps(runId, [nextReadyStep.id], run.triggeredBy).catch((err) => {
     console.error(`[pipeline-runner] Recovery failed for pipeline ${runId}:`, err);
     failPipeline(runId).catch(() => {});
   });
@@ -164,8 +165,9 @@ async function processStartingSteps(
   stepIds: string[],
   userId: string,
 ): Promise<void> {
-  const promises = stepIds.map((stepId) => processStep(runId, stepId, userId));
-  await Promise.allSettled(promises);
+  const [firstStepId] = stepIds;
+  if (!firstStepId) return;
+  await processStep(runId, firstStepId, userId);
 }
 
 async function processStep(
@@ -185,32 +187,6 @@ async function processStep(
       userFeedback,
     );
 
-    const [step] = await db
-      .select()
-      .from(validationSteps)
-      .where(eq(validationSteps.id, stepId))
-      .limit(1);
-
-    if (!step) return;
-
-    const stepDef = getStepDefinition(step.stepNumber);
-    if (!stepDef) return;
-
-    if (stepDef.stepType === 'human_agent') {
-      const deadline = new Date(Date.now() + HUMAN_REVIEW_TIMEOUT_HOURS * 60 * 60 * 1000);
-      await db
-        .update(validationSteps)
-        .set({
-          status: 'awaiting_human',
-          failureReason: 'awaiting_human',
-          failureMessage: 'Требуется подтверждение человеком перед проверкой критиком',
-          humanReviewDeadline: deadline,
-          updatedAt: new Date(),
-        })
-        .where(eq(validationSteps.id, stepId));
-      return;
-    }
-
     await runCriticAndHandle(runId, stepId, artifactContent, userId);
   } catch (error) {
     console.error(`[pipeline-runner] Error in step ${stepId}:`, error);
@@ -219,36 +195,27 @@ async function processStep(
       'technical_error',
       error instanceof Error ? error.message.slice(0, 800) : String(error).slice(0, 800),
     );
-    await setStepStatus(stepId, 'rejected');
-    await pausePipeline(runId);
+    await setStepStatus(stepId, 'needs_human_decision');
   }
 }
 
 export async function onHumanApproval(
   runId: string,
   stepId: string,
-  userId: string,
+  _userId: string,
 ): Promise<void> {
   const [step] = await db
     .select()
     .from(validationSteps)
     .where(
-      and(eq(validationSteps.id, stepId), eq(validationSteps.status, 'awaiting_human')),
+      and(eq(validationSteps.id, stepId), eq(validationSteps.status, 'needs_human_decision')),
     )
     .limit(1);
 
-  if (!step) throw new Error('Step not found or not awaiting human review');
-  if (!step.artifactId) throw new Error('Step has no artifact to review');
+  if (!step) throw new Error('Step not found or not awaiting human decision');
 
-  const [artifact] = await db
-    .select({ content: ideaArtifacts.content })
-    .from(ideaArtifacts)
-    .where(eq(ideaArtifacts.id, step.artifactId))
-    .limit(1);
-
-  if (!artifact) throw new Error('Artifact not found');
-
-  await runCriticAndHandle(runId, stepId, artifact.content, userId);
+  await setStepStatus(stepId, 'accepted', true);
+  await tryUnlockDependents(runId, stepId);
 }
 
 export async function onHumanReviewTimeout(
@@ -256,7 +223,33 @@ export async function onHumanReviewTimeout(
   stepId: string,
   userId: string,
 ): Promise<void> {
-  await onHumanApproval(runId, stepId, userId);
+  const [step] = await db
+    .select({
+      id: validationSteps.id,
+      status: validationSteps.status,
+      artifactId: validationSteps.artifactId,
+    })
+    .from(validationSteps)
+    .where(eq(validationSteps.id, stepId))
+    .limit(1);
+
+  if (!step) return;
+
+  if (step.status === 'awaiting_human' && step.artifactId) {
+    const [artifact] = await db
+      .select({ content: ideaArtifacts.content })
+      .from(ideaArtifacts)
+      .where(eq(ideaArtifacts.id, step.artifactId))
+      .limit(1);
+    if (artifact) {
+      await runCriticAndHandle(runId, stepId, artifact.content, userId);
+      return;
+    }
+  }
+
+  if (step.status === 'needs_human_decision') {
+    await onHumanApproval(runId, stepId, userId);
+  }
 }
 
 export async function skipStep(runId: string, stepId: string): Promise<void> {
@@ -276,6 +269,8 @@ export async function retryRejectedStep(
       stepNumber: validationSteps.stepNumber,
       stepTag: validationSteps.stepTag,
       runId: validationSteps.runId,
+      status: validationSteps.status,
+      retryCount: validationSteps.retryCount,
     })
     .from(validationSteps)
     .where(eq(validationSteps.id, stepId))
@@ -283,6 +278,9 @@ export async function retryRejectedStep(
 
   if (!step) {
     throw new Error('Validation step not found');
+  }
+  if (step.status !== 'needs_human_decision') {
+    throw new Error('Step is not awaiting human decision');
   }
 
   const [run] = await db
@@ -307,10 +305,11 @@ export async function retryRejectedStep(
   await db
     .update(validationSteps)
     .set({
-      retryCount: 0,
+      retryCount: step.retryCount + 1,
       status: 'pending',
       failureReason: null,
       failureMessage: null,
+      humanReviewDeadline: null,
       updatedAt: new Date(),
     })
     .where(eq(validationSteps.id, stepId));
@@ -421,50 +420,26 @@ async function runCriticAndHandle(
     runData.ideaId,
   );
 
-  if (hasCriticalIssue) {
-    const criticalIssue = verdict.issues.find((i) => i.severity === 'critical');
+  if (hasCriticalIssue || verdict.verdict !== 'ACCEPT') {
+    const mostImportantIssue =
+      verdict.issues.find((issue) => issue.severity === 'critical') ?? verdict.issues[0];
     await setStepFailure(
       stepId,
       'quality_reject',
-      criticalIssue?.description ?? 'Критик обнаружил критические проблемы качества',
+      mostImportantIssue?.description ?? 'Критику нужна доработка этого шага',
     );
-    await setStepStatus(stepId, 'escalated');
-    await pausePipeline(runId);
-    return;
-  }
-
-  if (verdict.verdict === 'ACCEPT') {
-    await setStepStatus(stepId, 'accepted', true);
-    await tryUnlockDependents(runId, stepId);
-    return;
-  }
-
-  const [currentStep] = await db
-    .select({ retryCount: validationSteps.retryCount, maxRetries: validationSteps.maxRetries })
-    .from(validationSteps)
-    .where(eq(validationSteps.id, stepId))
-    .limit(1);
-
-  if (!currentStep) return;
-
-  if (verdict.verdict === 'REVISE' && currentStep.retryCount < currentStep.maxRetries) {
+  } else {
     await db
       .update(validationSteps)
-      .set({ retryCount: currentStep.retryCount + 1, updatedAt: new Date() })
+      .set({
+        failureReason: null,
+        failureMessage: null,
+        updatedAt: new Date(),
+      })
       .where(eq(validationSteps.id, stepId));
-
-    await processStep(runId, stepId, userId, verdict);
-    return;
   }
 
-  const majorIssue = verdict.issues[0];
-  await setStepFailure(
-    stepId,
-    'quality_reject',
-    majorIssue?.description ?? 'Шаг отклонен критиком, требуется доработка контекста',
-  );
-  await setStepStatus(stepId, 'rejected');
-  await pausePipeline(runId);
+  await setStepStatus(stepId, 'needs_human_decision');
 }
 
 async function tryUnlockDependents(runId: string, completedStepId: string): Promise<void> {
@@ -490,25 +465,26 @@ async function tryUnlockDependents(runId: string, completedStepId: string): Prom
 
   if (!run) return;
 
-  const pendingSteps = allSteps.filter((s) => s.status === 'pending');
-
-  for (const step of pendingSteps) {
+  const sortedSteps = [...allSteps].sort((a, b) => a.stepNumber - b.stepNumber);
+  const nextStep = sortedSteps.find((step) => {
+    if (step.status !== 'pending') return false;
     const deps = (step.dependsOn as number[]) || [];
-    const allDepsResolved = deps.every((d) => completedNumbers.has(d));
+    const depsResolved = deps.every((d) => completedNumbers.has(d));
+    if (!depsResolved) return false;
 
-    if (allDepsResolved) {
-      processStep(runId, step.id, run.triggeredBy).catch((err) => {
-        console.error(`[pipeline-runner] Error unlocking step ${step.id}:`, err);
-      });
-    }
+    const previousSteps = sortedSteps.filter((candidate) => candidate.stepNumber < step.stepNumber);
+    return previousSteps.every(
+      (candidate) => candidate.status === 'accepted' || candidate.status === 'skipped',
+    );
+  });
+
+  if (nextStep) {
+    processStep(runId, nextStep.id, run.triggeredBy).catch((err) => {
+      console.error(`[pipeline-runner] Error unlocking step ${nextStep.id}:`, err);
+    });
   }
 
-  const allResolved = allSteps.every(
-    (s) =>
-      s.id === completedStepId ||
-      s.status === 'accepted' ||
-      s.status === 'skipped',
-  );
+  const allResolved = allSteps.every((s) => s.status === 'accepted' || s.status === 'skipped');
 
   if (allResolved) {
     await runContextPackerAndComplete(runId, run.triggeredBy);
@@ -526,7 +502,16 @@ async function runContextPackerAndComplete(runId: string, userId: string): Promi
 
 async function setStepStatus(
   stepId: string,
-  status: 'pending' | 'running' | 'awaiting_human' | 'reviewing' | 'accepted' | 'rejected' | 'escalated' | 'skipped',
+  status:
+    | 'pending'
+    | 'running'
+    | 'awaiting_human'
+    | 'reviewing'
+    | 'needs_human_decision'
+    | 'accepted'
+    | 'rejected'
+    | 'escalated'
+    | 'skipped',
   clearFailure = false,
 ): Promise<void> {
   const updatePayload: {
@@ -563,15 +548,6 @@ async function setStepFailure(
       updatedAt: new Date(),
     })
     .where(eq(validationSteps.id, stepId));
-}
-
-async function pausePipeline(runId: string): Promise<void> {
-  await db
-    .update(validationRuns)
-    .set({ status: 'paused', updatedAt: new Date() })
-    .where(eq(validationRuns.id, runId));
-
-  runningPipelines.delete(runId);
 }
 
 async function completePipeline(runId: string): Promise<void> {

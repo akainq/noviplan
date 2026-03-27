@@ -137,9 +137,7 @@ export default function IdeaDetailPage() {
       const data = (await res.json()) as { steps?: Array<{ status?: string | null }> };
       const needsAttention = (data.steps ?? []).some(
         (step) =>
-          step.status === 'awaiting_human' ||
-          step.status === 'rejected' ||
-          step.status === 'escalated',
+          step.status === 'needs_human_decision',
       );
       setValidationNeedsAttention(needsAttention);
     } catch {}

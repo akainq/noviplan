@@ -185,6 +185,7 @@ export type MessageKey =
   | 'validation.status.completed'
   | 'validation.status.failed'
   | 'validation.status.awaiting_human'
+  | 'validation.status.needs_human_decision'
   | 'validation.status.reviewing'
   | 'validation.status.accepted'
   | 'validation.status.rejected'
@@ -568,6 +569,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.status.completed': 'Завершено',
     'validation.status.failed': 'Ошибка',
     'validation.status.awaiting_human': 'Ожидает проверки',
+    'validation.status.needs_human_decision': 'Нужно решение',
     'validation.status.reviewing': 'Критик проверяет',
     'validation.status.accepted': 'Принят',
     'validation.status.rejected': 'Отклонён',
@@ -955,6 +957,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'validation.status.completed': 'Completed',
     'validation.status.failed': 'Failed',
     'validation.status.awaiting_human': 'Awaiting review',
+    'validation.status.needs_human_decision': 'Decision needed',
     'validation.status.reviewing': 'Critic reviewing',
     'validation.status.accepted': 'Accepted',
     'validation.status.rejected': 'Rejected',

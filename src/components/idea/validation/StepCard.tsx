@@ -41,6 +41,12 @@ export const STATUS_STYLE: Record<
     badgeClass: 'bg-amber-100 text-amber-700',
     dotClass: 'border-amber-300 bg-amber-50',
   },
+  needs_human_decision: {
+    icon: Eye,
+    iconClass: 'text-amber-600',
+    badgeClass: 'bg-amber-100 text-amber-700',
+    dotClass: 'border-amber-300 bg-amber-50',
+  },
   reviewing: {
     icon: FlaskConical,
     iconClass: 'text-purple-600',
@@ -87,7 +93,7 @@ export function StepCard({ step, latestReview, locale, selected, t, onSelect }: 
   const StatusIcon = statusStyle.icon;
   const stepTitle = STEP_TITLES[step.stepTag]?.[locale === 'en' ? 'en' : 'ru'] ?? step.stepTag;
   const shouldSpin = step.status === 'running' || step.status === 'reviewing';
-  const needsAction = step.status === 'awaiting_human' || step.status === 'rejected' || step.status === 'escalated';
+  const needsAction = step.status === 'needs_human_decision';
 
   return (
     <button
