@@ -19,6 +19,7 @@ import {
 } from './tool-mapping';
 import { resolveValidationLlmConfig } from './llm-config';
 import { resolveValidationStepRolePolicy } from './step-llm-policy';
+import { buildPreResearchContext } from './pre-research';
 
 export interface ExecuteStepResult {
   artifactId: string;
@@ -98,7 +99,7 @@ export async function executeStep(
   const ideaContext = await buildIdeaFullContext(runWithIdea.ideaId);
 
   const systemPrompt = buildExecutorSystemPrompt(stepDef, externalSourcesGuidance, ideaContext);
-  const userMessage = buildExecutorUserMessage({
+  const baseUserMessage = buildExecutorUserMessage({
     ideaTitle: runWithIdea.title,
     ideaDescription: runWithIdea.description,
     ideaGoal: runWithIdea.goalText,
@@ -112,6 +113,22 @@ export async function executeStep(
     userFeedback: userFeedback ?? null,
     retryCount: step.retryCount,
   });
+  const preResearchContext = await buildPreResearchContext({
+    provider,
+    role: 'executor',
+    stepTag: stepDef.tag,
+    stepTitle: stepDef.title,
+    ideaTitle: runWithIdea.title,
+    ideaDescription: runWithIdea.description,
+    ideaGoal: runWithIdea.goalText,
+    externalSourcesGuidance,
+    requestedToolIds: executorToolIds,
+    taskPrompt: stepDef.executorPrompt,
+    toolAdapter,
+  });
+  const userMessage = preResearchContext
+    ? `${baseUserMessage}\n\n${preResearchContext}`
+    : baseUserMessage;
 
   const result = await runLlmAgent({
     provider,

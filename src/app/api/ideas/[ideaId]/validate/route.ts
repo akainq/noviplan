@@ -19,7 +19,10 @@ export async function POST(req: NextRequest, { params }: Params) {
     await requireWorkspaceMember(idea.workspaceId, session.user.id);
 
     if (!hasAnyLlmApiKeyConfigured()) {
-      return jsonError('Не настроен ни один LLM API ключ (ANTHROPIC_API_KEY или GEMINI_API_KEY)', 500);
+      return jsonError(
+        'Не настроен ни один LLM API ключ (ANTHROPIC_API_KEY, GEMINI_API_KEY, REPLICATE_API_TOKEN или GROQ_API_KEY)',
+        500,
+      );
     }
 
     const body = await req.json().catch(() => ({}));

@@ -757,7 +757,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'tasks.agentLaunch': 'Запустить',
     'tasks.agentFailed': 'Ошибка',
     'tasks.agentDone': 'Готово',
-    'tasks.agentNoKey': 'Требуется ANTHROPIC_API_KEY или GEMINI_API_KEY',
+    'tasks.agentNoKey':
+      'Требуется хотя бы один ключ: ANTHROPIC_API_KEY, GEMINI_API_KEY, REPLICATE_API_TOKEN или GROQ_API_KEY',
     'tasks.agentSelectCategory': 'Выберите категорию',
     'tasks.askAgent': 'Спросить агента',
     'tasks.agentThinking': 'Агент думает...',
@@ -1143,7 +1144,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'tasks.agentLaunch': 'Launch',
     'tasks.agentFailed': 'Failed',
     'tasks.agentDone': 'Done',
-    'tasks.agentNoKey': 'ANTHROPIC_API_KEY or GEMINI_API_KEY required',
+    'tasks.agentNoKey':
+      'At least one key is required: ANTHROPIC_API_KEY, GEMINI_API_KEY, REPLICATE_API_TOKEN, or GROQ_API_KEY',
     'tasks.agentSelectCategory': 'Select category',
     'tasks.askAgent': 'Ask Agent',
     'tasks.agentThinking': 'Agent is thinking...',

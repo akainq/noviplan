@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 export const RESERVED_WORKSPACE_ENV_KEYS = new Set([
   'ANTHROPIC_API_KEY',
   'GEMINI_API_KEY',
+  'GROQ_API_KEY',
   'AUTH_SECRET',
   'DATABASE_URL',
   'S3_SECRET_KEY',

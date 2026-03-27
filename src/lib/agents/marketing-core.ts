@@ -21,7 +21,7 @@ async function executeMarketingSkill(ctx: AgentSkillContext): Promise<string> {
       def.systemPrompt,
       '',
       '---',
-      '**Note:** No LLM API key is configured. This skill requires ANTHROPIC_API_KEY or GEMINI_API_KEY to produce full results.',
+      '**Note:** No LLM API key is configured. This skill requires ANTHROPIC_API_KEY, GEMINI_API_KEY, REPLICATE_API_TOKEN, or GROQ_API_KEY to produce full results.',
       'Configure one of the provider API keys in environment variables to enable AI-powered marketing analysis.',
     ].join('\n');
 

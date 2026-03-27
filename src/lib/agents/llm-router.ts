@@ -2,8 +2,9 @@ import type { ToolAdapter } from './registry';
 import { runClaudeAgent } from './claude-engine';
 import { runGeminiAgent } from './gemini-engine';
 import { runReplicateAgent } from './replicate-engine';
+import { runGroqAgent } from './groq-engine';
 
-export type LlmProvider = 'anthropic' | 'google' | 'replicate';
+export type LlmProvider = 'anthropic' | 'google' | 'replicate' | 'groq';
 
 export interface RunLlmAgentOptions {
   provider: LlmProvider;
@@ -23,6 +24,7 @@ export function hasProviderApiKey(provider: LlmProvider): boolean {
   if (provider === 'replicate') {
     return !!(process.env.REPLICATE_API_TOKEN ?? process.env.REPLICATE_API_KEY);
   }
+  if (provider === 'groq') return !!process.env.GROQ_API_KEY;
   if (provider === 'google') return !!process.env.GEMINI_API_KEY;
   return !!process.env.ANTHROPIC_API_KEY;
 }
@@ -31,6 +33,7 @@ export function resolveProviderFromConfig(
   provider: string | null | undefined,
 ): LlmProvider {
   if (provider === 'replicate') return 'replicate';
+  if (provider === 'groq') return 'groq';
   return provider === 'google' ? 'google' : 'anthropic';
 }
 
@@ -49,6 +52,16 @@ export async function runLlmAgent(opts: RunLlmAgentOptions): Promise<string> {
   }
   if (opts.provider === 'replicate') {
     return runReplicateAgent({
+      systemPrompt: opts.systemPrompt,
+      userMessage: opts.userMessage,
+      model: opts.model,
+      maxTokens: opts.maxTokens,
+      useGoogleSearch: opts.useGoogleSearch,
+      internalFunctions: opts.internalFunctions,
+    });
+  }
+  if (opts.provider === 'groq') {
+    return runGroqAgent({
       systemPrompt: opts.systemPrompt,
       userMessage: opts.userMessage,
       model: opts.model,

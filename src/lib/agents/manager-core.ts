@@ -315,7 +315,7 @@ async function reviseExecute(ctx: AgentSkillContext): Promise<string> {
     return [
       `# Revision requested: ${targetArtifact.title}`,
       '',
-      'Automatic revision requires LLM API key (ANTHROPIC_API_KEY or GEMINI_API_KEY).',
+      'Automatic revision requires LLM API key (ANTHROPIC_API_KEY, GEMINI_API_KEY, REPLICATE_API_TOKEN, or GROQ_API_KEY).',
       '',
       '## Feedback received',
       taskDescription ?? '(no feedback provided)',

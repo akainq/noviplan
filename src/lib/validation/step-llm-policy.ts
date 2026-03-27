@@ -25,24 +25,20 @@ const DEFAULT_TOOL_POLICY: ValidationToolPolicy = { mode: 'inherit_step_defaults
 const DEFAULT_ANTHROPIC_MODEL = 'claude-sonnet-4-20250514';
 const DEFAULT_GOOGLE_MODEL = 'gemini-3.1-flash-lite';
 const DEFAULT_REPLICATE_MODEL = 'meta/meta-llama-3-8b-instruct';
-const STEP_TAGS: StepTag[] = [
-  'segment_persona',
-  'tam_sam_som',
-  'competitors',
-  'unit_economics',
-  'demand_signals',
-  'barriers_risks',
-];
-
-export type ValidationPolicyPreset = 'cheap' | 'balanced' | 'quality_first' | 'replicate_lab';
+const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-20b';
+export type ValidationPolicyTemplate =
+  | 'cheap'
+  | 'balanced'
+  | 'quality_first'
+  | 'replicate_lab'
+  | 'groq_lab';
 
 /**
- * Switch profile here for quick cost/quality experiments.
+ * Optional role templates for fast copy/paste.
+ * They are NOT auto-applied globally: source of truth is VALIDATION_STEP_ROLE_POLICIES matrix below.
  */
-export const ACTIVE_VALIDATION_POLICY_PRESET: ValidationPolicyPreset = 'balanced';
-
-const PRESET_ROLE_POLICIES: Record<
-  ValidationPolicyPreset,
+export const VALIDATION_ROLE_TEMPLATES: Record<
+  ValidationPolicyTemplate,
   Record<ValidationToolRole, ValidationStepRolePolicy>
 > = {
   cheap: {
@@ -116,6 +112,26 @@ const PRESET_ROLE_POLICIES: Record<
       },
     },
   },
+  groq_lab: {
+    executor: {
+      provider: 'groq',
+      model: DEFAULT_GROQ_MODEL,
+      maxTokens: 3072,
+      toolPolicy: {
+        mode: 'override_allowlist',
+        toolIds: ['logical:market_data'],
+      },
+    },
+    critic: {
+      provider: 'groq',
+      model: DEFAULT_GROQ_MODEL,
+      maxTokens: 1536,
+      toolPolicy: {
+        mode: 'override_allowlist',
+        toolIds: ['logical:market_data'],
+      },
+    },
+  },
 };
 
 function cloneRolePolicy(policy: ValidationStepRolePolicy): ValidationStepRolePolicy {
@@ -132,28 +148,35 @@ function cloneRolePolicy(policy: ValidationStepRolePolicy): ValidationStepRolePo
   };
 }
 
-function buildPresetPolicies(
-  preset: ValidationPolicyPreset,
-): Partial<Record<StepTag, ValidationStepPolicyConfig>> {
-  const presetRoles = PRESET_ROLE_POLICIES[preset];
-  const result: Partial<Record<StepTag, ValidationStepPolicyConfig>> = {};
-
-  for (const stepTag of STEP_TAGS) {
-    result[stepTag] = {
-      executor: cloneRolePolicy(presetRoles.executor),
-      critic: cloneRolePolicy(presetRoles.critic),
-    };
-  }
-
-  return result;
+function buildStepPolicyFromTemplate(
+  template: ValidationPolicyTemplate,
+  overrides?: ValidationStepPolicyConfig,
+): ValidationStepPolicyConfig {
+  const base = VALIDATION_ROLE_TEMPLATES[template];
+  return {
+    executor: {
+      ...cloneRolePolicy(base.executor),
+      ...(overrides?.executor ?? {}),
+    },
+    critic: {
+      ...cloneRolePolicy(base.critic),
+      ...(overrides?.critic ?? {}),
+    },
+  };
 }
 
 /**
  * Source of truth for validation experiments.
- * Configure provider/model/tokens/tool allowlist per step tag and role.
+ * Configure provider/model/tokens/tool allowlist per step and role.
+ * This is an explicit matrix: mix any provider/model on any step/role manually.
  */
-export const VALIDATION_STEP_ROLE_POLICIES: Partial<Record<StepTag, ValidationStepPolicyConfig>> = {
-  ...buildPresetPolicies(ACTIVE_VALIDATION_POLICY_PRESET),
+export const VALIDATION_STEP_ROLE_POLICIES: Record<StepTag, ValidationStepPolicyConfig> = {
+  segment_persona: buildStepPolicyFromTemplate('balanced'),
+  tam_sam_som: buildStepPolicyFromTemplate('balanced'),
+  competitors: buildStepPolicyFromTemplate('balanced'),
+  unit_economics: buildStepPolicyFromTemplate('balanced'),
+  demand_signals: buildStepPolicyFromTemplate('balanced'),
+  barriers_risks: buildStepPolicyFromTemplate('balanced'),
 };
 
 export function resolveValidationStepRolePolicy(

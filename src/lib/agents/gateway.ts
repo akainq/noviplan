@@ -148,7 +148,8 @@ export async function runAgentTask(opts: {
     const isRevise = skillId === 'manager.core.revise' && !!targetArtifactId;
     const workspaceEnv = await getWorkspaceEnvMap(idea.workspaceId);
 
-    if (isRevise && hasProviderApiKey(provider)) {
+    const supportsInternalFunctions = provider === 'anthropic' || provider === 'google';
+    if (isRevise && supportsInternalFunctions && hasProviderApiKey(provider)) {
       const revisionCtx = await loadArtifactRevisionContext(ideaId, targetArtifactId);
       if (!revisionCtx) {
         await setIdeaAgentStatus(taskId, ideaId, 'failed', 'Target artifact not found');
@@ -466,13 +467,19 @@ export async function runAgentComment(opts: {
       : 'anthropic';
 
     if (!hasProviderApiKey(provider)) {
+      const missingKeyMessage =
+        provider === 'google'
+          ? 'GEMINI_API_KEY is not configured. Cannot process agent requests.'
+          : provider === 'groq'
+            ? 'GROQ_API_KEY is not configured. Cannot process agent requests.'
+            : provider === 'replicate'
+              ? 'REPLICATE_API_TOKEN is not configured. Cannot process agent requests.'
+              : 'ANTHROPIC_API_KEY is not configured. Cannot process agent requests.';
       await db.insert(comments).values({
         taskId,
         authorId: userId,
         authorType: 'agent',
-        content: provider === 'google'
-          ? 'GEMINI_API_KEY is not configured. Cannot process agent requests.'
-          : 'ANTHROPIC_API_KEY is not configured. Cannot process agent requests.',
+        content: missingKeyMessage,
       });
       return;
     }

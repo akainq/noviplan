@@ -57,4 +57,18 @@ describe('tool resolver', () => {
       'Tool "claude:web_search" is not mapped for replicate provider yet',
     ]);
   });
+
+  it('maps web tools to groq built-in tools mode', () => {
+    const resolved = resolveProviderTools('groq', [
+      'logical:market_data',
+      'claude:web_search',
+      'listProjects',
+    ]);
+
+    expect(resolved.claudeTools).toEqual([]);
+    expect(resolved.useGoogleSearch).toBe(true);
+    expect(resolved.warnings).toEqual([
+      'Tool "logical:market_data" is not mapped for groq provider yet',
+    ]);
+  });
 });

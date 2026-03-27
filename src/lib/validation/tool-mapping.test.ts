@@ -82,10 +82,12 @@ describe('validation tool mapping', () => {
     const anthropicTools = resolveStepToolIds(step4!, 'executor', 'anthropic', policy);
     const googleTools = resolveStepToolIds(step4!, 'executor', 'google', policy);
     const replicateTools = resolveStepToolIds(step4!, 'executor', 'replicate', policy);
+    const groqTools = resolveStepToolIds(step4!, 'executor', 'groq', policy);
 
     expect(anthropicTools).toEqual(['claude:web_search']);
     expect(googleTools).toEqual(['gemini:google_search']);
     expect(replicateTools).toEqual(['logical:market_data', 'logical:review_mining']);
+    expect(groqTools).toEqual(['claude:web_search']);
   });
 });
 

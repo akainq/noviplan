@@ -12,6 +12,7 @@ import {
 } from './tool-mapping';
 import { resolveValidationLlmConfig } from './llm-config';
 import { resolveValidationStepRolePolicy } from './step-llm-policy';
+import { buildPreResearchContext } from './pre-research';
 
 const ACCEPT_THRESHOLD = 0.8;
 
@@ -73,7 +74,7 @@ export async function evaluateStep(
   const geographyLabel = detectGeography(ideaBaseText);
 
   const systemPrompt = buildCriticSystemPrompt(stepDef.checklist, externalSourcesGuidance);
-  const userMessage = buildCriticUserMessage({
+  const baseUserMessage = buildCriticUserMessage({
     ideaTitle,
     ideaDescription: idea?.description ?? null,
     ideaGoal: idea?.goalText ?? null,
@@ -85,6 +86,23 @@ export async function evaluateStep(
     attemptNumber: step.retryCount + 1,
     previousReview,
   });
+  const preResearchContext = await buildPreResearchContext({
+    provider,
+    role: 'critic',
+    stepTag: stepDef.tag,
+    stepTitle: stepDef.title,
+    ideaTitle,
+    ideaDescription: idea?.description ?? null,
+    ideaGoal: idea?.goalText ?? null,
+    externalSourcesGuidance,
+    requestedToolIds: criticToolIds,
+    taskPrompt: stepDef.criticPrompt,
+    artifactContent,
+    toolAdapter,
+  });
+  const userMessage = preResearchContext
+    ? `${baseUserMessage}\n\n${preResearchContext}`
+    : baseUserMessage;
 
   const rawResult = await runLlmAgent({
     provider,
