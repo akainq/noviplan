@@ -106,8 +106,8 @@ function isGroqCompoundModel(model: string): boolean {
   return model.startsWith('groq/compound');
 }
 
-function isGptOssModel(model: string): boolean {
-  return model.startsWith('openai/gpt-oss-');
+function supportsGroqNativeWebTools(model: string): boolean {
+  return isGroqCompoundModel(model);
 }
 
 export async function runGroqAgent(opts: GroqAgentOptions): Promise<string> {
@@ -137,19 +137,16 @@ export async function runGroqAgent(opts: GroqAgentOptions): Promise<string> {
   };
 
   if (useGoogleSearch) {
-    if (isGroqCompoundModel(model)) {
+    if (supportsGroqNativeWebTools(model)) {
       payload.compound_custom = {
         tools: {
           enabled_tools: ['web_search', 'visit_website'],
         },
       };
-    } else if (isGptOssModel(model)) {
-      payload.tools = [{ type: 'browser_search' }];
     } else {
       console.warn(
-        `[groq-engine] model "${model}" has unknown built-in tools support; falling back to browser_search`,
+        `[groq-engine] model "${model}" does not support native web tools in this integration; proceeding without tools`,
       );
-      payload.tools = [{ type: 'browser_search' }];
     }
   }
 
