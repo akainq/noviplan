@@ -2,7 +2,6 @@ import { db } from '@/db';
 import { ideas, validationReviews, validationSteps } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { runLlmAgent } from '@/lib/agents/llm-router';
-import { resolveWorkspaceLlmProvider } from '@/lib/agents/provider-selection';
 import { createToolAdapter } from '@/lib/agents/tool-adapter';
 import { resolveProviderTools } from '@/lib/agents/tool-resolver';
 import { criticVerdictSchema, type CriticVerdict } from '@/lib/validators';
@@ -11,6 +10,7 @@ import {
   buildExternalSourcesGuidance,
   resolveStepToolIds,
 } from './tool-mapping';
+import { resolveValidationLlmConfig } from './llm-config';
 
 const ACCEPT_THRESHOLD = 0.8;
 
@@ -46,7 +46,8 @@ export async function evaluateStep(
     workspaceId,
   });
 
-  const provider = await resolveWorkspaceLlmProvider(workspaceId);
+  const llmConfig = await resolveValidationLlmConfig(workspaceId);
+  const provider = llmConfig.provider;
   const criticToolIds = resolveStepToolIds(stepDef, 'critic', provider);
   const providerTools = resolveProviderTools(provider, criticToolIds);
   const externalSourcesGuidance = buildExternalSourcesGuidance(stepDef);
@@ -86,6 +87,7 @@ export async function evaluateStep(
     useGoogleSearch: providerTools.useGoogleSearch,
     internalFunctions: [],
     toolAdapter,
+    model: llmConfig.model,
     maxTokens: 2048,
   });
 

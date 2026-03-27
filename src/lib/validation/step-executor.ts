@@ -9,7 +9,6 @@ import {
 } from '@/db/schema';
 import { eq, and, inArray, desc } from 'drizzle-orm';
 import { runLlmAgent } from '@/lib/agents/llm-router';
-import { resolveWorkspaceLlmProvider } from '@/lib/agents/provider-selection';
 import { createToolAdapter } from '@/lib/agents/tool-adapter';
 import { resolveProviderTools } from '@/lib/agents/tool-resolver';
 import { getStepDefinition, type ChecklistItem, type StepDefinition } from './step-definitions';
@@ -18,6 +17,7 @@ import {
   buildExternalSourcesGuidance,
   resolveStepToolIds,
 } from './tool-mapping';
+import { resolveValidationLlmConfig } from './llm-config';
 
 export interface ExecuteStepResult {
   artifactId: string;
@@ -78,7 +78,8 @@ export async function executeStep(
     workspaceId: runWithIdea.workspaceId,
   });
 
-  const provider = await resolveWorkspaceLlmProvider(runWithIdea.workspaceId);
+  const llmConfig = await resolveValidationLlmConfig(runWithIdea.workspaceId);
+  const provider = llmConfig.provider;
   const executorToolIds = resolveStepToolIds(stepDef, 'executor', provider);
   const providerTools = resolveProviderTools(provider, executorToolIds);
   const externalSourcesGuidance = buildExternalSourcesGuidance(stepDef);
@@ -108,6 +109,7 @@ export async function executeStep(
     useGoogleSearch: providerTools.useGoogleSearch,
     internalFunctions: [],
     toolAdapter,
+    model: llmConfig.model,
     maxTokens: getExecutorMaxTokens(stepDef.tag),
   });
 
