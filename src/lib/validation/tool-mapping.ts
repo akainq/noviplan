@@ -12,6 +12,7 @@ import type {
 const FALLBACK_PROVIDER_TOOLS: Record<LlmProvider, string[]> = {
   anthropic: ['claude:web_search'],
   google: ['gemini:google_search'],
+  replicate: [],
 };
 
 const EXTERNAL_HINT_TO_CLAUDE_TOOL_IDS: Record<ValidationExternalToolHint, string[]> = {
@@ -143,14 +144,17 @@ const LOGICAL_TOOL_TO_PROVIDER_TOOL_IDS: Record<
   'logical:market_data': {
     anthropic: ['claude:web_search'],
     google: ['gemini:google_search'],
+    replicate: ['logical:market_data'],
   },
   'logical:traffic_intel': {
     anthropic: ['claude:web_search'],
     google: ['gemini:google_search'],
+    replicate: ['logical:traffic_intel'],
   },
   'logical:review_mining': {
     anthropic: ['claude:web_search'],
     google: ['gemini:google_search'],
+    replicate: ['logical:review_mining'],
   },
 };
 
@@ -164,6 +168,7 @@ function resolveRoleDefaultToolIds(
   provider: LlmProvider,
 ): string[] {
   if (role === 'executor') return stepDef.executorTools;
+  if (provider === 'replicate') return [];
   return stepDef.criticTools.filter((toolId) =>
     provider === 'google'
       ? toolId === 'gemini:google_search' || toolId === 'claude:web_search'
@@ -188,6 +193,9 @@ function filterProviderToolIds(
   provider: LlmProvider,
 ): string[] {
   return toolIds.filter((toolId) => {
+    if (provider === 'replicate') {
+      return !toolId.startsWith('gemini:') && !toolId.startsWith('claude:');
+    }
     if (provider === 'google') {
       return (
         toolId.startsWith('gemini:') ||

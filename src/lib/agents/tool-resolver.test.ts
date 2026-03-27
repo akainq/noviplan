@@ -42,4 +42,19 @@ describe('tool resolver', () => {
       'Tool "claude:bash" is not mapped for google provider yet',
     ]);
   });
+
+  it('warns and disables tool routing for replicate provider', () => {
+    const resolved = resolveProviderTools('replicate', [
+      'logical:market_data',
+      'claude:web_search',
+      'listProjects',
+    ]);
+
+    expect(resolved.claudeTools).toEqual([]);
+    expect(resolved.useGoogleSearch).toBe(false);
+    expect(resolved.warnings).toEqual([
+      'Tool "logical:market_data" is not mapped for replicate provider yet',
+      'Tool "claude:web_search" is not mapped for replicate provider yet',
+    ]);
+  });
 });

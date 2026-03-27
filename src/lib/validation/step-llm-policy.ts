@@ -24,6 +24,7 @@ type ValidationStepPolicyConfig = Partial<Record<ValidationToolRole, ValidationS
 const DEFAULT_TOOL_POLICY: ValidationToolPolicy = { mode: 'inherit_step_defaults' };
 const DEFAULT_ANTHROPIC_MODEL = 'claude-sonnet-4-20250514';
 const DEFAULT_GOOGLE_MODEL = 'gemini-3.1-flash-lite';
+const DEFAULT_REPLICATE_MODEL = 'meta/meta-llama-3-8b-instruct';
 const STEP_TAGS: StepTag[] = [
   'segment_persona',
   'tam_sam_som',
@@ -33,7 +34,7 @@ const STEP_TAGS: StepTag[] = [
   'barriers_risks',
 ];
 
-export type ValidationPolicyPreset = 'cheap' | 'balanced' | 'quality_first';
+export type ValidationPolicyPreset = 'cheap' | 'balanced' | 'quality_first' | 'replicate_lab';
 
 /**
  * Switch profile here for quick cost/quality experiments.
@@ -92,6 +93,26 @@ const PRESET_ROLE_POLICIES: Record<
       toolPolicy: {
         mode: 'override_allowlist',
         toolIds: ['claude:web_search'],
+      },
+    },
+  },
+  replicate_lab: {
+    executor: {
+      provider: 'replicate',
+      model: DEFAULT_REPLICATE_MODEL,
+      maxTokens: 4096,
+      toolPolicy: {
+        mode: 'override_allowlist',
+        toolIds: ['logical:market_data'],
+      },
+    },
+    critic: {
+      provider: 'replicate',
+      model: DEFAULT_REPLICATE_MODEL,
+      maxTokens: 2048,
+      toolPolicy: {
+        mode: 'override_allowlist',
+        toolIds: ['logical:market_data'],
       },
     },
   },

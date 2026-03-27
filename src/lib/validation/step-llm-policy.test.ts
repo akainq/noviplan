@@ -13,7 +13,9 @@ describe('validation step llm policy', () => {
   });
 
   it('uses a known active preset with explicit model defaults', () => {
-    expect(['cheap', 'balanced', 'quality_first']).toContain(ACTIVE_VALIDATION_POLICY_PRESET);
+    expect(['cheap', 'balanced', 'quality_first', 'replicate_lab']).toContain(
+      ACTIVE_VALIDATION_POLICY_PRESET,
+    );
     const policy = resolveValidationStepRolePolicy('tam_sam_som', 'critic');
     expect(policy.model).toBeDefined();
   });

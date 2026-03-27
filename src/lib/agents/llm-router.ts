@@ -1,8 +1,9 @@
 import type { ToolAdapter } from './registry';
 import { runClaudeAgent } from './claude-engine';
 import { runGeminiAgent } from './gemini-engine';
+import { runReplicateAgent } from './replicate-engine';
 
-export type LlmProvider = 'anthropic' | 'google';
+export type LlmProvider = 'anthropic' | 'google' | 'replicate';
 
 export interface RunLlmAgentOptions {
   provider: LlmProvider;
@@ -19,6 +20,9 @@ export interface RunLlmAgentOptions {
 }
 
 export function hasProviderApiKey(provider: LlmProvider): boolean {
+  if (provider === 'replicate') {
+    return !!(process.env.REPLICATE_API_TOKEN ?? process.env.REPLICATE_API_KEY);
+  }
   if (provider === 'google') return !!process.env.GEMINI_API_KEY;
   return !!process.env.ANTHROPIC_API_KEY;
 }
@@ -26,6 +30,7 @@ export function hasProviderApiKey(provider: LlmProvider): boolean {
 export function resolveProviderFromConfig(
   provider: string | null | undefined,
 ): LlmProvider {
+  if (provider === 'replicate') return 'replicate';
   return provider === 'google' ? 'google' : 'anthropic';
 }
 
@@ -40,6 +45,16 @@ export async function runLlmAgent(opts: RunLlmAgentOptions): Promise<string> {
       model: opts.model,
       maxIterations: opts.maxIterations,
       maxTokens: opts.maxTokens,
+    });
+  }
+  if (opts.provider === 'replicate') {
+    return runReplicateAgent({
+      systemPrompt: opts.systemPrompt,
+      userMessage: opts.userMessage,
+      model: opts.model,
+      maxTokens: opts.maxTokens,
+      useGoogleSearch: opts.useGoogleSearch,
+      internalFunctions: opts.internalFunctions,
     });
   }
 

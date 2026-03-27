@@ -16,15 +16,22 @@ Built-in presets:
 - `cheap` — minimum cost, both roles on fast Google profile
 - `balanced` — cheap executor + stricter critic
 - `quality_first` — both roles on stricter Anthropic profile
+- `replicate_lab` — both roles on Replicate model for catalog experiments
 
 Key shape:
 
 - `stepTag -> { executor, critic }`
 - each role supports:
-  - `provider?: 'anthropic' | 'google'`
+  - `provider?: 'anthropic' | 'google' | 'replicate'`
   - `model?: string`
   - `maxTokens?: number`
   - `toolPolicy?: { mode: 'inherit_step_defaults' } | { mode: 'override_allowlist'; toolIds: string[] }`
+
+Environment keys:
+
+- `ANTHROPIC_API_KEY`
+- `GEMINI_API_KEY`
+- `REPLICATE_API_TOKEN` (or `REPLICATE_API_KEY`)
 
 ## Examples
 
@@ -68,6 +75,31 @@ tam_sam_som: {
 }
 ```
 
+### Run validation on a Replicate catalog model
+
+```ts
+segment_persona: {
+  executor: {
+    provider: 'replicate',
+    model: 'meta/meta-llama-3-8b-instruct',
+    maxTokens: 4096,
+    toolPolicy: {
+      mode: 'override_allowlist',
+      toolIds: ['logical:market_data'],
+    },
+  },
+  critic: {
+    provider: 'replicate',
+    model: 'meta/meta-llama-3-8b-instruct',
+    maxTokens: 2048,
+    toolPolicy: {
+      mode: 'override_allowlist',
+      toolIds: ['logical:market_data'],
+    },
+  },
+}
+```
+
 ### Override tool allowlist for a role
 
 ```ts
@@ -88,6 +120,7 @@ competitors: {
 - If resolved tools are empty for provider, fallback search is applied:
   - anthropic: `claude:web_search`
   - google: `gemini:google_search`
+- Replicate provider currently runs in plain completion mode (tool calls are not executed yet).
 - Unsupported tools do not fail execution; router emits warnings and continues with available tools.
 
 ## Logical tool ids (future API placeholders)
