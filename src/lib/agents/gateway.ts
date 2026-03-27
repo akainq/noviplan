@@ -214,6 +214,11 @@ export async function runAgentTask(opts: {
     const functions = agentConfig?.functions ?? [];
     const internalFunctions = functions.filter((f) => !f.startsWith('claude:') && !f.startsWith('gemini:'));
     const providerTools = resolveProviderTools(provider, functions);
+    if (providerTools.warnings.length > 0) {
+      console.warn(
+        `[gateway][idea-task] tool routing warnings for ${skillId}: ${providerTools.warnings.join('; ')}`,
+      );
+    }
     const hasProviderTools =
       provider === 'google'
         ? providerTools.useGoogleSearch
@@ -343,6 +348,11 @@ export async function runProjectAgentTask(opts: {
     const functions = agentConfig?.functions ?? [];
     const internalFunctions = functions.filter((f) => !f.startsWith('claude:') && !f.startsWith('gemini:'));
     const providerTools = resolveProviderTools(provider, functions);
+    if (providerTools.warnings.length > 0) {
+      console.warn(
+        `[gateway][project-task] tool routing warnings for ${skillId}: ${providerTools.warnings.join('; ')}`,
+      );
+    }
     const hasProviderTools =
       provider === 'google'
         ? providerTools.useGoogleSearch

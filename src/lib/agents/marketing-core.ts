@@ -69,6 +69,11 @@ async function executeMarketingSkill(ctx: AgentSkillContext): Promise<string> {
   }
 
   const providerTools = resolveProviderTools(provider, ['claude:web_search']);
+  if (providerTools.warnings.length > 0) {
+    console.warn(
+      `[marketing-core] tool routing warnings for ${def.id}: ${providerTools.warnings.join('; ')}`,
+    );
+  }
   const workspaceEnv = await getWorkspaceEnvMap(ctx.workspaceId);
 
   const result = await runLlmAgent({

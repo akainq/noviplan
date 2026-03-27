@@ -11,6 +11,7 @@ import {
   resolveStepToolIds,
 } from './tool-mapping';
 import { resolveValidationLlmConfig } from './llm-config';
+import { resolveValidationStepRolePolicy } from './step-llm-policy';
 
 const ACCEPT_THRESHOLD = 0.8;
 
@@ -47,9 +48,15 @@ export async function evaluateStep(
   });
 
   const llmConfig = await resolveValidationLlmConfig(workspaceId);
-  const provider = llmConfig.provider;
-  const criticToolIds = resolveStepToolIds(stepDef, 'critic', provider);
+  const policy = resolveValidationStepRolePolicy(stepDef.tag, 'critic');
+  const provider = policy.provider ?? llmConfig.provider;
+  const criticToolIds = resolveStepToolIds(stepDef, 'critic', provider, policy.toolPolicy);
   const providerTools = resolveProviderTools(provider, criticToolIds);
+  if (providerTools.warnings.length > 0) {
+    console.warn(
+      `[validation][critic][${stepDef.tag}] tool routing warnings: ${providerTools.warnings.join('; ')}`,
+    );
+  }
   const externalSourcesGuidance = buildExternalSourcesGuidance(stepDef);
   const [idea] = await db
     .select({
@@ -87,8 +94,8 @@ export async function evaluateStep(
     useGoogleSearch: providerTools.useGoogleSearch,
     internalFunctions: [],
     toolAdapter,
-    model: llmConfig.model,
-    maxTokens: 2048,
+    model: policy.model ?? llmConfig.model,
+    maxTokens: policy.maxTokens ?? 2048,
   });
 
   const verdict = parseVerdict(rawResult, stepDef.checklist, step.retryCount + 1);

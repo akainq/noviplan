@@ -5,6 +5,7 @@ import {
   resolveStepToolIds,
   resolveStepClaudeToolIds,
 } from './tool-mapping';
+import type { ValidationToolPolicy } from './step-llm-policy';
 
 describe('validation tool mapping', () => {
   it('keeps role-based tool config for every validation step', () => {
@@ -51,6 +52,38 @@ describe('validation tool mapping', () => {
     expect(guidance).toContain('Google Patents');
     expect(guidance).toContain('Правовые базы');
     expect(guidance).toContain('Реестры лицензий');
+  });
+
+  it('supports override allowlist policy for executor', () => {
+    const step2 = getStepDefinition(2);
+    expect(step2).toBeDefined();
+
+    const policy: ValidationToolPolicy = {
+      mode: 'override_allowlist',
+      toolIds: ['claude:web_fetch'],
+    };
+
+    const anthropicTools = resolveStepToolIds(step2!, 'executor', 'anthropic', policy);
+    const googleTools = resolveStepToolIds(step2!, 'executor', 'google', policy);
+
+    expect(anthropicTools).toEqual(['claude:web_fetch']);
+    expect(googleTools).toEqual(['claude:web_fetch']);
+  });
+
+  it('maps logical tool ids to provider defaults', () => {
+    const step4 = getStepDefinition(4);
+    expect(step4).toBeDefined();
+
+    const policy: ValidationToolPolicy = {
+      mode: 'override_allowlist',
+      toolIds: ['logical:market_data', 'logical:review_mining'],
+    };
+
+    const anthropicTools = resolveStepToolIds(step4!, 'executor', 'anthropic', policy);
+    const googleTools = resolveStepToolIds(step4!, 'executor', 'google', policy);
+
+    expect(anthropicTools).toEqual(['claude:web_search']);
+    expect(googleTools).toEqual(['gemini:google_search']);
   });
 });
 

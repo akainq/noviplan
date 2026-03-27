@@ -18,6 +18,7 @@ import {
   resolveStepToolIds,
 } from './tool-mapping';
 import { resolveValidationLlmConfig } from './llm-config';
+import { resolveValidationStepRolePolicy } from './step-llm-policy';
 
 export interface ExecuteStepResult {
   artifactId: string;
@@ -79,9 +80,20 @@ export async function executeStep(
   });
 
   const llmConfig = await resolveValidationLlmConfig(runWithIdea.workspaceId);
-  const provider = llmConfig.provider;
-  const executorToolIds = resolveStepToolIds(stepDef, 'executor', provider);
+  const policy = resolveValidationStepRolePolicy(stepDef.tag, 'executor');
+  const provider = policy.provider ?? llmConfig.provider;
+  const executorToolIds = resolveStepToolIds(
+    stepDef,
+    'executor',
+    provider,
+    policy.toolPolicy,
+  );
   const providerTools = resolveProviderTools(provider, executorToolIds);
+  if (providerTools.warnings.length > 0) {
+    console.warn(
+      `[validation][executor][${stepDef.tag}] tool routing warnings: ${providerTools.warnings.join('; ')}`,
+    );
+  }
   const externalSourcesGuidance = buildExternalSourcesGuidance(stepDef);
   const ideaContext = await buildIdeaFullContext(runWithIdea.ideaId);
 
@@ -109,8 +121,8 @@ export async function executeStep(
     useGoogleSearch: providerTools.useGoogleSearch,
     internalFunctions: [],
     toolAdapter,
-    model: llmConfig.model,
-    maxTokens: getExecutorMaxTokens(stepDef.tag),
+    model: policy.model ?? llmConfig.model,
+    maxTokens: policy.maxTokens ?? getExecutorMaxTokens(stepDef.tag),
   });
 
   const latestArtifactForStep = await getLatestLinkedArtifact(stepId);

@@ -4,6 +4,10 @@ import type {
   ValidationToolRole,
 } from './step-definitions';
 import type { LlmProvider } from '@/lib/agents/llm-router';
+import type {
+  ValidationLogicalToolId,
+  ValidationToolPolicy,
+} from './step-llm-policy';
 
 const FALLBACK_PROVIDER_TOOLS: Record<LlmProvider, string[]> = {
   anthropic: ['claude:web_search'],
@@ -132,40 +136,95 @@ const EXTERNAL_HINT_ACTION_GUIDE_RU: Record<ValidationExternalToolHint, string> 
     'Проверяй наличие обязательных лицензий/сертификаций и требования к их получению.',
 };
 
+const LOGICAL_TOOL_TO_PROVIDER_TOOL_IDS: Record<
+  ValidationLogicalToolId,
+  Record<LlmProvider, string[]>
+> = {
+  'logical:market_data': {
+    anthropic: ['claude:web_search'],
+    google: ['gemini:google_search'],
+  },
+  'logical:traffic_intel': {
+    anthropic: ['claude:web_search'],
+    google: ['gemini:google_search'],
+  },
+  'logical:review_mining': {
+    anthropic: ['claude:web_search'],
+    google: ['gemini:google_search'],
+  },
+};
+
 function unique<T extends string>(items: T[]): T[] {
   return Array.from(new Set(items));
+}
+
+function resolveRoleDefaultToolIds(
+  stepDef: StepDefinition,
+  role: ValidationToolRole,
+  provider: LlmProvider,
+): string[] {
+  if (role === 'executor') return stepDef.executorTools;
+  return stepDef.criticTools.filter((toolId) =>
+    provider === 'google'
+      ? toolId === 'gemini:google_search' || toolId === 'claude:web_search'
+      : toolId === 'claude:web_search',
+  );
+}
+
+function mapLogicalToolIds(
+  toolIds: string[],
+  provider: LlmProvider,
+): string[] {
+  return toolIds.flatMap((toolId) => {
+    if (toolId in LOGICAL_TOOL_TO_PROVIDER_TOOL_IDS) {
+      return LOGICAL_TOOL_TO_PROVIDER_TOOL_IDS[toolId as ValidationLogicalToolId][provider];
+    }
+    return [toolId];
+  });
+}
+
+function filterProviderToolIds(
+  toolIds: string[],
+  provider: LlmProvider,
+): string[] {
+  return toolIds.filter((toolId) => {
+    if (provider === 'google') {
+      return (
+        toolId.startsWith('gemini:') ||
+        toolId === 'claude:web_search' ||
+        toolId === 'claude:web_fetch'
+      );
+    }
+    return toolId.startsWith('claude:');
+  });
 }
 
 export function resolveStepToolIds(
   stepDef: StepDefinition,
   role: ValidationToolRole,
   provider: LlmProvider,
+  toolPolicy: ValidationToolPolicy = { mode: 'inherit_step_defaults' },
 ): string[] {
   const roleTools =
-    role === 'executor'
-      ? stepDef.executorTools
-      : stepDef.criticTools.filter((toolId) =>
-          provider === 'google'
-            ? toolId === 'gemini:google_search' || toolId === 'claude:web_search'
-            : toolId === 'claude:web_search',
-        );
+    toolPolicy.mode === 'override_allowlist'
+      ? toolPolicy.toolIds
+      : resolveRoleDefaultToolIds(stepDef, role, provider);
   const hintMap =
     provider === 'google'
       ? EXTERNAL_HINT_TO_GOOGLE_TOOL_IDS
       : EXTERNAL_HINT_TO_CLAUDE_TOOL_IDS;
   const mappedByHints =
-    role === 'executor'
+    role === 'executor' && toolPolicy.mode === 'inherit_step_defaults'
       ? stepDef.externalToolHints.flatMap((hint) => hintMap[hint] ?? [])
       : [];
 
-  const merged = unique([...roleTools, ...mappedByHints]).filter((toolId) => {
-    if (provider === 'google') {
-      return toolId.startsWith('gemini:') || toolId === 'claude:web_search' || toolId === 'claude:web_fetch';
-    }
-    return toolId.startsWith('claude:');
-  });
+  const merged = unique([
+    ...mapLogicalToolIds(roleTools, provider),
+    ...mapLogicalToolIds(mappedByHints, provider),
+  ]);
+  const providerToolIds = filterProviderToolIds(merged, provider);
 
-  if (merged.length > 0) return merged;
+  if (providerToolIds.length > 0) return providerToolIds;
   return [...FALLBACK_PROVIDER_TOOLS[provider]];
 }
 

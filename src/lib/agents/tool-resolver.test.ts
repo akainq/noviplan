@@ -11,6 +11,7 @@ describe('tool resolver', () => {
 
     expect(resolved.useGoogleSearch).toBe(false);
     expect(resolved.claudeTools.length).toBe(2);
+    expect(resolved.warnings).toEqual([]);
   });
 
   it('maps search tools to google grounding for google provider', () => {
@@ -21,10 +22,24 @@ describe('tool resolver', () => {
 
     expect(resolved.claudeTools).toEqual([]);
     expect(resolved.useGoogleSearch).toBe(true);
+    expect(resolved.warnings).toEqual([]);
   });
 
   it('does not enable google search when no compatible tool requested', () => {
     const resolved = resolveProviderTools('google', ['listProjects']);
     expect(resolved.useGoogleSearch).toBe(false);
+    expect(resolved.warnings).toEqual([]);
+  });
+
+  it('emits warnings for unsupported provider tools', () => {
+    const resolved = resolveProviderTools('google', [
+      'gemini:google_search',
+      'claude:bash',
+    ]);
+
+    expect(resolved.useGoogleSearch).toBe(true);
+    expect(resolved.warnings).toEqual([
+      'Tool "claude:bash" is not mapped for google provider yet',
+    ]);
   });
 });
