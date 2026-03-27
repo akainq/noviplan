@@ -15,6 +15,8 @@ describe('validation step llm policy', () => {
   it('exposes reusable role templates but resolves from step matrix', () => {
     expect(VALIDATION_ROLE_TEMPLATES.balanced.executor.provider).toBe('google');
     expect(VALIDATION_ROLE_TEMPLATES.balanced.critic.provider).toBe('anthropic');
+    expect(VALIDATION_ROLE_TEMPLATES.deepseek_reasoning.executor.provider).toBe('deepseek');
+    expect(VALIDATION_ROLE_TEMPLATES.deepseek_reasoning.executor.model).toBe('deepseek-reasoner');
 
     const policy = resolveValidationStepRolePolicy('tam_sam_som', 'critic');
     expect(policy.provider).toBeDefined();

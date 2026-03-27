@@ -24,9 +24,16 @@ interface BuildPreResearchContextOptions {
 }
 
 function shouldRunPreResearch(opts: BuildPreResearchContextOptions): boolean {
-  if (opts.provider !== 'replicate' && opts.provider !== 'groq') return false;
+  if (opts.provider !== 'replicate' && opts.provider !== 'groq' && opts.provider !== 'deepseek') return false;
   if (opts.requestedToolIds.length > 0) return true;
   return opts.externalSourcesGuidance.trim().length > 0;
+}
+
+function getProviderLabel(provider: LlmProvider): string {
+  if (provider === 'groq') return 'Groq';
+  if (provider === 'replicate') return 'Replicate';
+  if (provider === 'deepseek') return 'DeepSeek';
+  return provider;
 }
 
 function buildPreResearchUserMessage(opts: BuildPreResearchContextOptions): string {
@@ -96,7 +103,7 @@ export async function buildPreResearchContext(
       const report = await runGooglePreResearch(userMessage, opts.toolAdapter);
       return [
         '## Предварительное исследование (pre-research)',
-        `_Собрано через Gemini search grounding для последующего запуска модели ${opts.provider === 'groq' ? 'Groq' : 'Replicate'}._`,
+        `_Собрано через Gemini search grounding для последующего запуска модели ${getProviderLabel(opts.provider)}._`,
         report,
       ].join('\n\n');
     }
@@ -105,7 +112,7 @@ export async function buildPreResearchContext(
       const report = await runAnthropicPreResearch(userMessage, opts.toolAdapter);
       return [
         '## Предварительное исследование (pre-research)',
-        `_Собрано через Claude web tools для последующего запуска модели ${opts.provider === 'groq' ? 'Groq' : 'Replicate'}._`,
+        `_Собрано через Claude web tools для последующего запуска модели ${getProviderLabel(opts.provider)}._`,
         report,
       ].join('\n\n');
     }

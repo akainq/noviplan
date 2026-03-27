@@ -33,6 +33,7 @@ export async function resolveWorkspaceLlmProvider(
 
   if (hasProviderApiKey('anthropic')) return 'anthropic';
   if (hasProviderApiKey('google')) return 'google';
+  if (hasProviderApiKey('deepseek')) return 'deepseek';
   if (hasProviderApiKey('replicate')) return 'replicate';
   if (hasProviderApiKey('groq')) return 'groq';
   return 'anthropic';
@@ -42,6 +43,7 @@ export function hasAnyLlmApiKeyConfigured(): boolean {
   return (
     hasProviderApiKey('anthropic') ||
     hasProviderApiKey('google') ||
+    hasProviderApiKey('deepseek') ||
     hasProviderApiKey('replicate') ||
     hasProviderApiKey('groq')
   );

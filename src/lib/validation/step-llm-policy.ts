@@ -26,12 +26,14 @@ const DEFAULT_ANTHROPIC_MODEL = 'claude-sonnet-4-20250514';
 const DEFAULT_GOOGLE_MODEL = 'gemini-3.1-flash-lite';
 const DEFAULT_REPLICATE_MODEL = 'meta/meta-llama-3-8b-instruct';
 const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-20b';
+const DEFAULT_DEEPSEEK_MODEL = 'deepseek-reasoner';
 export type ValidationPolicyTemplate =
   | 'cheap'
   | 'balanced'
   | 'quality_first'
   | 'replicate_lab'
-  | 'groq_lab';
+  | 'groq_lab'
+  | 'deepseek_reasoning';
 
 /**
  * Optional role templates for fast copy/paste.
@@ -129,6 +131,23 @@ export const VALIDATION_ROLE_TEMPLATES: Record<
       toolPolicy: {
         mode: 'override_allowlist',
         toolIds: ['logical:market_data'],
+      },
+    },
+  },
+  deepseek_reasoning: {
+    executor: {
+      provider: 'deepseek',
+      model: DEFAULT_DEEPSEEK_MODEL,
+      maxTokens: 4096,
+      toolPolicy: DEFAULT_TOOL_POLICY,
+    },
+    critic: {
+      provider: 'deepseek',
+      model: DEFAULT_DEEPSEEK_MODEL,
+      maxTokens: 2048,
+      toolPolicy: {
+        mode: 'override_allowlist',
+        toolIds: ['claude:web_search'],
       },
     },
   },

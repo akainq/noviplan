@@ -3,8 +3,9 @@ import { runClaudeAgent } from './claude-engine';
 import { runGeminiAgent } from './gemini-engine';
 import { runReplicateAgent } from './replicate-engine';
 import { runGroqAgent } from './groq-engine';
+import { runDeepSeekAgent } from './deepseek-engine';
 
-export type LlmProvider = 'anthropic' | 'google' | 'replicate' | 'groq';
+export type LlmProvider = 'anthropic' | 'google' | 'replicate' | 'groq' | 'deepseek';
 
 export interface RunLlmAgentOptions {
   provider: LlmProvider;
@@ -25,6 +26,7 @@ export function hasProviderApiKey(provider: LlmProvider): boolean {
     return !!(process.env.REPLICATE_API_TOKEN ?? process.env.REPLICATE_API_KEY);
   }
   if (provider === 'groq') return !!process.env.GROQ_API_KEY;
+  if (provider === 'deepseek') return !!process.env.DEEPSEEK_API_KEY;
   if (provider === 'google') return !!process.env.GEMINI_API_KEY;
   return !!process.env.ANTHROPIC_API_KEY;
 }
@@ -34,6 +36,7 @@ export function resolveProviderFromConfig(
 ): LlmProvider {
   if (provider === 'replicate') return 'replicate';
   if (provider === 'groq') return 'groq';
+  if (provider === 'deepseek') return 'deepseek';
   return provider === 'google' ? 'google' : 'anthropic';
 }
 
@@ -68,6 +71,20 @@ export async function runLlmAgent(opts: RunLlmAgentOptions): Promise<string> {
       maxTokens: opts.maxTokens,
       useGoogleSearch: opts.useGoogleSearch,
       internalFunctions: opts.internalFunctions,
+    });
+  }
+  if (opts.provider === 'deepseek') {
+    return runDeepSeekAgent({
+      systemPrompt: opts.systemPrompt,
+      userMessage: opts.userMessage,
+      claudeTools: opts.claudeTools ?? [],
+      useGoogleSearch: opts.useGoogleSearch,
+      internalFunctions: opts.internalFunctions,
+      toolAdapter: opts.toolAdapter,
+      workspaceEnv: opts.workspaceEnv,
+      model: opts.model,
+      maxIterations: opts.maxIterations,
+      maxTokens: opts.maxTokens,
     });
   }
 

@@ -71,4 +71,19 @@ describe('tool resolver', () => {
       'Tool "logical:market_data" is not mapped for groq provider yet',
     ]);
   });
+
+  it('keeps deepseek provider tool routing explicit with warnings', () => {
+    const resolved = resolveProviderTools('deepseek', [
+      'logical:market_data',
+      'claude:web_search',
+      'listProjects',
+    ]);
+
+    expect(resolved.claudeTools).toEqual([]);
+    expect(resolved.useGoogleSearch).toBe(false);
+    expect(resolved.warnings).toEqual([
+      'Tool "logical:market_data" is not mapped for deepseek provider yet',
+      'Tool "claude:web_search" is not mapped for deepseek provider yet',
+    ]);
+  });
 });

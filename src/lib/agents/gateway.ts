@@ -148,7 +148,8 @@ export async function runAgentTask(opts: {
     const isRevise = skillId === 'manager.core.revise' && !!targetArtifactId;
     const workspaceEnv = await getWorkspaceEnvMap(idea.workspaceId);
 
-    const supportsInternalFunctions = provider === 'anthropic' || provider === 'google';
+    const supportsInternalFunctions =
+      provider === 'anthropic' || provider === 'google' || provider === 'deepseek';
     if (isRevise && supportsInternalFunctions && hasProviderApiKey(provider)) {
       const revisionCtx = await loadArtifactRevisionContext(ideaId, targetArtifactId);
       if (!revisionCtx) {
@@ -472,6 +473,8 @@ export async function runAgentComment(opts: {
           ? 'GEMINI_API_KEY is not configured. Cannot process agent requests.'
           : provider === 'groq'
             ? 'GROQ_API_KEY is not configured. Cannot process agent requests.'
+            : provider === 'deepseek'
+              ? 'DEEPSEEK_API_KEY is not configured. Cannot process agent requests.'
             : provider === 'replicate'
               ? 'REPLICATE_API_TOKEN is not configured. Cannot process agent requests.'
               : 'ANTHROPIC_API_KEY is not configured. Cannot process agent requests.';

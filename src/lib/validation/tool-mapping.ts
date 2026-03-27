@@ -14,6 +14,7 @@ const FALLBACK_PROVIDER_TOOLS: Record<LlmProvider, string[]> = {
   google: ['gemini:google_search'],
   replicate: [],
   groq: ['claude:web_search'],
+  deepseek: ['claude:web_search'],
 };
 
 const EXTERNAL_HINT_TO_CLAUDE_TOOL_IDS: Record<ValidationExternalToolHint, string[]> = {
@@ -147,18 +148,21 @@ const LOGICAL_TOOL_TO_PROVIDER_TOOL_IDS: Record<
     google: ['gemini:google_search'],
     replicate: ['logical:market_data'],
     groq: ['claude:web_search'],
+    deepseek: ['claude:web_search'],
   },
   'logical:traffic_intel': {
     anthropic: ['claude:web_search'],
     google: ['gemini:google_search'],
     replicate: ['logical:traffic_intel'],
     groq: ['claude:web_search'],
+    deepseek: ['claude:web_search'],
   },
   'logical:review_mining': {
     anthropic: ['claude:web_search'],
     google: ['gemini:google_search'],
     replicate: ['logical:review_mining'],
     groq: ['claude:web_search'],
+    deepseek: ['claude:web_search'],
   },
 };
 
@@ -206,6 +210,9 @@ function filterProviderToolIds(
         toolId === 'claude:web_search' ||
         toolId === 'claude:web_fetch'
       );
+    }
+    if (provider === 'deepseek') {
+      return false;
     }
     if (provider === 'google') {
       return (
