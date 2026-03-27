@@ -116,3 +116,11 @@ export const VALIDATION_STEP_ROLE_POLICIES = {
   barriers_risks: { ... },
 };
 Если хотите, могу следующим сообщением дать вам готовую матрицу экспериментов на 2 недели (какие шаги и в каком порядке гонять на Replicate/Gemini/Claude, и какие метрики писать в табличку сравнения).
+
+Актуальная схема 
+2. Persona & Demand	Google	gemini-3.1-flash-lite
+3. TAM/SAM/SOM	Groq	deepseek-r1
+4. Competitors	Google	gemini-3.1-flash
+5. Unit Economics	DeepSeek	deepseek-v3.2
+6. Barriers & Risks	Anthropic	claude-3.5-sonnet
+КРИТИК (Все шаги)	Groq	deepseek-r1-distill-70b
