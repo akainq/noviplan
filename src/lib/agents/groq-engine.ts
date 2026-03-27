@@ -70,7 +70,7 @@ async function callGroqResponsesApi(
       });
 
       if (response.ok) {
-        return (await response.json()) as GroqResponsesApiResult;
+        return (await response.json()) as GroqChatCompletionResult;
       }
 
       const body = await response.text();
