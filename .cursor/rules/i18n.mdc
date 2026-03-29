@@ -1,0 +1,37 @@
+---
+description: Internationalization (i18n) patterns — bilingual RU/EN
+globs: src/lib/i18n/**, src/components/i18n/**
+alwaysApply: false
+---
+
+# Internationalization (i18n)
+
+## Setup
+
+- Two locales: `'ru'` (default) and `'en'`
+- Locale detection: cookie `noviplan-locale` → `Accept-Language` header → fallback `ru`
+- All translations in `src/lib/i18n/messages.ts` as typed `MessageKey` catalog
+
+## Adding New Strings
+
+1. Add key to the `messages` object in `src/lib/i18n/messages.ts` with both `ru` and `en` values
+2. The `MessageKey` type auto-updates (derived from the object keys)
+3. Use `t('newKey')` in components
+
+## Usage
+
+```typescript
+// Server Component
+const { t, locale } = await getServerT();
+
+// Client Component
+const { t, locale } = useLocale();
+
+// With interpolation
+t('someKey', { count: 5 })
+```
+
+## API Errors
+
+- `handleApiError` in `api-utils.ts` returns locale-aware error messages
+- `localizeApiError` in `src/lib/i18n/shared.ts` maps RU API messages to EN

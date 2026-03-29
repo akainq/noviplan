@@ -1,9 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { X } from 'lucide-react';
+import { X, User, Bot } from 'lucide-react';
 import { ESTIMATE_UNITS, type EstimateUnit } from '@/lib/estimate';
 import { TiptapEditor } from '@/components/editor/TiptapEditor';
+import { SkillPicker } from '@/components/common/SkillPicker';
+import { useLocale } from '@/components/i18n/LocaleProvider';
+import { cn } from '@/lib/utils';
 
 interface CreateTaskModalProps {
   open: boolean;
@@ -15,29 +18,40 @@ interface CreateTaskModalProps {
     assigneeId?: string;
     estimateValue?: number;
     estimateUnit?: string;
+    executorType?: string;
+    agentSkillId?: string;
   }) => void;
   members?: { id: string; name: string }[];
 }
 
 export function CreateTaskModal({ open, onClose, onSubmit, members = [] }: CreateTaskModalProps) {
+  const { t } = useLocale();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<'low' | 'medium' | 'high' | 'urgent'>('medium');
   const [assigneeId, setAssigneeId] = useState('');
   const [estimateValue, setEstimateValue] = useState('');
   const [estimateUnit, setEstimateUnit] = useState<EstimateUnit>('hours');
+  const [executorType, setExecutorType] = useState<'human' | 'agent'>('human');
+  const [agentSkillId, setAgentSkillId] = useState('manager.core.brainstorm');
+
+  const isAgent = executorType === 'agent';
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!isAgent && !title.trim()) return;
+
+    const finalTitle = isAgent && !title.trim() ? agentSkillId : title.trim();
 
     onSubmit({
-      title: title.trim(),
+      title: finalTitle,
       description: description.trim() || undefined,
       priority,
-      assigneeId: assigneeId || undefined,
-      estimateValue: estimateValue ? parseFloat(estimateValue) : undefined,
-      estimateUnit: estimateValue ? estimateUnit : undefined,
+      assigneeId: !isAgent && assigneeId ? assigneeId : undefined,
+      estimateValue: !isAgent && estimateValue ? parseFloat(estimateValue) : undefined,
+      estimateUnit: !isAgent && estimateValue ? estimateUnit : undefined,
+      executorType,
+      ...(isAgent ? { agentSkillId } : {}),
     });
 
     setTitle('');
@@ -46,6 +60,8 @@ export function CreateTaskModal({ open, onClose, onSubmit, members = [] }: Creat
     setAssigneeId('');
     setEstimateValue('');
     setEstimateUnit('hours');
+    setExecutorType('human');
+    setAgentSkillId('manager.core.brainstorm');
     onClose();
   }
 
@@ -63,6 +79,41 @@ export function CreateTaskModal({ open, onClose, onSubmit, members = [] }: Creat
 
         <form onSubmit={handleSubmit} className="p-6">
           <h2 className="text-lg font-semibold text-[var(--foreground)]">Новая задача</h2>
+
+          <div className="mt-3 flex gap-1">
+            <button
+              type="button"
+              onClick={() => setExecutorType('human')}
+              className={cn(
+                'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+                !isAgent
+                  ? 'bg-[var(--foreground)] text-white'
+                  : 'bg-[var(--hover-bg)] text-[var(--muted)] hover:text-[var(--foreground)]',
+              )}
+            >
+              <User className="h-3.5 w-3.5" />
+              {t('tasks.executorHuman')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setExecutorType('agent')}
+              className={cn(
+                'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+                isAgent
+                  ? 'bg-purple-600 text-white'
+                  : 'bg-[var(--hover-bg)] text-[var(--muted)] hover:text-[var(--foreground)]',
+              )}
+            >
+              <Bot className="h-3.5 w-3.5" />
+              {t('tasks.executorAgent')}
+            </button>
+          </div>
+
+          {isAgent && (
+            <div className="mt-3">
+              <SkillPicker value={agentSkillId} onChange={setAgentSkillId} />
+            </div>
+          )}
 
           <div className="mt-4 space-y-3">
             <div>
@@ -156,7 +207,7 @@ export function CreateTaskModal({ open, onClose, onSubmit, members = [] }: Creat
             </button>
             <button
               type="submit"
-              disabled={!title.trim()}
+              disabled={!isAgent && !title.trim()}
               className="rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white transition-colors hover:opacity-90 disabled:opacity-40"
             >
               Создать

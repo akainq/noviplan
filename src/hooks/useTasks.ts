@@ -33,6 +33,16 @@ export function useTasks({ projectId, sprintId }: UseTasksOptions) {
     fetchTasks();
   }, [fetchTasks]);
 
+  useEffect(() => {
+    const hasRunning = tasks.some(
+      (t) => t.executorType === 'agent' && (t.agentStatus === 'queued' || t.agentStatus === 'running'),
+    );
+    if (!hasRunning) return;
+
+    const interval = setInterval(fetchTasks, 3000);
+    return () => clearInterval(interval);
+  }, [tasks, fetchTasks]);
+
   const createTask = useCallback(
     async (data: {
       title: string;
@@ -43,6 +53,8 @@ export function useTasks({ projectId, sprintId }: UseTasksOptions) {
       sprintId?: string | null;
       estimateValue?: number;
       estimateUnit?: string;
+      executorType?: string;
+      agentSkillId?: string;
     }) => {
       const res = await fetch(`/api/projects/${projectId}/tasks`, {
         method: 'POST',
@@ -54,7 +66,9 @@ export function useTasks({ projectId, sprintId }: UseTasksOptions) {
         setTasks((prev) => [...prev, task]);
         return task;
       }
-      throw new Error('Failed to create task');
+      const errBody = await res.json().catch(() => null);
+      console.error('Failed to create task:', res.status, errBody);
+      throw new Error(errBody?.error ?? 'Failed to create task');
     },
     [projectId],
   );

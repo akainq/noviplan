@@ -1,0 +1,38 @@
+---
+description: Agent system architecture and patterns
+globs: src/lib/agents/**, src/app/api/**/agents/**, src/app/api/**/run/**
+alwaysApply: false
+---
+
+# Agent System
+
+## Architecture
+
+- Agent configs stored in `agent_configs` table (per-workspace)
+- Three source types: `builtin` (manager-core skills), `github`, `acp` (Agent Communication Protocol)
+- Builtin skill IDs: `manager.core.brainstorm`, `manager.core.plan`, `manager.core.execute`
+
+## Runtime Flow
+
+1. Task with `executorType: 'agent'` triggered via `POST /api/ideas/[ideaId]/tasks/[taskId]/run`
+2. `gateway.ts` loads agent config, resolves skill, builds tool adapter
+3. If agent has Claude tools (`claude:bash`, `claude:web_search`) + `ANTHROPIC_API_KEY` → runs via `claude-engine.ts` (Anthropic SDK tool loop)
+4. Otherwise → deterministic `skill.execute()` from `manager-core.ts`
+5. Results saved to `idea_tasks.agentResult`, status updated
+
+## Key Files
+
+- `src/lib/agents/gateway.ts` — orchestrator, entry point for agent runs
+- `src/lib/agents/claude-engine.ts` — Anthropic Claude integration with tool loop
+- `src/lib/agents/claude-tool-defs.ts` — Claude tool definitions
+- `src/lib/agents/claude-tool-handlers.ts` — Tool execution handlers
+- `src/lib/agents/tool-adapter.ts` — Maps function names to DB operations
+- `src/lib/agents/manager-core.ts` — Builtin deterministic skills
+- `src/lib/agents/registry.ts` — Skill registry
+
+## Adding New Agent Functions
+
+1. Add function name to the `functions` list in agent config
+2. Implement handler in `tool-adapter.ts` or `claude-tool-handlers.ts`
+3. Add tool definition in `claude-tool-defs.ts` if it's a Claude tool
+4. Register skill in `registry.ts` if it's a new builtin skill

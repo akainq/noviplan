@@ -1,0 +1,33 @@
+---
+description: React component and UI patterns
+globs: src/components/**/*.tsx, src/app/**/*.tsx
+alwaysApply: false
+---
+
+# React & UI Patterns
+
+## Components
+
+- Functional components only, no class components
+- Feature folders under `src/components/`: `board/`, `idea/`, `diagram/`, `editor/`, `common/`, `layout/`, `i18n/`
+- `'use client'` directive only when component uses hooks, event handlers, or browser APIs
+- Server Components (default) can be `async` and directly call `db`, `auth()`, `getServerT()`
+
+## Styling
+
+- Tailwind CSS 4 utility classes — no CSS modules
+- Use `cn()` from `@/lib/utils` for conditional/merged class names: `cn('base', condition && 'extra')`
+- CSS custom properties defined in `src/app/globals.css` (`--foreground`, `--accent`, etc.)
+- Icons from `lucide-react`
+
+## Data Fetching (Client Components)
+
+- Client components fetch from `/api/...` endpoints via `fetch`
+- No server actions — mutations always go through REST API
+- Use `useEffect` + state for data loading in client components
+
+## i18n in Components
+
+- Server: `const { t, locale } = await getServerT()`
+- Client: `const { t, locale } = useLocale()` from `@/components/i18n/LocaleProvider`
+- All user-facing strings must use `t('messageKey')` — never hardcoded

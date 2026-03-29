@@ -1,0 +1,368 @@
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.screen{padding-bottom:24px}
+.screen.hidden{display:none}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.screen:not(.hidden){animation:fadein .18s ease}
+.topnav{display:flex;gap:6px;padding:0 0 16px;border-bottom:0.5px solid var(--color-border-tertiary);margin-bottom:20px;overflow-x:auto;flex-wrap:nowrap}
+.snav{padding:5px 13px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);font-size:12px;cursor:pointer;background:transparent;color:var(--color-text-secondary);white-space:nowrap;font-family:var(--font-sans)}
+.snav:hover{background:var(--color-background-secondary);color:var(--color-text-primary)}
+.snav.on{background:var(--color-background-secondary);color:var(--color-text-primary);border-color:var(--color-border-secondary)}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:14px 18px;margin-bottom:12px}
+.card.clickable{cursor:pointer}
+.card.clickable:hover{border-color:var(--color-border-secondary)}
+.sec{font-size:11px;font-weight:500;color:var(--color-text-tertiary);letter-spacing:.07em;text-transform:uppercase;margin:20px 0 10px}
+.sec:first-child{margin-top:0}
+.badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:var(--border-radius-md);font-size:11px;font-weight:500;line-height:1.6}
+.bg{background:#E1F5EE;color:#085041}
+.ba{background:#FAEEDA;color:#633806}
+.bb{background:#E6F1FB;color:#0C447C}
+.bp{background:#FBEAF0;color:#72243E}
+.bgr{background:#EAF3DE;color:#27500A}
+.btn{padding:7px 15px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);cursor:pointer;font-size:13px;background:transparent;color:var(--color-text-primary);font-family:var(--font-sans)}
+.btn:hover{background:var(--color-background-secondary)}
+.btnp{background:var(--color-text-primary);color:var(--color-background-primary);border-color:transparent}
+.btnp:hover{opacity:.82}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.field{margin-bottom:14px}
+label{font-size:12px;color:var(--color-text-secondary);display:block;margin-bottom:4px}
+input[type=text],textarea{width:100%;padding:8px 12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:13px;font-family:var(--font-sans);background:var(--color-background-primary);color:var(--color-text-primary)}
+textarea{resize:vertical;min-height:72px}
+.trow{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.trow:last-child{border-bottom:none}
+.kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kcol{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px;min-height:140px}
+.kcol-title{font-size:11px;font-weight:500;color:var(--color-text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em}
+.kcard{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:9px;margin-bottom:7px;cursor:pointer;font-size:12px}
+.kcard:hover{border-color:var(--color-border-secondary)}
+.strack{display:flex;flex-direction:column}
+.sitem{display:flex;gap:12px;padding:11px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.sitem:last-child{border-bottom:none}
+.sdot{width:26px;height:26px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;margin-top:1px}
+.sdone .sdot{background:#1D9E75;color:#E1F5EE}
+.sact .sdot{background:var(--color-text-primary);color:var(--color-background-primary)}
+.stodo .sdot{background:var(--color-background-secondary);color:var(--color-text-secondary)}
+.mcard{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;flex:1}
+.mval{font-size:22px;font-weight:500;margin-bottom:2px}
+.mlbl{font-size:12px;color:var(--color-text-secondary)}
+.dbox{border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:16px;margin:14px 0;text-align:center;background:var(--color-background-secondary)}
+.ctx{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:9px 13px;margin-bottom:14px;font-size:12px;color:var(--color-text-secondary);line-height:1.6}
+.ritem{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:12px}
+.ritem:last-child{border-bottom:none}
+.pbar{height:4px;border-radius:2px;background:var(--color-border-tertiary);overflow:hidden;margin-top:6px}
+.pbar-fill{height:100%;background:#1D9E75;border-radius:2px;transition:width .3s}
+</style>
+
+<div style="padding:1rem 0;max-width:720px">
+<div class="topnav" id="nav">
+  <button class="snav on" onclick="go(0)">Дашборд</button>
+  <button class="snav" onclick="go(1)">Паспорт идеи</button>
+  <button class="snav" onclick="go(2)">Оценка идеи</button>
+  <button class="snav" onclick="go(3)">Recurent Track</button>
+  <button class="snav" onclick="go(4)">Проект / Kanban</button>
+</div>
+
+<!-- S0: Dashboard -->
+<div id="s0" class="screen">
+  <div class="row" style="margin-bottom:14px">
+    <div class="mcard"><div class="mval" id="d-ideas">4</div><div class="mlbl">Идей в работе</div></div>
+    <div class="mcard"><div class="mval">2</div><div class="mlbl">Активных проекта</div></div>
+    <div class="mcard"><div class="mval">7</div><div class="mlbl">Артефактов</div></div>
+  </div>
+  <div class="sec">Воронка системы</div>
+  <div class="card clickable" onclick="go(1)">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div><div style="font-size:14px;font-weight:500;margin-bottom:3px">Уровень 1 — Инициация</div><div style="font-size:12px;color:var(--color-text-secondary)">Паспорт идеи → Goal → Идея</div></div>
+      <span class="badge bg">Вход</span>
+    </div>
+  </div>
+  <div class="card clickable" onclick="go(2)">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div><div style="font-size:14px;font-weight:500;margin-bottom:3px">Уровень 2 — Оценка идеи</div><div style="font-size:12px;color:var(--color-text-secondary)">Задачи → Комментарии → Артефакты → Решение о переходе</div></div>
+      <span class="badge ba">Фильтр</span>
+    </div>
+  </div>
+  <div class="card clickable" onclick="go(4)">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div><div style="font-size:14px;font-weight:500;margin-bottom:3px">Уровень 3 — Исполнение проекта</div><div style="font-size:12px;color:var(--color-text-secondary)">Kanban → Человек / Агент → Статус готовности</div></div>
+      <span class="badge bb">Проект</span>
+    </div>
+  </div>
+  <div class="sec">Текущие идеи</div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div><div style="font-size:13px;font-weight:500">AiHunt</div><div style="font-size:12px;color:var(--color-text-secondary)">Автоматический поиск продуктов на Product Hunt</div></div>
+      <div style="display:flex;gap:6px;align-items:center"><span class="badge ba">MVP I</span><button class="btn" onclick="go(3)" style="padding:4px 10px;font-size:11px">Track</button></div>
+    </div>
+    <div class="pbar"><div class="pbar-fill" style="width:42%"></div></div>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div><div style="font-size:13px;font-weight:500">Rustext</div><div style="font-size:12px;color:var(--color-text-secondary)">Генерация текстов для русскоязычного рынка</div></div>
+      <div style="display:flex;gap:6px;align-items:center"><span class="badge bgr">MVP III</span><button class="btn" onclick="go(4)" style="padding:4px 10px;font-size:11px">Kanban</button></div>
+    </div>
+    <div class="pbar"><div class="pbar-fill" style="width:78%"></div></div>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div><div style="font-size:13px;font-weight:500">Legal Tracker</div><div style="font-size:12px;color:var(--color-text-secondary)">Отслеживание правовых изменений для бизнеса</div></div>
+      <div style="display:flex;gap:6px;align-items:center"><span class="badge bb">Оценка</span></div>
+    </div>
+    <div class="pbar"><div class="pbar-fill" style="width:20%"></div></div>
+  </div>
+  <div style="margin-top:16px"><button class="btn btnp" onclick="go(1)">+ Создать идею</button></div>
+</div>
+
+<!-- S1: Idea Passport -->
+<div id="s1" class="screen hidden">
+  <div class="sec">Уровень 1 — Инициация</div>
+  <div style="font-size:18px;font-weight:500;margin-bottom:4px">Паспорт идеи</div>
+  <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:20px">Первичное описание и формализация</div>
+  <div class="field"><label>Название идеи</label><input type="text" id="f-title" value="Legal Tracker" /></div>
+  <div class="field"><label>Описание</label><textarea id="f-desc">Сервис для отслеживания правовых изменений и автоматической генерации уведомлений для бизнеса. Интеграция с базами Гарант и КонсультантПлюс.</textarea></div>
+  <div class="field"><label>Goal — верхнеуровневая цель</label><input type="text" id="f-goal" value="Снизить правовые риски для бизнеса на 80%" /></div>
+  <div class="sec">Требования</div>
+  <div class="card">
+    <div style="display:flex;flex-direction:column;gap:7px">
+      <div style="display:flex;gap:8px;align-items:center"><span style="width:7px;height:7px;border-radius:50%;background:#D4537E;flex-shrink:0"></span><span style="font-size:13px">Интеграция с правовыми базами (Гарант, КонсультантПлюс)</span></div>
+      <div style="display:flex;gap:8px;align-items:center"><span style="width:7px;height:7px;border-radius:50%;background:#D4537E;flex-shrink:0"></span><span style="font-size:13px">Push-уведомления в мобильном приложении</span></div>
+      <div style="display:flex;gap:8px;align-items:center"><span style="width:7px;height:7px;border-radius:50%;background:#D4537E;flex-shrink:0"></span><span style="font-size:13px">API для корпоративных клиентов</span></div>
+    </div>
+  </div>
+  <div class="sec">Роли в проекте</div>
+  <div class="card">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;justify-content:space-between"><span style="font-size:13px;font-weight:500">Product Owner</span><span style="font-size:12px;color:var(--color-text-secondary)">Стратегия и видение</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="font-size:13px;font-weight:500">Legal Analyst</span><span style="font-size:12px;color:var(--color-text-secondary)">Экспертиза в праве</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="font-size:13px;font-weight:500">AI Agent</span><span style="font-size:12px;color:var(--color-text-secondary)">Парсинг и анализ документов</span></div>
+    </div>
+  </div>
+  <div class="row" style="margin-top:18px"><button class="btn" onclick="go(0)">Назад</button><button class="btn btnp" onclick="applyPassport()">Создать идею →</button></div>
+</div>
+
+<!-- S2: Idea Evaluation -->
+<div id="s2" class="screen hidden">
+  <div class="sec">Уровень 2 — Оценка идеи</div>
+  <div class="card" style="margin-bottom:14px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div><div style="font-size:16px;font-weight:500;margin-bottom:4px" id="e-title">Legal Tracker</div><div style="font-size:12px;color:var(--color-text-secondary)" id="e-goal">Goal: Снизить правовые риски для бизнеса на 80%</div></div>
+      <span class="badge ba">Оценка</span>
+    </div>
+  </div>
+  <div class="sec">Задачи</div>
+  <div class="card"><div id="tlist"></div><button class="btn" onclick="addTask()" style="margin-top:10px;font-size:12px;padding:5px 12px">+ Задача</button></div>
+  <div class="sec">Артефакты</div>
+  <div class="card">
+    <div style="display:flex;flex-direction:column;gap:9px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:13px;font-weight:500">Анализ рынка</div><div style="font-size:11px;color:var(--color-text-secondary)">TAM/SAM, конкуренты, барьеры</div></div><span class="badge bb">Документ</span></div>
+      <div style="border-top:0.5px solid var(--color-border-tertiary);padding-top:9px;display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:13px;font-weight:500">Техническая оценка</div><div style="font-size:11px;color:var(--color-text-secondary)">Стек, интеграции, риски, сроки</div></div><span class="badge bb">Документ</span></div>
+      <div style="border-top:0.5px solid var(--color-border-tertiary);padding-top:9px;display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:13px;font-weight:500">Финансовая модель</div><div style="font-size:11px;color:var(--color-text-secondary)">Unit-экономика, маржинальность</div></div><span class="badge ba">Черновик</span></div>
+    </div>
+  </div>
+  <div class="sec">Контекст → передаётся в проект</div>
+  <div class="ctx">Цель: Снизить правовые риски на 80% · Интеграция Гарант/КонсультантПлюс · API для корпораций · Аудитория: юридические отделы B2B</div>
+  <div class="dbox">
+    <div style="font-size:13px;font-weight:500;margin-bottom:12px">Переходить в проект?</div>
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button class="btn btnp" onclick="go(3)" id="btn-yes">Да — открыть проект →</button>
+      <button class="btn" onclick="stopIdea()">Нет — остановить</button>
+    </div>
+    <div id="stop-msg" style="display:none;margin-top:10px;font-size:12px;color:var(--color-text-secondary)">Идея переведена в статус «Закрыто». Артефакты сохранены в архив.</div>
+  </div>
+  <div class="row" style="margin-top:4px"><button class="btn" onclick="go(1)">Назад</button></div>
+</div>
+
+<!-- S3: Recurent Track -->
+<div id="s3" class="screen hidden">
+  <div class="sec">Recurent Track</div>
+  <div style="font-size:18px;font-weight:500;margin-bottom:3px" id="rt-title">AiHunt</div>
+  <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:18px">Автоматический поиск продуктов на Product Hunt</div>
+  <div class="strack">
+    <div class="sitem sdone">
+      <div class="sdot">+</div>
+      <div><div style="font-size:13px;font-weight:500;margin-bottom:3px">Идея</div><div style="font-size:12px;color:var(--color-text-secondary)">Brainstorm, Proof of Concept, комментарии стейкхолдеров</div><div style="margin-top:6px;display:flex;gap:5px"><span class="badge bgr">Бриф</span><span class="badge bgr">PoC</span></div></div>
+    </div>
+    <div class="sitem sdone">
+      <div class="sdot">+</div>
+      <div><div style="font-size:13px;font-weight:500;margin-bottom:3px">Валидация</div><div style="font-size:12px;color:var(--color-text-secondary)">Анализ рынка, ниши, техфизимость, барьеры, лендинг</div><div style="margin-top:6px;display:flex;gap:5px"><span class="badge bgr">Рынок</span><span class="badge bgr">Лендинг</span><span class="badge bgr">Барьеры</span></div></div>
+    </div>
+    <div class="sitem sact">
+      <div class="sdot">•</div>
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px"><div style="font-size:13px;font-weight:500">MVP I</div><span class="badge ba">Текущий</span></div>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px">Создание продукта, тест гипотез, измерение интереса рынка</div>
+        <div style="display:flex;flex-direction:column;gap:7px;font-size:12px">
+          <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" checked disabled /><span style="color:var(--color-text-secondary);text-decoration:line-through">Запустить парсер Product Hunt</span></label>
+          <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" checked disabled /><span style="color:var(--color-text-secondary);text-decoration:line-through">Тест на 100 пользователях</span></label>
+          <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="mvp1c" onchange="checkMVP1()" /><span>Метрика интереса &gt; 40%</span></label>
+        </div>
+        <div id="pivot-box" style="display:none" class="dbox" style="margin-top:10px">
+          <div style="font-size:12px;font-weight:500;margin-bottom:10px">Метрики MVP I достигнуты?</div>
+          <div style="display:flex;gap:8px;justify-content:center">
+            <button class="btn btnp" onclick="advanceMVP()" style="font-size:12px;padding:5px 12px">Да → перейти к MVP II</button>
+            <button class="btn" onclick="alert('Идея переведена в Pivot. Зафиксировано в меморандуме.')" style="font-size:12px;padding:5px 12px">Pivot / Закрыть</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sitem stodo" id="mvp2-item">
+      <div class="sdot">3</div>
+      <div><div style="font-size:13px;font-weight:500;margin-bottom:3px">MVP II</div><div style="font-size:12px;color:var(--color-text-secondary)">Custdev интервью, формирование аудитории, B2B/B2C анализ</div></div>
+    </div>
+    <div class="sitem stodo">
+      <div class="sdot">4</div>
+      <div><div style="font-size:13px;font-weight:500;margin-bottom:3px">MVP III</div><div style="font-size:12px;color:var(--color-text-secondary)">Product Hunt-запуск, упаковка, маркетинг, прогноз маржи</div></div>
+    </div>
+    <div class="sitem stodo">
+      <div class="sdot">→</div>
+      <div><div style="font-size:13px;font-weight:500;margin-bottom:3px">Выход</div><div style="font-size:12px;color:var(--color-text-secondary)">Меморандум: уникальность, метрики, команда, бизнес-план</div></div>
+    </div>
+  </div>
+  <div class="row" style="margin-top:20px"><button class="btn" onclick="go(2)">Назад</button><button class="btn btnp" onclick="go(4)">Открыть проект →</button></div>
+</div>
+
+<!-- S4: Project / Kanban -->
+<div id="s4" class="screen hidden">
+  <div class="sec">Уровень 3 — Исполнение проекта</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div><div style="font-size:18px;font-weight:500;margin-bottom:2px">Legal Tracker</div><div style="font-size:12px;color:var(--color-text-secondary)">MVP I · <span id="rpct">40%</span> готово</div></div>
+    <span class="badge ba" id="rbadge">В работе</span>
+  </div>
+  <div class="ctx"><span style="font-weight:500;color:var(--color-text-primary)">Контекст из идеи:</span> Снизить правовые риски на 80% · Интеграция Гарант / КонсультантПлюс · API для корпораций</div>
+  <div class="kgrid">
+    <div class="kcol" id="col-todo">
+      <div class="kcol-title">К работе</div>
+      <div class="kcard" onclick="moveKard(this,'col-doing')"><div style="font-weight:500;margin-bottom:6px">API интеграция Гарант</div><div style="display:flex;justify-content:space-between"><span class="badge bb">Агент</span><span style="font-size:10px;color:var(--color-text-secondary)">3 дня</span></div></div>
+      <div class="kcard" onclick="moveKard(this,'col-doing')"><div style="font-weight:500;margin-bottom:6px">Дизайн уведомлений</div><div style="display:flex;justify-content:space-between"><span class="badge bg">Человек</span><span style="font-size:10px;color:var(--color-text-secondary)">2 дня</span></div></div>
+    </div>
+    <div class="kcol" id="col-doing">
+      <div class="kcol-title">В процессе</div>
+      <div class="kcard" onclick="moveKard(this,'col-done')"><div style="font-weight:500;margin-bottom:6px">Парсер правовых актов</div><div style="display:flex;justify-content:space-between"><span class="badge bb">Агент</span><span style="font-size:10px;color:var(--color-text-secondary)">5 дней</span></div></div>
+      <div class="kcard" onclick="moveKard(this,'col-done')"><div style="font-weight:500;margin-bottom:6px">Custdev интервью ×10</div><div style="display:flex;justify-content:space-between"><span class="badge bg">Человек</span><span style="font-size:10px;color:var(--color-text-secondary)">1 нед</span></div></div>
+    </div>
+    <div class="kcol" id="col-done">
+      <div class="kcol-title">Готово</div>
+      <div class="kcard"><div style="font-weight:500;margin-bottom:6px">Лендинг страница</div><div style="display:flex;justify-content:space-between"><span class="badge bg">Человек</span><span class="badge bgr">Готово</span></div></div>
+      <div class="kcard"><div style="font-weight:500;margin-bottom:6px">Анализ конкурентов</div><div style="display:flex;justify-content:space-between"><span class="badge bb">Агент</span><span class="badge bgr">Готово</span></div></div>
+    </div>
+  </div>
+  <div style="font-size:11px;color:var(--color-text-secondary);margin:8px 0 16px">Кликните на карточку, чтобы переместить в следующую колонку</div>
+  <div class="sec">Статус готовности</div>
+  <div class="card">
+    <div id="rlist">
+      <div class="ritem"><span>Все гипотезы проверены</span><input type="checkbox" id="rc1" onchange="recalc()" /></div>
+      <div class="ritem"><span>Аудитория описана и подтверждена</span><input type="checkbox" id="rc2" onchange="recalc()" /></div>
+      <div class="ritem"><span>Финансовая модель посчитана</span><input type="checkbox" id="rc3" onchange="recalc()" /></div>
+      <div class="ritem"><span>Первые 1000 пользователей</span><input type="checkbox" id="rc4" onchange="recalc()" /></div>
+      <div class="ritem"><span>Продуктовый роадмэп готов</span><input type="checkbox" id="rc5" onchange="recalc()" /></div>
+    </div>
+    <div class="pbar" style="margin-top:12px"><div class="pbar-fill" id="rbar" style="width:40%"></div></div>
+    <div id="ready-msg" style="display:none;margin-top:10px;font-size:12px;padding:8px 12px;background:#EAF3DE;color:#27500A;border-radius:var(--border-radius-md)">Готово к переходу на следующую стадию Recurent Track.</div>
+  </div>
+  <div class="row" style="margin-top:16px"><button class="btn" onclick="go(3)">Назад</button><button class="btn btnp" onclick="go(0)">На дашборд →</button></div>
+</div>
+
+</div>
+
+<script>
+var tasks = [
+  {id:1,text:'Анализ правового рынка',comment:'Фокус на B2B сегмент',art:true,done:true},
+  {id:2,text:'Техническая оценка интеграций',comment:'Гарант + КонсультантПлюс API',art:true,done:false},
+  {id:3,text:'Custdev с 5 компаниями',comment:'Юридические отделы, 30-60 мин',art:false,done:false}
+];
+
+function renderTasks(){
+  var el=document.getElementById('tlist');
+  if(!el)return;
+  el.innerHTML=tasks.map(function(t){
+    return '<div class="trow">'+
+      '<input type="checkbox"'+(t.done?' checked':'')+' onchange="tog('+t.id+',this)" style="margin-top:2px" />'+
+      '<div style="flex:1;min-width:0">'+
+        '<div style="font-size:13px;font-weight:'+(t.done?400:500)+';color:var(--color-text-'+(t.done?'secondary':'primary')+')'+
+          (t.done?';text-decoration:line-through':'')+';margin-bottom:2px">'+t.text+'</div>'+
+        '<div style="font-size:11px;color:var(--color-text-secondary)">'+t.comment+'</div>'+
+      '</div>'+
+      '<span class="badge '+(t.art?'bb':'')+'" style="font-size:10px;cursor:pointer;flex-shrink:0" onclick="togArt('+t.id+')">'+
+        (t.art?'В артефакт':'Пропустить')+'</span>'+
+    '</div>';
+  }).join('');
+}
+
+function tog(id,el){tasks.forEach(function(t){if(t.id===id)t.done=el.checked});renderTasks()}
+function togArt(id){tasks.forEach(function(t){if(t.id===id)t.art=!t.art});renderTasks()}
+function addTask(){
+  var v=prompt('Название задачи:');
+  if(v&&v.trim()){tasks.push({id:tasks.length+1,text:v.trim(),comment:'',art:false,done:false});renderTasks()}
+}
+
+function go(n){
+  document.querySelectorAll('.screen').forEach(function(s,i){s.classList.toggle('hidden',i!==n)});
+  document.querySelectorAll('.snav').forEach(function(b,i){b.classList.toggle('on',i===n)});
+}
+
+function applyPassport(){
+  var t=document.getElementById('f-title').value||'Новая идея';
+  var g=document.getElementById('f-goal').value||'';
+  var et=document.getElementById('e-title');var eg=document.getElementById('e-goal');
+  if(et)et.textContent=t;if(eg)eg.textContent='Goal: '+g;
+  go(2);
+}
+
+function stopIdea(){
+  document.getElementById('stop-msg').style.display='block';
+  document.getElementById('btn-yes').style.display='none';
+}
+
+function checkMVP1(){
+  var pb=document.getElementById('pivot-box');
+  if(pb)pb.style.display=document.getElementById('mvp1c').checked?'block':'none';
+}
+
+function advanceMVP(){
+  var el=document.getElementById('mvp2-item');
+  if(el){el.className='sitem sact';el.querySelector('.sdot').textContent='•'}
+  document.getElementById('pivot-box').style.display='none';
+}
+
+function moveKard(el,targetId){
+  var target=document.getElementById(targetId);
+  if(!target||el.parentElement.id===targetId)return;
+  var th=target.querySelector('.kcol-title');
+  target.insertBefore(el,th?th.nextSibling:null);
+  if(targetId==='col-done'){
+    var bs=el.querySelectorAll('.badge');
+    var lb=bs[bs.length-1];
+    if(lb&&lb.textContent!=='Готово'){lb.className='badge bgr';lb.textContent='Готово'}
+  }
+  updKanban();
+}
+
+function updKanban(){
+  var done=document.getElementById('col-done').querySelectorAll('.kcard').length;
+  var total=document.querySelectorAll('.kcard').length;
+  var p=Math.round(done/total*100);
+  document.getElementById('rpct').textContent=p+'%';
+  document.getElementById('rbar').style.width=p+'%';
+  var b=document.getElementById('rbadge');
+  if(p>=80){b.textContent='Готово к MVP II';b.className='badge bgr'}
+  else if(p>=40){b.textContent='В работе';b.className='badge ba'}
+  else{b.textContent='Начало';b.className='badge bp'}
+}
+
+function recalc(){
+  var ids=['rc1','rc2','rc3','rc4','rc5'];
+  var d=ids.filter(function(id){return document.getElementById(id).checked}).length;
+  var p=Math.round(d/ids.length*100);
+  document.getElementById('rpct').textContent=p+'%';
+  document.getElementById('rbar').style.width=p+'%';
+  var b=document.getElementById('rbadge');
+  if(p>=80){b.textContent='Готово к MVP II';b.className='badge bgr';document.getElementById('ready-msg').style.display='block'}
+  else if(p>=40){b.textContent='В работе';b.className='badge ba';document.getElementById('ready-msg').style.display='none'}
+  else{b.textContent='Начало';b.className='badge bp';document.getElementById('ready-msg').style.display='none'}
+}
+
+document.addEventListener('DOMContentLoaded',function(){
+  renderTasks();
+  document.querySelectorAll('.screen').forEach(function(s,i){if(i!==0)s.classList.add('hidden')});
+});
+</script>

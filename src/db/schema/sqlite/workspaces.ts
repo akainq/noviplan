@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import { users } from './users';
 import { sqliteTimestamp, sqliteUuid } from './helpers';
 
@@ -9,6 +9,7 @@ export const workspaces = sqliteTable('workspaces', {
   id: sqliteUuid('id').primaryKey().notNull(),
   name: text('name').notNull(),
   slug: text('slug').notNull().unique(),
+  ideaCounter: integer('idea_counter').notNull().default(0),
   createdAt: sqliteTimestamp('created_at').notNull(),
 });
 

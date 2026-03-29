@@ -1,0 +1,42 @@
+---
+description: Patterns for Next.js API route handlers
+globs: src/app/api/**/route.ts
+alwaysApply: false
+---
+
+# API Route Handler Patterns
+
+## Standard Structure
+
+```typescript
+import { NextRequest } from 'next/server';
+import { db } from '@/db';
+import { requireAuth, requireWorkspaceMember, jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
+import { someSchema } from '@/lib/validators';
+
+export async function POST(req: NextRequest) {
+  try {
+    const session = await requireAuth();
+    const body = await req.json();
+
+    const parsed = someSchema.safeParse(body);
+    if (!parsed.success) return jsonError('Некорректные данные', 400);
+
+    // ... business logic with Drizzle ...
+
+    return jsonOk(result, 201);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+```
+
+## Rules
+
+- Wrap entire handler body in `try/catch`, always call `handleApiError(error)` in catch
+- Use `requireAuth()` for authentication — throws `AuthError` (401)
+- Use `requireWorkspaceMember(workspaceId, userId)` / `requireWorkspaceOwner(...)` for authorization — throws `ForbiddenError` (403)
+- Validate request body with Zod schemas from `@/lib/validators` using `.safeParse()`
+- Return responses via `jsonOk(data, status)` and `jsonError(message, status)`
+- Keep Zod schemas centralized in `src/lib/validators.ts`
+- Dynamic route params come from second argument: `(_req, { params })` — await `params` in Next.js 16

@@ -1,0 +1,1 @@
+ALTER TABLE "comments" ADD COLUMN "author_type" "author_type" DEFAULT 'human';

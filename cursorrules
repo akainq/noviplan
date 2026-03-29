@@ -1,0 +1,295 @@
+# Noviplan — Idea Management Layer
+# Контекст: Добавляем Уровни 1 (Инициация) и 2 (Оценка) поверх существующего проект-трекера
+
+## Что такое Noviplan
+
+Noviplan — минималистичная система управления проектами: workspaces, projects, Kanban-доска, backlog, спринты, задачи, оценки, тайм-трекинг, теги. Это **Уровень 3 (Исполнение)** в нашей архитектуре. Мы добавляем два верхних уровня.
+
+## Стек
+
+- **Runtime**: Next.js 16 (App Router), React 19, TypeScript strict
+- **ORM**: Drizzle ORM 0.45+ (PostgreSQL + SQLite dual support)
+- **Auth**: NextAuth v5 (JWT strategy, Credentials + Google)
+- **UI**: Tailwind CSS 4, Lucide React, @dnd-kit, TipTap editor
+- **Validation**: Zod 4
+- **Package manager**: Bun
+- **БД**: PostgreSQL (production) / SQLite (dev/standalone)
+- **i18n**: Кастомная система с `ru` и `en` (src/lib/i18n/messages.ts + LocaleProvider + getServerT)
+
+## Архитектура системы — три уровня
+
+```
+Уровень 1 — Инициация идеи
+  Паспорт идеи → Goal → Идея
+
+Уровень 2 — Оценка идеи
+  Идея → Задачи → Комментарии → Артефакты → Контекст
+  Точка решения: [Переходить в проект?] → Да/Нет
+
+Уровень 3 — Исполнение проекта (УЖЕ ЕСТЬ в Noviplan)
+  Проект → Kanban → Задачи → Спринты → Исполнение
+```
+
+Ключевой переход: Идея **превращается** в Проект (promote). Создаётся Project (существующая сущность Noviplan) с наследованием контекста.
+
+---
+
+## КРИТИЧНО: Dual Schema (PG + SQLite)
+
+Каждая таблица описывается **дважды**:
+- `src/db/schema/<table>.ts` — PostgreSQL (pgTable, uuid, varchar, pgEnum, timestamp)
+- `src/db/schema/sqlite/<table>.ts` — SQLite (sqliteTable, text, integer + хелперы)
+
+### Маппинг типов PG → SQLite:
+| PostgreSQL | SQLite |
+|------------|--------|
+| `uuid('id').primaryKey().defaultRandom()` | `sqliteUuid('id').primaryKey().notNull()` |
+| `varchar('name', { length: 255 })` | `text('name')` |
+| `text('desc')` | `text('desc')` |
+| `timestamp('at').defaultNow().notNull()` | `sqliteTimestamp('at').notNull()` |
+| `date('d')` | `sqliteDate('d')` |
+| `boolean('f').default(false)` | `sqliteBoolean('f').default(false)` |
+| `integer('n')` | `integer('n')` |
+| `pgEnum('status', ['a','b'])` → column | `text('status', { enum: ['a','b'] as const })` |
+
+SQLite хелперы импортируются из `./helpers`:
+```typescript
+import { sqliteUuid, sqliteTimestamp, sqliteDate, sqliteBoolean } from './helpers';
+```
+
+### Экспорт (критичный паттерн):
+- `src/db/schema/pg/index.ts` → `export * from '../ideas';` (реэкспорт из PARENT dir)
+- `src/db/schema/sqlite/index.ts` → `export * from './ideas';` (из СВОЕЙ dir)
+- `src/db/schema/index.ts` → динамический выбор + type cast:
+  ```typescript
+  export const ideas = activeSchema.ideas as typeof pgSchema.ideas;
+  export const ideasRelations = activeSchema.ideasRelations as typeof pgSchema.ideasRelations;
+  ```
+
+---
+
+## Новые таблицы (PG версия — SQLite аналогично с заменой типов)
+
+### ideas
+```
+id: uuid PK, workspaceId: uuid FK→workspaces (cascade),
+number: integer default 0, slug: varchar(20) default '',
+title: varchar(500) NOT NULL, description: text,
+status: pgEnum('idea_status', ['draft','evaluating','researching','decided','promoted','rejected','paused']) default 'draft',
+goalText: text, decisionNote: text,
+promotedProjectId: uuid FK→projects (set null),
+authorId: uuid FK→users (set null),
+priority: priorityEnum default 'medium',  ← реиспользуем из tasks.ts
+position: integer NOT NULL,
+createdAt: timestamp, updatedAt: timestamp
+```
+Индексы: (workspaceId), (workspaceId, status)
+
+### idea_tasks
+```
+id: uuid PK, ideaId: uuid FK→ideas (cascade),
+title: varchar(500) NOT NULL, description: text,
+status: pgEnum('idea_task_status', ['todo','in_progress','review','done']) default 'todo',
+executorType: pgEnum('executor_type', ['human','agent']) default 'human',
+assigneeId: uuid FK→users (set null),
+agentSkillId: varchar(100), agentStatus: pgEnum('agent_status', ['idle','estimating','queued','running','done','failed']) default 'idle',
+agentResult: text,
+priority: priorityEnum default 'medium',
+position: integer NOT NULL,
+createdAt: timestamp, updatedAt: timestamp
+```
+
+### idea_artifacts
+```
+id: uuid PK, ideaId: uuid FK→ideas (cascade),
+ideaTaskId: uuid FK→idea_tasks (set null),
+title: varchar(500) NOT NULL, content: text NOT NULL,
+artifactType: pgEnum('artifact_type', ['research','document','analysis','brief','other']) default 'other',
+authorType: pgEnum('author_type', ['human','agent']) default 'human',
+authorId: uuid FK→users (set null),
+createdAt: timestamp, updatedAt: timestamp
+```
+
+### idea_comments
+```
+id: uuid PK, ideaId: uuid FK→ideas (cascade),
+ideaTaskId: uuid FK→idea_tasks (set null),
+authorId: uuid FK→users NOT NULL,
+authorType: authorTypeEnum default 'human',
+content: text NOT NULL,
+createdAt: timestamp, updatedAt: timestamp
+```
+
+### Изменение workspaces (единственная модификация):
+Добавить `ideaCounter: integer('idea_counter').notNull().default(0)` — и в PG, и в SQLite.
+
+---
+
+## i18n — ОБЯЗАТЕЛЬНО
+
+Все строки UI через `t()`. Добавить ключи в `src/lib/i18n/messages.ts`:
+- Тип MessageKey: добавить union members `'sidebar.ideas' | 'ideas.title' | 'ideas.newIdea' | 'ideas.statusDraft' | ...`
+- Объект messages.ru и messages.en: добавить переводы
+
+Основные ключи:
+```
+sidebar.ideas → Идеи / Ideas
+ideas.title → Идеи / Ideas
+ideas.newIdea → Новая идея / New idea
+ideas.statusDraft → Черновик / Draft
+ideas.statusEvaluating → Оценка / Evaluation
+ideas.statusResearching → Исследование / Research
+ideas.statusDecided → Решено / Decided
+ideas.statusPromoted → В проекте / Promoted
+ideas.statusRejected → Отклонено / Rejected
+ideas.statusPaused → На паузе / Paused
+ideas.goal → Цель / Goal
+ideas.promote → Превратить в проект / Promote to project
+ideas.reject → Отклонить / Reject
+ideas.pause → На паузу / Pause
+ideas.decisionNote → Обоснование / Decision note
+ideas.tasks → Задачи / Tasks
+ideas.artifacts → Артефакты / Artifacts
+ideas.comments → Комментарии / Comments
+ideas.newTask → Новая задача / New task
+ideas.newArtifact → Новый артефакт / New artifact
+ideas.executorHuman → Человек / Human
+ideas.executorAgent → Агент / Agent
+ideas.promotedToProject → Перешла в проект / Promoted to project
+```
+
+---
+
+## API — паттерны из кодовой базы
+
+### Next.js 16 — params через Promise:
+```typescript
+type Params = { params: Promise<{ ideaId: string }> };
+export async function GET(req: NextRequest, { params }: Params) {
+  const { ideaId } = await params;  // ОБЯЗАТЕЛЬНО await
+```
+
+### workspaceId через query params (GET/POST списка):
+```typescript
+const workspaceId = searchParams.get('workspaceId');
+if (!workspaceId) return jsonError('workspaceId обязателен', 400);
+await requireWorkspaceMember(workspaceId, session.user.id);
+```
+
+### Для конкретной идеи — проверка через idea.workspaceId:
+```typescript
+const [idea] = await db.select().from(ideas).where(eq(ideas.id, ideaId)).limit(1);
+if (!idea) return jsonError('Идея не найдена', 404);
+await requireWorkspaceMember(idea.workspaceId, session.user.id);
+```
+
+### Нумерация (паттерн taskCounter из projects):
+```typescript
+const [updated] = await db.update(workspaces)
+  .set({ ideaCounter: sql`${workspaces.ideaCounter} + 1` })
+  .where(eq(workspaces.id, workspaceId))
+  .returning({ ideaCounter: workspaces.ideaCounter });
+const slug = `IDEA-${updated.ideaCounter}`;
+```
+
+---
+
+## Endpoints
+
+```
+GET/POST  /api/ideas?workspaceId=...
+GET/PATCH/DELETE  /api/ideas/[ideaId]
+POST  /api/ideas/[ideaId]/decide  → { decision, decisionNote }
+
+GET/POST  /api/ideas/[ideaId]/tasks
+PATCH/DELETE  /api/ideas/[ideaId]/tasks/[taskId]
+
+GET/POST  /api/ideas/[ideaId]/artifacts
+PATCH/DELETE  /api/ideas/[ideaId]/artifacts/[artifactId]
+
+GET/POST  /api/ideas/[ideaId]/comments?ideaTaskId=...
+```
+
+---
+
+## Страницы
+
+```
+src/app/(dashboard)/[workspaceSlug]/ideas/page.tsx           — Idea Board
+src/app/(dashboard)/[workspaceSlug]/ideas/[ideaId]/page.tsx  — Страница идеи
+```
+
+## Компоненты
+
+```
+src/components/idea/
+  IdeaBoard.tsx, IdeaCard.tsx, IdeaPassport.tsx,
+  IdeaTaskList.tsx, IdeaTaskItem.tsx, IdeaArtifactList.tsx,
+  IdeaComments.tsx, CreateIdeaModal.tsx, CreateIdeaTaskModal.tsx,
+  CreateArtifactModal.tsx, DecideModal.tsx
+```
+
+## Hooks: `src/hooks/useIdeas.ts`, `useIdeaTasks.ts`, `useIdeaArtifacts.ts`
+
+---
+
+## Sidebar
+
+Пункт "Идеи" (Lightbulb) между ссылкой Tasks и секцией Projects:
+```tsx
+<Link href={`/${workspaceSlug}/ideas`} className={cn(...)}>
+  <Lightbulb className="h-4 w-4 opacity-60" />
+  {t('sidebar.ideas')}
+</Link>
+```
+
+---
+
+## CSS Variables (не хардкодить цвета!)
+
+```
+var(--foreground), var(--muted), var(--border), var(--accent),
+var(--sidebar-bg), var(--hover-bg)
+```
+
+---
+
+## Что НЕ делать
+
+- ❌ НЕ хардкодить строки — всё через t() из i18n
+- ❌ НЕ создавать только PG-схему — ОБЯЗАТЕЛЬНО SQLite зеркало
+- ❌ НЕ использовать uuid() в SQLite — только sqliteUuid()
+- ❌ НЕ забывать await params в API routes
+- ❌ НЕ реализовывать Agent Gateway — только заглушки
+- ❌ НЕ менять существующие таблицы кроме ideaCounter в workspaces
+
+---
+
+## Приоритет реализации
+
+1. DB Schema: 4 таблицы × 2 (PG + SQLite) + ideaCounter в workspaces
+2. Обновить все index.ts экспорты
+3. i18n ключи в messages.ts (MessageKey type + ru + en)
+4. Валидаторы в validators.ts
+5. API: Ideas CRUD + Decide
+6. API: Tasks, Artifacts, Comments
+7. Hooks
+8. Sidebar: пункт "Идеи"
+9. Idea Board (канбан по статусам, dnd)
+10. Страница идеи (паспорт + задачи + артефакты + комменты)
+11. Модалки + Promote flow
+
+---
+
+## Чеклист
+
+```
+□ bun run db:push без ошибок
+□ Sidebar: "Идеи"/"Ideas" (оба языка)
+□ Создание идеи → slug IDEA-1
+□ Drag-and-drop между статусами
+□ Страница идеи: все 4 секции
+□ Promote → создаёт project + колонки
+□ Reject/Pause требуют decisionNote
+□ DATABASE_PROVIDER=sqlite — всё работает
+```

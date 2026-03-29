@@ -1,0 +1,46 @@
+import { NextRequest } from 'next/server';
+import { db } from '@/db';
+import { ideas, validationSteps, validationRuns } from '@/db/schema';
+import { eq, and } from 'drizzle-orm';
+import { requireAuth, requireWorkspaceMember, jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
+import { skipStep } from '@/lib/validation/pipeline-runner';
+
+type Params = { params: Promise<{ ideaId: string; stepId: string }> };
+
+export async function POST(_req: NextRequest, { params }: Params) {
+  try {
+    const session = await requireAuth();
+    const { ideaId, stepId } = await params;
+
+    const [idea] = await db.select().from(ideas).where(eq(ideas.id, ideaId)).limit(1);
+    if (!idea) return jsonError('Идея не найдена', 404);
+    await requireWorkspaceMember(idea.workspaceId, session.user.id);
+
+    const [step] = await db
+      .select()
+      .from(validationSteps)
+      .where(eq(validationSteps.id, stepId))
+      .limit(1);
+
+    if (!step) return jsonError('Шаг валидации не найден', 404);
+    if (step.status !== 'needs_human_decision') {
+      return jsonError('Пропустить можно только шаг, ожидающий решения пользователя', 400);
+    }
+
+    const [run] = await db
+      .select()
+      .from(validationRuns)
+      .where(
+        and(eq(validationRuns.id, step.runId), eq(validationRuns.ideaId, ideaId)),
+      )
+      .limit(1);
+
+    if (!run) return jsonError('Пайплайн не найден', 404);
+
+    await skipStep(run.id, stepId);
+
+    return jsonOk({ success: true, message: 'Шаг пропущен' });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

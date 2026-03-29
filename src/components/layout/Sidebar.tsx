@@ -9,6 +9,7 @@ import {
   ListTodo,
   Gauge,
   GanttChart,
+  FileText,
   Settings,
   FolderOpen,
   ChevronDown,
@@ -20,6 +21,10 @@ import {
   X,
   List,
   KeyRound,
+  Lightbulb,
+  Bot,
+  BookOpen,
+  Route,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState, useRef, useEffect } from 'react';
@@ -291,6 +296,58 @@ export function Sidebar({
           {t('sidebar.tasks')}
         </Link>
 
+        <Link
+          href={`/${workspaceSlug}/ideas`}
+          className={cn(
+            'mt-0.5 flex items-center gap-2 rounded-md px-2 py-1 text-sm transition-colors',
+            pathname === `/${workspaceSlug}/ideas` || pathname.startsWith(`/${workspaceSlug}/ideas/`)
+              ? 'bg-[var(--hover-bg)] text-[var(--foreground)]'
+              : 'text-[var(--muted)] hover:bg-[var(--hover-bg)] hover:text-[var(--foreground)]',
+          )}
+        >
+          <Lightbulb className="h-4 w-4 opacity-60" />
+          {t('sidebar.ideas')}
+        </Link>
+
+        <Link
+          href={`/${workspaceSlug}/agents`}
+          className={cn(
+            'mt-0.5 flex items-center gap-2 rounded-md px-2 py-1 text-sm transition-colors',
+            pathname === `/${workspaceSlug}/agents`
+              ? 'bg-[var(--hover-bg)] text-[var(--foreground)]'
+              : 'text-[var(--muted)] hover:bg-[var(--hover-bg)] hover:text-[var(--foreground)]',
+          )}
+        >
+          <Bot className="h-4 w-4 opacity-60" />
+          {t('sidebar.agents')}
+        </Link>
+
+        <Link
+          href={`/${workspaceSlug}/agents/library`}
+          className={cn(
+            'mt-0.5 flex items-center gap-2 rounded-md px-2 py-1 text-sm transition-colors',
+            pathname === `/${workspaceSlug}/agents/library`
+              ? 'bg-[var(--hover-bg)] text-[var(--foreground)]'
+              : 'text-[var(--muted)] hover:bg-[var(--hover-bg)] hover:text-[var(--foreground)]',
+          )}
+        >
+          <BookOpen className="h-4 w-4 opacity-60" />
+          {t('sidebar.skillLibrary')}
+        </Link>
+
+        <Link
+          href={`/${workspaceSlug}/settings`}
+          className={cn(
+            'mt-0.5 flex items-center gap-2 rounded-md px-2 py-1 text-sm transition-colors',
+            pathname === `/${workspaceSlug}/settings`
+              ? 'bg-[var(--hover-bg)] text-[var(--foreground)]'
+              : 'text-[var(--muted)] hover:bg-[var(--hover-bg)] hover:text-[var(--foreground)]',
+          )}
+        >
+          <KeyRound className="h-4 w-4 opacity-60" />
+          ENV Keys
+        </Link>
+
         <div className="mt-4">
           <button
             onClick={() => setExpanded(!expanded)}
@@ -326,6 +383,8 @@ export function Sidebar({
                         <NavItem href={`${projectBase}/board`} icon={KanbanSquare} label={t('sidebar.board')} pathname={pathname} />
                         <NavItem href={`${projectBase}/backlog`} icon={ListTodo} label={t('sidebar.backlog')} pathname={pathname} />
                         <NavItem href={`${projectBase}/sprints`} icon={Gauge} label={t('sidebar.sprints')} pathname={pathname} />
+                        <NavItem href={`${projectBase}/artifacts`} icon={FileText} label={t('sidebar.artifacts')} pathname={pathname} />
+                        <NavItem href={`${projectBase}/roadmap`} icon={Route} label={t('sidebar.roadmap')} pathname={pathname} />
                         <NavItem href={`${projectBase}/diagram`} icon={GanttChart} label={t('sidebar.diagram')} pathname={pathname} />
                         <NavItem href={`${projectBase}/settings`} icon={Settings} label={t('sidebar.settings')} pathname={pathname} />
                       </div>

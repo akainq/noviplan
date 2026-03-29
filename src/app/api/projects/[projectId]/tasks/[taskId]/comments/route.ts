@@ -4,6 +4,7 @@ import { comments, tasks, projects, users } from '@/db/schema';
 import { eq, and, asc } from 'drizzle-orm';
 import { createCommentSchema } from '@/lib/validators';
 import { requireAuth, requireWorkspaceMember, jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
+import { runAgentComment, isAgentCommentRunning } from '@/lib/agents/gateway';
 
 type Params = { params: Promise<{ projectId: string; taskId: string }> };
 
@@ -20,6 +21,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
       .select({
         id: comments.id,
         content: comments.content,
+        authorType: comments.authorType,
         createdAt: comments.createdAt,
         updatedAt: comments.updatedAt,
         author: {
@@ -64,11 +66,29 @@ export async function POST(req: NextRequest, { params }: Params) {
       .values({
         taskId,
         authorId: session.user.id,
+        authorType: 'human',
         content: parsed.data.content,
       })
       .returning();
 
-    return jsonOk(comment, 201);
+    let agentTriggered = false;
+
+    if (parsed.data.mentionAgent) {
+      if (isAgentCommentRunning(taskId)) {
+        return jsonOk({ ...comment, agentTriggered: false, agentBusy: true }, 201);
+      }
+
+      runAgentComment({
+        taskId,
+        projectId,
+        userId: session.user.id,
+        userMessage: parsed.data.content,
+      }).catch(() => {});
+
+      agentTriggered = true;
+    }
+
+    return jsonOk({ ...comment, agentTriggered }, 201);
   } catch (error) {
     return handleApiError(error);
   }

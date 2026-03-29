@@ -5,6 +5,8 @@ import { tasks, projects, users, taskTags, tags, columns } from '@/db/schema';
 import { eq, and, isNull, asc, sql, inArray } from 'drizzle-orm';
 import { createTaskSchema } from '@/lib/validators';
 import { requireAuth, requireWorkspaceMember, jsonOk, jsonError, handleApiError } from '@/lib/api-utils';
+import { isValidSkillId } from '@/lib/agents/registry';
+import { runProjectAgentTask } from '@/lib/agents/gateway';
 
 type Params = { params: Promise<{ projectId: string }> };
 
@@ -57,6 +59,10 @@ export async function GET(req: NextRequest, { params }: Params) {
         isTimerRunning: tasks.isTimerRunning,
         timerStartedAt: tasks.timerStartedAt,
         position: tasks.position,
+        executorType: tasks.executorType,
+        agentSkillId: tasks.agentSkillId,
+        agentStatus: tasks.agentStatus,
+        agentResult: tasks.agentResult,
         createdAt: tasks.createdAt,
         updatedAt: tasks.updatedAt,
         assignee: {
@@ -106,9 +112,18 @@ export async function POST(req: NextRequest, { params }: Params) {
 
     const body = await req.json();
     const parsed = createTaskSchema.safeParse(body);
-    if (!parsed.success) return jsonError('Некорректные данные', 400);
+    if (!parsed.success) {
+      console.error('Task validation failed:', JSON.stringify(parsed.error.issues));
+      return jsonError('Некорректные данные', 400);
+    }
 
-    const { tagIds, estimateValue, ...taskData } = parsed.data;
+    const { tagIds, estimateValue, executorType, agentSkillId, ...taskData } = parsed.data;
+
+    if (executorType === 'agent') {
+      if (!agentSkillId || !isValidSkillId(agentSkillId)) {
+        return jsonError('Некорректный agentSkillId', 400);
+      }
+    }
 
     const maxPos = await db
       .select({ max: sql<number>`coalesce(max(${tasks.position}), -1)` })
@@ -134,6 +149,8 @@ export async function POST(req: NextRequest, { params }: Params) {
     const taskNumber = updatedProject.taskCounter;
     const taskSlug = `${updatedProject.prefix}-${taskNumber}`;
 
+    const isAgent = executorType === 'agent';
+
     const [task] = await db
       .insert(tasks)
       .values({
@@ -145,6 +162,9 @@ export async function POST(req: NextRequest, { params }: Params) {
         position: (maxPos[0]?.max ?? -1) + 1,
         isTimerRunning: isInProgress,
         timerStartedAt: isInProgress ? new Date() : null,
+        executorType: executorType ?? 'human',
+        agentSkillId: isAgent ? agentSkillId : null,
+        agentStatus: isAgent ? 'queued' : null,
       })
       .returning();
 
@@ -152,6 +172,17 @@ export async function POST(req: NextRequest, { params }: Params) {
       await db.insert(taskTags).values(
         tagIds.map((tagId) => ({ taskId: task.id, tagId })),
       );
+    }
+
+    if (isAgent && agentSkillId) {
+      runProjectAgentTask({
+        taskId: task.id,
+        projectId,
+        userId: session.user.id,
+        skillId: agentSkillId,
+        taskTitle: task.title,
+        taskDescription: task.description ?? null,
+      }).catch(() => {});
     }
 
     return jsonOk(task, 201);

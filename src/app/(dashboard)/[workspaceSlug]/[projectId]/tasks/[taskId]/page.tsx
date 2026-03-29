@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
   ArrowLeft, Clock, Timer,
-  User, Flag, CalendarDays, Gauge, Tag, Hash, Trash2, Plus, Check,
+  User, Flag, CalendarDays, Gauge, Tag, Hash, Trash2, Plus, Check, FileText,
+  Bot, Loader2, Send,
 } from 'lucide-react';
 import { Avatar } from '@/components/common/Avatar';
 import { TagBadge } from '@/components/common/TagBadge';
@@ -13,11 +14,13 @@ import { ESTIMATE_UNITS } from '@/lib/estimate';
 import { computeTrackedSeconds, formatTrackedTime } from '@/lib/time-tracking';
 import { TiptapEditor } from '@/components/editor/TiptapEditor';
 import { cn } from '@/lib/utils';
+import { useLocale } from '@/components/i18n/LocaleProvider';
 import type { TaskData } from '@/components/board/TaskCard';
 
 interface Comment {
   id: string;
   content: string;
+  authorType?: 'human' | 'agent' | null;
   createdAt: string;
   author: { id: string; name: string; avatarUrl?: string | null };
 }
@@ -37,6 +40,7 @@ export default function TaskFullPage() {
     taskId: string;
   }>();
   const router = useRouter();
+  const { t } = useLocale();
 
   const [task, setTask] = useState<TaskData | null>(null);
   const [columns, setColumns] = useState<{ id: string; name: string; color?: string | null }[]>([]);
@@ -48,6 +52,41 @@ export default function TaskFullPage() {
   const [newComment, setNewComment] = useState('');
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [agentThinking, setAgentThinking] = useState(false);
+  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopPolling = useCallback(() => {
+    if (pollingRef.current) {
+      clearInterval(pollingRef.current);
+      pollingRef.current = null;
+    }
+    setAgentThinking(false);
+  }, []);
+
+  const startPolling = useCallback(() => {
+    stopPolling();
+    setAgentThinking(true);
+    const prevCount = comments.length;
+    pollingRef.current = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/projects/${projectId}/tasks/${taskId}/comments`);
+        if (res.ok) {
+          const data: Comment[] = await res.json();
+          setComments(data);
+          const hasAgentReply = data.length > prevCount && data.some(
+            (c, i) => i >= prevCount && c.authorType === 'agent',
+          );
+          if (hasAgentReply) {
+            stopPolling();
+          }
+        }
+      } catch {}
+    }, 3000);
+  }, [projectId, taskId, comments.length, stopPolling]);
+
+  useEffect(() => {
+    return () => { stopPolling(); };
+  }, [stopPolling]);
 
   useEffect(() => {
     let cancelled = false;
@@ -113,6 +152,16 @@ export default function TaskFullPage() {
     router.push(`/${workspaceSlug}/${projectId}/board`);
   }
 
+  async function promoteToArtifact(title: string, content: string, sourceId: string) {
+    try {
+      await fetch(`/api/projects/${projectId}/artifacts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, content, artifactType: 'document', sourceType: 'task_result', sourceId }),
+      });
+    } catch {}
+  }
+
   async function handleAddComment() {
     if (!newComment.trim()) return;
     const res = await fetch(`/api/projects/${projectId}/tasks/${taskId}/comments`, {
@@ -124,6 +173,24 @@ export default function TaskFullPage() {
       setNewComment('');
       const updated = await fetch(`/api/projects/${projectId}/tasks/${taskId}/comments`);
       if (updated.ok) setComments(await updated.json());
+    }
+  }
+
+  async function handleAskAgent() {
+    if (!newComment.trim()) return;
+    const res = await fetch(`/api/projects/${projectId}/tasks/${taskId}/comments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: newComment, mentionAgent: true }),
+    });
+    if (res.ok) {
+      setNewComment('');
+      const updated = await fetch(`/api/projects/${projectId}/tasks/${taskId}/comments`);
+      if (updated.ok) setComments(await updated.json());
+      const data = await res.json();
+      if (data.agentTriggered) {
+        startPolling();
+      }
     }
   }
 
@@ -180,6 +247,22 @@ export default function TaskFullPage() {
                 {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
             </PropRow>
+            <PropRow icon={Bot} label={t('tasks.executorType')}>
+              <select
+                value={task.executorType ?? 'human'}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  save({
+                    executorType: val,
+                    ...(val === 'human' ? { agentSkillId: null } : {}),
+                  });
+                }}
+                className="prop-select"
+              >
+                <option value="human">{t('tasks.executorHuman')}</option>
+                <option value="agent">{t('tasks.executorAgent')}</option>
+              </select>
+            </PropRow>
             <PropRow icon={Flag} label="Приоритет">
               <select value={task.priority ?? 'medium'} onChange={(e) => save({ priority: e.target.value })} className="prop-select">
                 <option value="low">Низкий</option>
@@ -219,16 +302,15 @@ export default function TaskFullPage() {
                 selected={task.tags ?? []}
                 onToggle={(tagId) => {
                   const current = task.tags ?? [];
-                  const exists = current.some((t) => t.id === tagId);
+                  const exists = current.some((tg) => tg.id === tagId);
                   const newTagIds = exists
-                    ? current.filter((t) => t.id !== tagId).map((t) => t.id)
-                    : [...current.map((t) => t.id), tagId];
+                    ? current.filter((tg) => tg.id !== tagId).map((tg) => tg.id)
+                    : [...current.map((tg) => tg.id), tagId];
                   save({ tagIds: newTagIds });
-                  // Optimistic update
                   if (exists) {
-                    setTask((prev) => prev ? { ...prev, tags: (prev.tags ?? []).filter((t) => t.id !== tagId) } : prev);
+                    setTask((prev) => prev ? { ...prev, tags: (prev.tags ?? []).filter((tg) => tg.id !== tagId) } : prev);
                   } else {
-                    const addedTag = projectTags.find((t) => t.id === tagId);
+                    const addedTag = projectTags.find((tg) => tg.id === tagId);
                     if (addedTag) {
                       setTask((prev) => prev ? { ...prev, tags: [...(prev.tags ?? []), addedTag] } : prev);
                     }
@@ -256,27 +338,89 @@ export default function TaskFullPage() {
             </h3>
 
             <div className="space-y-4">
-              {comments.map((c) => (
-                <div key={c.id} className="flex gap-2">
-                  <Avatar name={c.author.name} avatarUrl={c.author.avatarUrl} size="sm" />
-                  <div className="flex-1">
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-sm font-medium text-[var(--foreground)]">{c.author.name}</span>
-                      <span className="text-xs text-[var(--muted)]">{formatRelativeDate(c.createdAt)}</span>
+              {comments.map((c) => {
+                const isAgent = c.authorType === 'agent';
+                return (
+                  <div
+                    key={c.id}
+                    className={cn(
+                      'group flex gap-2 rounded-lg p-2 -mx-2',
+                      isAgent && 'bg-purple-50/60 border border-purple-100',
+                    )}
+                  >
+                    {isAgent ? (
+                      <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-purple-100">
+                        <Bot className="h-4 w-4 text-purple-600" />
+                      </div>
+                    ) : (
+                      <Avatar name={c.author.name} avatarUrl={c.author.avatarUrl} size="sm" />
+                    )}
+                    <div className="flex-1">
+                      <div className="flex items-baseline gap-2">
+                        <span className={cn(
+                          'text-sm font-medium',
+                          isAgent ? 'text-purple-700' : 'text-[var(--foreground)]',
+                        )}>
+                          {isAgent ? t('tasks.agentAssistant') : c.author.name}
+                        </span>
+                        <span className="text-xs text-[var(--muted)]">{formatRelativeDate(c.createdAt)}</span>
+                        <button
+                          onClick={() => promoteToArtifact(
+                            `Комментарий: ${task.title}`,
+                            c.content,
+                            c.id,
+                          )}
+                          className="ml-auto hidden items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-[var(--accent)] hover:bg-[var(--hover-bg)] group-hover:flex"
+                          title="В артефакт"
+                        >
+                          <FileText className="h-3 w-3" />
+                        </button>
+                      </div>
+                      <p className="mt-0.5 whitespace-pre-wrap text-sm text-[var(--foreground)]">{c.content}</p>
                     </div>
-                    <p className="mt-0.5 whitespace-pre-wrap text-sm text-[var(--foreground)]">{c.content}</p>
                   </div>
+                );
+              })}
+              {agentThinking && (
+                <div className="flex items-center gap-2 rounded-lg border border-purple-100 bg-purple-50/60 p-3 -mx-2">
+                  <Loader2 className="h-4 w-4 animate-spin text-purple-600" />
+                  <span className="text-sm text-purple-600">{t('tasks.agentThinking')}</span>
                 </div>
-              ))}
+              )}
             </div>
 
             <div className="mt-4 flex gap-2">
-              <textarea value={newComment} onChange={(e) => setNewComment(e.target.value)} placeholder="Комментарий..." rows={2}
-                className="flex-1 rounded-md border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none" />
-              <button onClick={handleAddComment} disabled={!newComment.trim()}
-                className="self-end rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-40">
-                Отправить
-              </button>
+              <textarea
+                value={newComment}
+                onChange={(e) => setNewComment(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleAddComment();
+                  }
+                }}
+                placeholder="Комментарий..."
+                rows={2}
+                className="flex-1 rounded-md border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:outline-none"
+              />
+              <div className="flex flex-col gap-1 self-end">
+                <button
+                  onClick={handleAddComment}
+                  disabled={!newComment.trim()}
+                  className="rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-40"
+                  title={t('common.create')}
+                >
+                  <Send className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  onClick={handleAskAgent}
+                  disabled={!newComment.trim() || agentThinking}
+                  className="flex items-center justify-center gap-1 rounded-md bg-purple-600 px-4 py-2 text-xs font-medium text-white hover:bg-purple-700 disabled:opacity-40"
+                  title={t('tasks.askAgent')}
+                >
+                  <Bot className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -356,7 +500,7 @@ function FullPageTagPicker({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [open]);
 
-  const selectedIds = new Set(selected.map((t) => t.id));
+  const selectedIds = new Set(selected.map((tg) => tg.id));
 
   return (
     <div ref={ref} className="relative">

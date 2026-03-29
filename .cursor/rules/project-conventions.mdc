@@ -1,0 +1,45 @@
+---
+description: Core project conventions for NoviPlan — tech stack, imports, structure
+alwaysApply: true
+---
+
+# NoviPlan Project Conventions
+
+## Tech Stack
+
+- **Next.js 16** (App Router, standalone output), **React 19**, **TypeScript 5**
+- **Drizzle ORM** (dual-dialect: Postgres + SQLite), **Zod 4** validation
+- **NextAuth 5 beta** (JWT strategy, Credentials + Google providers)
+- **Tailwind CSS 4**, **lucide-react** icons, **TipTap 3** editor
+- **Anthropic SDK** for Claude-powered agents
+- **Bun** as package manager, **Vitest** for tests
+
+## Imports
+
+- Always use `@/` path alias (maps to `src/`): `import { db } from '@/db'`
+- Database: `import { db } from '@/db'`, schema: `import { ... } from '@/db/schema'`
+- Validators: `import { ...Schema } from '@/lib/validators'`
+- API helpers: `import { requireAuth, jsonOk, jsonError, handleApiError } from '@/lib/api-utils'`
+- i18n: `import { getServerT } from '@/lib/i18n/server'` (server), `import { useLocale } from '@/components/i18n/LocaleProvider'` (client)
+- Utils: `import { cn } from '@/lib/utils'` for className merging
+
+## Architecture
+
+- **No server actions** — all mutations go through `app/api/**/route.ts` handlers
+- Server Components by default; add `'use client'` only when needed
+- Route groups: `(dashboard)` for protected pages, `(auth)` for login/register
+- REST API with Zod validation, auth guards, locale-aware error messages
+
+## Naming
+
+- API route files: `route.ts` in nested app/api directories
+- Pages: `page.tsx`, layouts: `layout.tsx`
+- Components: PascalCase files in `src/components/`
+- Lib modules: kebab-case in `src/lib/`
+- DB schema files: kebab-case in `src/db/schema/`
+
+## Language
+
+- UI strings and error messages are bilingual (RU primary, EN secondary)
+- Use i18n message keys from `@/lib/i18n/messages` for any user-visible text
+- Code comments and variable names in English

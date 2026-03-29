@@ -1,0 +1,38 @@
+---
+description: Database and Drizzle ORM patterns for dual-dialect schema
+globs: src/db/**
+alwaysApply: false
+---
+
+# Database & Drizzle Patterns
+
+## Dual-Dialect Architecture
+
+The project supports **Postgres** (default) and **SQLite** side-by-side:
+
+- Postgres schema: `src/db/schema/pg/`
+- SQLite schema: `src/db/schema/sqlite/`
+- Active schema re-exported from `src/db/schema/index.ts`
+- Provider chosen via `DATABASE_PROVIDER` env var
+
+## Schema Changes
+
+When modifying the database schema:
+
+1. Edit the **Postgres** schema in `src/db/schema/pg/` first
+2. Mirror changes in the **SQLite** schema in `src/db/schema/sqlite/`
+3. Run `bun run db:generate` to generate migrations for both dialects
+4. Test with `bun run db:push` or `bun run db:migrate`
+
+## Querying
+
+- Import `db` from `@/db` (singleton, auto-selects dialect at runtime)
+- Import tables from `@/db/schema` (re-exports active dialect)
+- Import operators from `drizzle-orm`: `eq`, `and`, `desc`, `like`, etc.
+- Use `.returning()` on inserts/updates to get the result
+- Destructure single-row queries: `const [row] = await db.select()...limit(1)`
+
+## IDs
+
+- All primary keys are UUID strings (auto-generated via `gen_random_uuid()` in Postgres, `nanoid` in SQLite)
+- Use `z.string().uuid()` in Zod schemas for ID validation

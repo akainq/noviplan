@@ -279,6 +279,7 @@ export default function BacklogPage() {
         open={!!selectedTask}
         onClose={() => setSelectedTask(null)}
         onUpdate={(taskId, data) => { updateTask(taskId, data); setSelectedTask((prev) => prev && prev.id === taskId ? { ...prev, ...data } as TaskData : prev); }}
+        onAgentRun={fetchTasks}
         members={members}
         sprints={sprints}
         columns={columns}

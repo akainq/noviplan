@@ -41,3 +41,33 @@ export const workspaceInvites = activeSchema.workspaceInvites as typeof pgSchema
 export const workspaceInvitesRelations = activeSchema.workspaceInvitesRelations as typeof pgSchema.workspaceInvitesRelations;
 export const mcpTokens = activeSchema.mcpTokens as typeof pgSchema.mcpTokens;
 export const mcpTokensRelations = activeSchema.mcpTokensRelations as typeof pgSchema.mcpTokensRelations;
+
+export const ideas = activeSchema.ideas as typeof pgSchema.ideas;
+export const ideasRelations = activeSchema.ideasRelations as typeof pgSchema.ideasRelations;
+export const ideaTasks = activeSchema.ideaTasks as typeof pgSchema.ideaTasks;
+export const ideaTasksRelations = activeSchema.ideaTasksRelations as typeof pgSchema.ideaTasksRelations;
+export const ideaArtifacts = activeSchema.ideaArtifacts as typeof pgSchema.ideaArtifacts;
+export const ideaArtifactsRelations = activeSchema.ideaArtifactsRelations as typeof pgSchema.ideaArtifactsRelations;
+export const ideaComments = activeSchema.ideaComments as typeof pgSchema.ideaComments;
+export const ideaCommentsRelations = activeSchema.ideaCommentsRelations as typeof pgSchema.ideaCommentsRelations;
+
+export const projectArtifacts = activeSchema.projectArtifacts as typeof pgSchema.projectArtifacts;
+export const projectArtifactsRelations = activeSchema.projectArtifactsRelations as typeof pgSchema.projectArtifactsRelations;
+export const projectRoadmaps = activeSchema.projectRoadmaps as typeof pgSchema.projectRoadmaps;
+export const projectRoadmapsRelations = activeSchema.projectRoadmapsRelations as typeof pgSchema.projectRoadmapsRelations;
+
+export const agentConfigs = activeSchema.agentConfigs as typeof pgSchema.agentConfigs;
+export const agentConfigsRelations = activeSchema.agentConfigsRelations as typeof pgSchema.agentConfigsRelations;
+
+export const validationRuns = activeSchema.validationRuns as typeof pgSchema.validationRuns;
+export const validationRunsRelations = activeSchema.validationRunsRelations as typeof pgSchema.validationRunsRelations;
+export const validationSteps = activeSchema.validationSteps as typeof pgSchema.validationSteps;
+export const validationStepsRelations = activeSchema.validationStepsRelations as typeof pgSchema.validationStepsRelations;
+export const validationReviews = activeSchema.validationReviews as typeof pgSchema.validationReviews;
+export const validationReviewsRelations = activeSchema.validationReviewsRelations as typeof pgSchema.validationReviewsRelations;
+export const validationStepArtifacts = activeSchema.validationStepArtifacts as typeof pgSchema.validationStepArtifacts;
+export const validationStepArtifactsRelations =
+  activeSchema.validationStepArtifactsRelations as typeof pgSchema.validationStepArtifactsRelations;
+
+export const workspaceEnvVars = activeSchema.workspaceEnvVars as typeof pgSchema.workspaceEnvVars;
+export const workspaceEnvVarsRelations = activeSchema.workspaceEnvVarsRelations as typeof pgSchema.workspaceEnvVarsRelations;

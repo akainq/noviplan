@@ -16,7 +16,6 @@ import { columns } from './columns';
 import { sprints } from './sprints';
 import { users } from './users';
 import { relations } from 'drizzle-orm';
-
 export const priorityEnum = pgEnum('priority', ['low', 'medium', 'high', 'urgent']);
 export const estimateUnitEnum = pgEnum('estimate_unit', ['hours', 'days', 'weeks', 'months', 'story_points']);
 
@@ -44,6 +43,10 @@ export const tasks = pgTable(
     isTimerRunning: boolean('is_timer_running').notNull().default(false),
     timerStartedAt: timestamp('timer_started_at'),
     position: integer('position').notNull(),
+    executorType: varchar('executor_type', { length: 10 }).default('human'),
+    agentSkillId: varchar('agent_skill_id', { length: 100 }),
+    agentStatus: varchar('agent_status', { length: 20 }),
+    agentResult: text('agent_result'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
